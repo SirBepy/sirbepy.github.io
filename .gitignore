@@ -84,6 +84,9 @@ typings/
 .next
 out
 
+# wrangler local state
+.wrangler
+
 # Nuxt.js build / generate output
 .nuxt
 dist

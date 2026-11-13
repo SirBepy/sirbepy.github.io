@@ -59,3 +59,12 @@ jobs:
           path: dist
       - uses: actions/deploy-pages@v4
         id: deployment
+
+      # Same dist, second host: sirbepy.dev is a Cloudflare Worker (wrangler.jsonc), because a
+      # Pages custom domain would redirect sirbepy.github.io away. Runs after Pages so a
+      # Cloudflare failure never blocks the github.io deploy.
+      - name: Deploy to Cloudflare (sirbepy.dev)
+        run: npx --yes wrangler@4.119.0 deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

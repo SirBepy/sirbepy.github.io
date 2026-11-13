@@ -1,0 +1,19 @@
+{
+  // Serves the same vite build as GitHub Pages, on sirbepy.dev. GitHub Pages stays the host of
+  // sirbepy.github.io and must NOT get a custom domain: that would redirect sirbepy.github.io, and
+  // the Tabs Labs Google Play account is verified against that exact URL.
+  "name": "sirbepy-portfolio",
+  "compatibility_date": "2026-11-01",
+  "main": "worker/index.mjs",
+  "routes": [
+    { "pattern": "sirbepy.dev", "custom_domain": true },
+    { "pattern": "www.sirbepy.dev", "custom_domain": true }
+  ],
+  "workers_dev": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Assets would otherwise be served before the script runs, so www would never redirect.
+    "run_worker_first": true
+  }
+}
