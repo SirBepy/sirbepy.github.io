@@ -25,8 +25,7 @@ export const conductor = {
     primary: { label: "Download", href: "#download", icon: "ph-download-simple" },
     secondary: { label: "View on GitHub", href: `https://github.com/${REPO}`, icon: "ph-github-logo" },
     meta: "Windows, macOS (Apple Silicon) and Android",
-    desktop: img("chat-messages", 2400, 1500, "Claude Conductor showing a chat with an answer card, a blocker card and the live plan"),
-    phone: img("phone-chat", 780, 1688, "The Conductor phone app showing a finished report card"),
+    desktop: img("chat-dashboard", 2400, 1500, "Claude Conductor with a row of project icons on the left and a chat opened as a dashboard of answers and a plan"),
   },
 
   stats: [
@@ -56,9 +55,9 @@ export const conductor = {
       title: "Chats that outlive the window.",
       body: "Every Claude Code session is a real chat that keeps running when the app is closed. Open one and the dashboard shows Claude's newest answer, anything waiting on you, and the plan with its live status.",
       bullets: [
-        { icon: "ph-chats-circle", text: "Chat heads keep every session one click away" },
+        { icon: "ph-chats-circle", text: "One project icon per main chat keeps every session a click away" },
         { icon: "ph-list-checks", text: "A plan that ticks off as Claude works" },
-        { icon: "ph-paperclip", text: "Files, images and links gathered per chat" },
+        { icon: "ph-swap", text: "Prefer a transcript? Switch any chat between dashboard and chat view" },
       ],
       layout: "split",
       media: [img("chat-dashboard", 2400, 1500, "A chat opened as a dashboard with a feed of answers, a plan and attachments")],

@@ -191,7 +191,6 @@ function pageHtml(d) {
       </div>
       <div class="lp-hero-media lp-rise" style="--i:6">
         ${shot(d.hero.desktop, { eager: true, sizes: "(min-width: 1200px) 1120px, 94vw" })}
-        <div class="lp-hero-phone">${shot(d.hero.phone, { kind: "phone", eager: true, sizes: "(min-width: 900px) 15vw, 26vw" })}</div>
       </div>
     </section>
 

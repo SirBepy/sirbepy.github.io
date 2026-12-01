@@ -293,14 +293,23 @@ html:has(.lp) {
   position: relative;
   z-index: 1;
   width: min(100% - 2rem, var(--lp-wrap));
-  margin: clamp(2.5rem, 5vw, 3.75rem) auto 0;
+  margin: clamp(2.5rem, 5vw, 3.75rem) auto -2.5rem;
 }
-.lp-hero-phone {
-  position: absolute;
-  right: -2.5%;
-  bottom: -9%;
-  width: 17%;
-  min-width: 96px;
+/* The hero shot is a quiet backdrop: cropped to its top, dimmed, and dissolved into the page
+   so the headline is the only loud thing above the fold. */
+.lp-hero-media .lp-shot {
+  aspect-ratio: 2400 / 1050;
+  opacity: 0.62;
+  background: none;
+  border-color: color-mix(in srgb, var(--lp-line-strong) 60%, transparent);
+  box-shadow: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 18%, transparent 94%);
+  mask-image: linear-gradient(to bottom, #000 18%, transparent 94%);
+}
+.lp-hero-media .lp-shot img {
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
 }
 
 /* Hero entrance: each line rises and settles with a spring-like ease-out, staggered. */
@@ -1108,11 +1117,6 @@ html:has(.lp) {
   }
   .is-flipped .lp-pair-phone {
     left: 0;
-  }
-  .lp-hero-phone {
-    right: 0;
-    width: 24%;
-    bottom: -6%;
   }
   .lp-phones {
     grid-template-columns: repeat(3, minmax(0, 1fr));

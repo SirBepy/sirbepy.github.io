@@ -28,7 +28,6 @@ export const hubbub = {
     secondary: { label: "View on GitHub", href: `https://github.com/${REPO}`, icon: "ph-github-logo" },
     meta: "Free and open source, runs in any browser",
     desktop: tv("music-tv-answering", "Music Guesser on the TV: a cassette, four song choices and a live scoreboard"),
-    phone: phone("music-phone-answering", "A phone showing four song choices to tap"),
   },
 
   stats: [
