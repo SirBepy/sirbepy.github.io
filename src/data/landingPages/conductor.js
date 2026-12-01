@@ -60,7 +60,7 @@ export const conductor = {
         { icon: "ph-swap", text: "Prefer a transcript? Switch any chat between dashboard and chat view" },
       ],
       layout: "split",
-      media: [img("chat-dashboard", 2400, 1500, "A chat opened as a dashboard with a feed of answers, a plan and attachments")],
+      media: [img("chat-dashboard-done", 2400, 1500, "Dashboard view of a finished chat: the newest answers in a feed and an empty plan")],
     },
     {
       id: "cards",
