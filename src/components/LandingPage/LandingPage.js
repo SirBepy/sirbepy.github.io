@@ -90,8 +90,8 @@ function gallerySection(g) {
   return `<section class="lp-section lp-gallery" id="gallery" data-reveal>
     <div class="lp-wrap">${head("Gallery", esc(g.title), g.note, true)}</div>
     <div class="lp-rail-wrap">
-      <div class="lp-rail" role="list" tabindex="0" aria-label="Screenshots">
-        ${g.items.map((it, i) => `<button class="lp-rail-item lp-rail-item--${it.kind ?? "desktop"}" role="listitem" type="button" data-open="${i}">
+      <div class="lp-rail" tabindex="0" aria-label="Screenshots">
+        ${g.items.map((it, i) => `<button class="lp-rail-item lp-rail-item--${it.kind ?? "desktop"}" type="button" data-open="${i}">
           <span class="lp-rail-frame">${picture(it, { sizes: it.kind === "phone" ? "240px" : "560px" })}</span>
           <span class="lp-rail-caption">${esc(it.caption)}</span>
         </button>`).join("")}
@@ -227,6 +227,7 @@ function initNav(root) {
 
   // Native scroll with a computed offset: the portfolio forbids scrollIntoView.
   root.addEventListener("click", (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     const link = e.target.closest('a[href^="#"]');
     if (!link) return;
     const id = link.getAttribute("href").slice(1);
@@ -239,6 +240,9 @@ function initNav(root) {
       behavior: prefersReducedMotion() ? "auto" : "smooth",
     });
     history.replaceState(null, "", id ? `#${id}` : location.pathname);
+    // Moving focus makes the skip link and the anchors work for keyboard users too.
+    if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+    target.focus({ preventScroll: true });
   });
 }
 
@@ -268,6 +272,8 @@ function countUp(el, to) {
   // Critically damped ease-out: fast response, no overshoot.
   const ease = (t) => 1 - Math.pow(1 - t, 4);
   const tick = (now) => {
+    // Live GitHub data may land mid-animation and must not be overwritten.
+    if (el.dataset.live) return;
     const t = Math.min(1, (now - start) / duration);
     el.textContent = formatNumber(to * ease(t));
     if (t < 1) requestAnimationFrame(tick);
@@ -318,6 +324,10 @@ function initGallery(root, items) {
     if (!btn) return;
     show(Number(btn.dataset.open));
     dialog.showModal();
+    document.body.style.overflow = "hidden";
+  });
+  dialog.addEventListener("close", () => {
+    document.body.style.overflow = "";
   });
   dialog.querySelector(".lp-lightbox-close").addEventListener("click", () => dialog.close());
   dialog.querySelector(".lp-lightbox-nav--prev").addEventListener("click", () => show(current - 1));
@@ -326,6 +336,7 @@ function initGallery(root, items) {
     if (e.target === dialog) dialog.close();
   });
   dialog.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") e.preventDefault();
     if (e.key === "ArrowLeft") show(current - 1);
     if (e.key === "ArrowRight") show(current + 1);
   });
@@ -348,15 +359,20 @@ function markCurrentOs(root) {
   card.querySelector(".lp-download-badge").hidden = false;
 }
 
+// Network URLs only become links when they point at GitHub over https.
+const safeUrl = (u) => (/^https:\/\/(github\.com|objects\.githubusercontent\.com)\//.test(u ?? "") ? u : null);
+
 function applyDownloads(root, data, live) {
   for (const item of data.download.items) {
     if (!item.asset) continue;
     const card = root.querySelector(`[data-download="${item.id}"]`);
+    if (!card) continue;
     const re = new RegExp(item.asset);
     for (const release of live.releases ?? []) {
       const asset = release.assets.find((a) => re.test(a.name));
-      if (!asset) continue;
-      card.href = asset.url;
+      const url = asset && safeUrl(asset.url);
+      if (!url) continue;
+      card.href = url;
       const version = /(\d+\.\d+\.\d+)/.exec(release.tag)?.[1];
       card.querySelector(".lp-download-detail").textContent =
         `${item.detail}${version ? ` · v${version}` : ""} · ${formatBytes(asset.size)}`;
@@ -386,9 +402,9 @@ function applyActivity(root, data, live) {
 
   const list =
     data.activity.listFrom === "releases"
-      ? (live.releases ?? []).slice(0, 4).map((r) => ({ title: r.name, date: r.date, url: r.url }))
-      : (live.recentCommits ?? []).slice(0, 4).map((c) => ({ title: c.title, date: c.date, url: c.url }));
-  if (list.length) root.querySelector('[data-activity="list"]').innerHTML = list.map(listItem).join("");
+      ? (live.releases ?? []).slice(0, 4).map((r) => ({ title: r.name, date: r.date, url: safeUrl(r.url) }))
+      : (live.recentCommits ?? []).slice(0, 4).map((c) => ({ title: c.title, date: c.date, url: safeUrl(c.url) }));
+  if (list.length && list.every((it) => it.url)) root.querySelector('[data-activity="list"]').innerHTML = list.map(listItem).join("");
 
   const source = root.querySelector('[data-activity="source"]');
   source.classList.add("is-live");
@@ -399,8 +415,14 @@ async function initLiveData(root, data) {
   try {
     const live = await fetchRepoActivity(data.repo, data.branch);
     if (!Object.keys(live).length) return;
-    applyDownloads(root, data, live);
-    applyActivity(root, data, live);
+    // Independent guards: a failure in one block must not cost the other its live data.
+    for (const apply of [applyDownloads, applyActivity]) {
+      try {
+        apply(root, data, live);
+      } catch {
+        /* the snapshot already on the page stays */
+      }
+    }
   } catch {
     /* the snapshot already on the page stays */
   }

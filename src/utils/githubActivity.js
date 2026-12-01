@@ -39,7 +39,7 @@ function commitCountFromLink(link) {
  * its field out and the page keeps the snapshot it was rendered with.
  */
 export async function fetchRepoActivity(repo, branch) {
-  const key = `gh-activity:${repo}`;
+  const key = `gh-activity:${repo}:${branch}`;
   const cached = readCache(key);
   if (cached) return cached;
 
@@ -75,7 +75,8 @@ export async function fetchRepoActivity(repo, branch) {
     }));
   }
 
-  if (Object.keys(out).length) writeCache(key, out);
+  // A partial result is shown but not cached, so a rate-limited call is retried on the next load.
+  if (Object.keys(out).length && [commits, recent, releases].every((r) => r.status === "fulfilled")) writeCache(key, out);
   return out;
 }
 

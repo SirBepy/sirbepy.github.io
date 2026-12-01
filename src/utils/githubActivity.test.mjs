@@ -47,6 +47,15 @@ test("fetchRepoActivity reads the commit count from the Link header's last page"
   assert.equal(out.releases[0].name, "v1");
 });
 
+test("fetchRepoActivity does not cache a result when one request failed", async () => {
+  let written = 0;
+  globalThis.sessionStorage = { getItem: () => null, setItem: () => written++ };
+  globalThis.fetch = async (url) =>
+    String(url).includes("/releases") ? { ok: false, status: 403, headers: { get: () => null } } : json([]);
+  await fetchRepoActivity("o/r", "main");
+  assert.equal(written, 0);
+});
+
 test("fetchRepoActivity returns an empty object when GitHub refuses every request", async () => {
   stubFetch(() => ({ ok: false, status: 403, headers: { get: () => null } }));
   assert.deepEqual(await fetchRepoActivity("o/r", "master"), {});
