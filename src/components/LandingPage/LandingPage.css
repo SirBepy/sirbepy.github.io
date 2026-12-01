@@ -1042,17 +1042,9 @@ html:has(.lp) {
 .lp-download-badge[hidden] {
   display: none;
 }
-.lp-fineprint {
-  margin-top: 1.75rem;
-  text-align: center;
-  font-size: 0.9rem;
-  color: var(--lp-text-faint);
-}
-.lp-fineprint a,
 .lp-link {
   color: var(--lp-accent);
 }
-.lp-fineprint a:hover,
 .lp-link:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1454,6 +1446,20 @@ html:has(.lp) {
   }
   .lp-marquee {
     overflow-x: auto;
+  }
+  /* The looping copy would show every card twice once the loop stops. */
+  .lp-marquee-item[aria-hidden="true"] {
+    display: none;
+  }
+  /* Wrap into rows so every card is reachable without a scrollable strip. */
+  .lp-marquee-track {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: auto;
+    gap: 0.75rem;
+  }
+  .lp-marquee-item {
+    margin-right: 0;
   }
   .lp-tilt {
     transform: none;

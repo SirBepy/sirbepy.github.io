@@ -155,7 +155,7 @@ function downloadCards(d) {
     ${d.items.map((it) => `<li><a class="lp-download-card lp-spot${it.primary ? " is-primary" : ""}" href="${esc(it.href ?? it.fallback)}" data-download="${esc(it.id)}"${it.os ? ` data-os="${esc(it.os)}"` : ""}${it.href && !it.href.startsWith("/") ? ' target="_blank" rel="noopener noreferrer"' : ""}>
       ${icon(it.icon, "lp-download-icon")}
       <span class="lp-download-label">${esc(it.label)}</span>
-      <span class="lp-download-detail" data-detail="${esc(it.detail)}">${esc(it.detail)}</span>
+      <span class="lp-download-detail">${esc(it.detail)}</span>
       <span class="lp-download-badge" hidden>For this device</span>
     </a></li>`).join("")}
   </ul>`;
@@ -405,7 +405,6 @@ function initGallery(root, items) {
     lbImg.width = it.w;
     lbImg.height = it.h;
     lbCap.textContent = it.caption;
-    dialog.dataset.kind = it.kind ?? "desktop";
   };
 
   rail.addEventListener("click", (e) => {
