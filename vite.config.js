@@ -16,6 +16,7 @@ export default defineConfig({
       input: {
         main: page('index.html'),
         conductor: page('conductor/index.html'),
+        conductorDownload: page('conductor/download/index.html'),
         hubbub: page('hubbub/index.html'),
       },
     },

@@ -1,10 +1,12 @@
 const img = (file, w, h, alt) => ({ src: `/images/conductor/${file}.webp`, w, h, alt });
 
 const REPO = "SirBepy/claude_conductor";
+const DOWNLOAD = "/conductor/download/";
 
 export const conductor = {
   slug: "conductor",
   name: "Claude Conductor",
+  icon: "/images/conductor/favicon.png",
   // Brand colours of the app itself, fed to the page as CSS variables.
   theme: { accent: "#9d7dfc", accent2: "#6e8fff" },
   repo: REPO,
@@ -16,23 +18,32 @@ export const conductor = {
     { label: "Gallery", href: "#gallery" },
     { label: "Activity", href: "#activity" },
   ],
-  cta: { label: "Download", href: "#download" },
+  cta: { label: "Download", href: DOWNLOAD },
 
   hero: {
-    eyebrow: "A desktop cockpit for Claude Code",
+    eyebrow: "Free and open source",
     title: ["Every Claude Code chat.", "One cockpit."],
-    sub: "Watch your usage limits, run a dozen sessions side by side and answer from your phone. Free and open source.",
-    primary: { label: "Download", href: "#download", icon: "ph-download-simple" },
+    sub: "Watch your usage limits, run a dozen sessions side by side and answer from your phone.",
+    primary: { label: "Download", href: DOWNLOAD, icon: "ph-download-simple" },
     secondary: { label: "View on GitHub", href: `https://github.com/${REPO}`, icon: "ph-github-logo" },
-    meta: "Windows, macOS (Apple Silicon) and Android",
+    meta: "Windows, macOS and Android",
     desktop: img("chat-dashboard", 2400, 1500, "Claude Conductor with a row of project icons on the left and a chat opened as a dashboard of answers and a plan"),
   },
 
-  stats: [
-    { id: "commits", label: "commits", live: "commits", value: 7114, format: "number" },
-    { id: "version", label: "current version", live: "version", text: "0.2.165" },
-    { id: "platforms", label: "platforms", value: 3, format: "number" },
-    { id: "license", label: "license", text: "MIT" },
+  // The conveyor under the hero: short, one line each.
+  marquee: [
+    { icon: "ph-gauge", title: "Live usage limits", text: "5-hour and weekly windows" },
+    { icon: "ph-chats-circle", title: "Chat heads", text: "One icon per project" },
+    { icon: "ph-cards", title: "Answer cards", text: "Verdict first" },
+    { icon: "ph-list-checks", title: "Live plan", text: "Ticks off as Claude works" },
+    { icon: "ph-monitor-play", title: "Preview panel", text: "Beside the chat" },
+    { icon: "ph-device-mobile", title: "Phone remote", text: "Peer to peer" },
+    { icon: "ph-users-three", title: "Multi-account", text: "Personal and Work" },
+    { icon: "ph-desktop-tower", title: "Multi-machine", text: "PC and Mac in one list" },
+    { icon: "ph-clock-countdown", title: "Scheduling", text: "Once or recurring" },
+    { icon: "ph-moon-stars", title: "Sleep when done", text: "After every chat idles" },
+    { icon: "ph-game-controller", title: "Gaming mode", text: "Parks everything" },
+    { icon: "ph-globe-hemisphere-west", title: "Claude's own browser", text: "Chats can drive it" },
   ],
 
   features: [
@@ -40,25 +51,16 @@ export const conductor = {
       id: "usage",
       eyebrow: "Dashboard",
       title: "Know your limits before they know you.",
-      body: "The 5-hour and weekly windows for every account, live in the tray and a floating overlay. See which skills spend the tokens, and what is scheduled to run next.",
-      bullets: [
-        { icon: "ph-gauge", text: "Personal and Work accounts side by side" },
-        { icon: "ph-chart-pie-slice", text: "Skill usage by tokens, runs and chats" },
-        { icon: "ph-calendar-check", text: "Queue a message or a whole new chat for later" },
-      ],
+      body: "Both accounts' 5-hour and weekly windows, what is scheduled next and what each skill costs.",
       layout: "wide",
-      media: [img("home-dashboard", 2400, 1833, "The Conductor dashboard with usage rings for two accounts, a skills table, a schedule and bar charts")],
+      media: [img("home-dashboard-clean", 2400, 1200, "The Conductor dashboard with usage rings for a Personal and a Work account, a schedule and two charts of skill usage")],
     },
     {
       id: "chats",
       eyebrow: "Chats",
       title: "Chats that outlive the window.",
-      body: "Every Claude Code session is a real chat that keeps running when the app is closed. Open one and the dashboard shows Claude's newest answer, anything waiting on you, and the plan with its live status.",
-      bullets: [
-        { icon: "ph-chats-circle", text: "One project icon per main chat keeps every session a click away" },
-        { icon: "ph-list-checks", text: "A plan that ticks off as Claude works" },
-        { icon: "ph-swap", text: "Prefer a transcript? Switch any chat between dashboard and chat view" },
-      ],
+      body: "Sessions keep running when the app is closed. Open one to see the newest answer and a plan that ticks off.",
+      bullets: [{ icon: "ph-swap", text: "Prefer a transcript? Switch any chat to chat view." }],
       layout: "split",
       media: [img("chat-dashboard-done", 2400, 1500, "Dashboard view of a finished chat: the newest answers in a feed and an empty plan")],
     },
@@ -66,12 +68,7 @@ export const conductor = {
       id: "cards",
       eyebrow: "Cards",
       title: "Answers that read like answers.",
-      body: "Claude's result lands as a card: a verdict, the numbers in a table, and exactly what is left for you. Questions arrive as choices, with the recommended pick already marked.",
-      bullets: [
-        { icon: "ph-seal-check", text: "Verdict first, detail on demand" },
-        { icon: "ph-table", text: "Tables and charts drawn inside the card" },
-        { icon: "ph-star", text: "Recommended, long-term and short-term picks flagged" },
-      ],
+      body: "A verdict, a table and what is left for you. Questions come as choices with the best pick marked.",
       layout: "duo",
       media: [
         img("chat-report-card", 2400, 1500, "A report card with a verdict, a checks table and a your-move row"),
@@ -81,12 +78,8 @@ export const conductor = {
     {
       id: "preview",
       eyebrow: "Preview panel",
-      title: "See what Claude built, right beside the chat.",
-      body: "Pages and mockups open in a panel next to the conversation. Keep iterating in the chat, or turn any preview into a private claude.ai link to share.",
-      bullets: [
-        { icon: "ph-monitor-play", text: "Live preview next to the transcript" },
-        { icon: "ph-link", text: "One click to a private claude.ai/artifact link" },
-      ],
+      title: "See what Claude built, beside the chat.",
+      body: "Pages and mockups open next to the conversation. Share any of them as a private claude.ai link.",
       layout: "split",
       flip: true,
       media: [img("preview-panel", 2400, 1500, "A chat on the left and a rendered streak card preview in the panel on the right")],
@@ -95,11 +88,7 @@ export const conductor = {
       id: "phone",
       eyebrow: "Phone",
       title: "Your phone is the remote.",
-      body: "The Android app drives your PC's chats peer to peer. Answer a question from the couch, check a finished report, glance at your limits. No VPN, no port forwarding.",
-      bullets: [
-        { icon: "ph-device-mobile", text: "The same chats, the same cards" },
-        { icon: "ph-plugs-connected", text: "Peer to peer, nothing to expose" },
-      ],
+      body: "Answer a question from the couch or check a finished report. Peer to peer: no VPN, no port forwarding.",
       layout: "phones",
       media: [
         img("phone-chat", 780, 1688, "The phone app showing a finished report card"),
@@ -111,29 +100,17 @@ export const conductor = {
       id: "projects",
       eyebrow: "Projects",
       title: "One dashboard per project.",
-      body: "Todos, chats, ship state, usage and your own cards, gathered where the work happens instead of scattered across terminals.",
+      body: "Todos, chats, ship state and usage where the work happens.",
       layout: "wide",
       media: [img("project-dashboard", 2400, 2000, "A project dashboard with todos, recent chats, ship state, a usage graph and project settings")],
     },
   ],
 
-  more: {
-    title: "And the rest of the cockpit.",
-    items: [
-      { icon: "ph-users-three", title: "Multi-account", text: "Personal and Work side by side, each fully isolated." },
-      { icon: "ph-desktop-tower", title: "Multi-machine", text: "Pair a PC and a Mac and see both machines' chats in one list." },
-      { icon: "ph-clock-countdown", title: "Scheduling", text: "Queue a message or a whole new chat, once or recurring." },
-      { icon: "ph-moon-stars", title: "Sleep when done", text: "Waits for every chat to go idle, then sleeps or shuts down the PC." },
-      { icon: "ph-game-controller", title: "Gaming mode", text: "One switch parks every chat and dev server, and brings them back after." },
-      { icon: "ph-globe-hemisphere-west", title: "Claude's own browser", text: "Chats can drive a browser of their own, or one of yours." },
-    ],
-  },
-
   gallery: {
     title: "Take a closer look.",
     note: "Every screen shows an invented project, not real work.",
     items: [
-      { ...img("home-dashboard", 2400, 1833, "Dashboard"), caption: "Dashboard" },
+      { ...img("home-dashboard-clean", 2400, 1200, "Dashboard"), caption: "Dashboard" },
       { ...img("chat-dashboard", 2400, 1500, "Chat dashboard"), caption: "Chat dashboard" },
       { ...img("chat-messages", 2400, 1500, "Messages"), caption: "Answer and blocker cards" },
       { ...img("chat-report-card", 2400, 1500, "Report card"), caption: "Report card" },
@@ -147,10 +124,27 @@ export const conductor = {
     ],
   },
 
+  // A snapshot taken on 2026-12-01 from the GitHub API and `git log origin/master`.
+  // The page paints this first and swaps in live numbers when GitHub answers.
+  activity: {
+    title: "Built in the open, every day.",
+    asOf: "2026-12-01",
+    commits: 7114,
+    lastCommit: "2026-11-29T20:56:14Z",
+    since: "2026-03-06",
+    weekly: [85, 231, 163, 109, 47, 137, 98, 79, 156, 158, 184, 222, 101, 139, 40, 27, 123, 182, 68, 354, 634, 576, 550, 830, 417, 142],
+  },
+
+  closing: {
+    title: "Take the cockpit.",
+    sub: "Free for Windows, macOS and Android.",
+    primary: { label: "Download", href: DOWNLOAD, icon: "ph-download-simple" },
+  },
+
+  // The download page (/conductor/download/) reads this block; the main page does not.
   download: {
     title: "Get Claude Conductor.",
-    sub: "Free, MIT licensed, no account. Updates arrive inside the app.",
-    releasesUrl: `https://github.com/${REPO}/releases`,
+    sub: "Free, no account. Updates arrive inside the app.",
     items: [
       {
         id: "windows",
@@ -180,34 +174,20 @@ export const conductor = {
         os: "Android",
       },
     ],
-  },
-
-  // A snapshot taken on 2026-12-01 from the GitHub API and `git log origin/master`.
-  // The page paints this first and swaps in live numbers when GitHub answers.
-  activity: {
-    title: "Built in the open, every day.",
-    asOf: "2026-12-01",
-    commits: 7114,
-    lastCommit: "2026-11-29T20:56:14Z",
-    since: "2026-03-06",
-    weekly: [85, 231, 163, 109, 47, 137, 98, 79, 156, 158, 184, 222, 101, 139, 40, 27, 123, 182, 68, 354, 634, 576, 550, 830, 417, 142],
-    listTitle: "Latest releases",
-    list: [
+    releasesTitle: "Latest releases",
+    releases: [
       { title: "Claude Conductor v0.2.165", date: "2026-11-29T21:14:52Z", url: `https://github.com/${REPO}/releases/tag/tauri-v0.2.165` },
       { title: "Claude Conductor v0.2.164", date: "2026-11-29T20:24:20Z", url: `https://github.com/${REPO}/releases/tag/tauri-v0.2.164` },
       { title: "Claude Conductor v0.2.163", date: "2026-11-28T13:48:17Z", url: `https://github.com/${REPO}/releases/tag/tauri-v0.2.163` },
       { title: "Claude Conductor v0.2.162", date: "2026-11-26T21:10:02Z", url: `https://github.com/${REPO}/releases/tag/tauri-v0.2.162` },
     ],
-    listFrom: "releases",
   },
 
   footer: {
-    line: "Made by Josip Mužić.",
     links: [
-      { label: "GitHub", href: `https://github.com/${REPO}` },
-      { label: "Releases", href: `https://github.com/${REPO}/releases` },
-      { label: "Privacy", href: "https://sirbepy.github.io/claude_conductor/privacy-policy.html" },
-      { label: "Portfolio", href: "/" },
+      { label: "Source", href: `https://github.com/${REPO}`, icon: "ph-code" },
+      { label: "Releases", href: `https://github.com/${REPO}/releases`, icon: "ph-tag" },
+      { label: "Privacy", href: "https://sirbepy.github.io/claude_conductor/privacy-policy.html", icon: "ph-shield-check" },
     ],
   },
 };
