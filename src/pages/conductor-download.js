@@ -6,6 +6,9 @@ import { conductor } from "../data/landingPages/conductor.js";
 renderDownloadPage(document.querySelector("#app"), {
   ...conductor,
   homeHref: "/conductor/",
-  nav: [{ label: "Overview", href: "/conductor/" }],
+  nav: [
+    { label: "Overview", href: "/conductor/" },
+    { label: "Activity", href: "#activity" },
+  ],
   cta: { label: "View on GitHub", href: conductor.githubUrl },
 });

@@ -5,6 +5,12 @@
  * tokens (--lp-accent, --lp-accent-2) that the data file supplies.
  */
 
+@property --lp-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
 .lp {
   --lp-bg: color-mix(in srgb, var(--color-background) 26%, black);
   --lp-bg-raised: color-mix(in srgb, var(--color-background) 46%, black);
@@ -160,6 +166,8 @@ html:has(.lp) {
 /* ------------------------------------------------------------------ buttons */
 
 .lp-btn {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -177,33 +185,71 @@ html:has(.lp) {
   transition:
     transform 0.45s var(--lp-ease-press),
     background-color 0.2s ease,
+    border-color 0.2s ease,
     box-shadow 0.3s ease;
-  box-shadow: 0 8px 30px -8px var(--lp-glow);
 }
-.lp-btn:hover {
-  background: color-mix(in srgb, var(--lp-text) 88%, var(--lp-accent));
+/* A ring of moving colour that appears on hover and focus. A mask cuts it down to the border,
+   so the button's own fill stays untouched. */
+.lp-btn::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--lp-angle), #ff5f6d, #ffc371, #f9f871, #7be495, #4dd0e1, #8e7bff, #ff5f6d);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  animation: lp-spin 2.6s linear infinite paused;
+  pointer-events: none;
+}
+.lp-btn:hover,
+.lp-btn:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px -12px var(--lp-glow);
+}
+.lp-btn:hover::before,
+.lp-btn:focus-visible::before {
+  opacity: 1;
+  animation-play-state: running;
 }
 .lp-btn:active {
   transform: scale(0.96);
   transition-duration: 0.1s;
 }
+@keyframes lp-spin {
+  to {
+    --lp-angle: 360deg;
+  }
+}
 .lp-btn--small {
   min-height: 36px;
   padding: 0 1.1rem;
   font-size: 0.9rem;
-  box-shadow: none;
 }
 .lp-btn--ghost {
   background: color-mix(in srgb, var(--color-text) 10%, transparent);
   color: var(--lp-text);
-  box-shadow: none;
   border: 1px solid var(--lp-line);
 }
-.lp-btn--ghost:hover {
-  background: color-mix(in srgb, var(--color-text) 16%, transparent);
+.lp-btn--ghost:hover,
+.lp-btn--ghost:focus-visible {
+  background: color-mix(in srgb, var(--lp-accent) 18%, transparent);
+  border-color: transparent;
 }
 .lp-btn i {
   font-size: 1.25em;
+  transition: transform 0.4s var(--lp-ease-press);
+}
+.lp-btn:hover i {
+  transform: scale(1.15) rotate(-6deg);
 }
 
 /* ------------------------------------------------------------------ type */
@@ -265,10 +311,10 @@ html:has(.lp) {
 
 .lp-hero {
   position: relative;
-  padding-top: calc(var(--lp-nav-h) + clamp(2.5rem, 5vw, 4.5rem));
+  padding-top: calc(var(--lp-nav-h) + clamp(3rem, 7vw, 6rem));
+  padding-bottom: 1rem;
   text-align: center;
-  overflow-x: clip;
-  overflow-y: visible;
+  overflow: clip;
 }
 .lp-hero::before {
   content: "";
@@ -278,12 +324,12 @@ html:has(.lp) {
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(48% 55% at 50% 0%, color-mix(in srgb, var(--lp-accent) 34%, transparent), transparent 70%),
-    radial-gradient(40% 40% at 82% 28%, color-mix(in srgb, var(--lp-accent-2) 22%, transparent), transparent 70%);
+    radial-gradient(48% 55% at 50% 0%, color-mix(in srgb, var(--lp-accent) 28%, transparent), transparent 70%),
+    radial-gradient(40% 40% at 82% 28%, color-mix(in srgb, var(--lp-accent-2) 18%, transparent), transparent 70%);
 }
 .lp-hero-copy {
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 .lp-actions {
   display: flex;
@@ -297,27 +343,24 @@ html:has(.lp) {
   font-size: 0.875rem;
   color: var(--lp-text-faint);
 }
+/* The hero shot is only a hint of the product: it sits behind the headline, very faint, and
+   dissolves at its edges. */
 .lp-hero-media {
-  position: relative;
+  position: absolute;
+  top: calc(var(--lp-nav-h) + 1rem);
+  left: 50%;
   z-index: 1;
-  width: min(100% - 2rem, var(--lp-wrap));
-  margin: clamp(2.5rem, 5vw, 3.75rem) auto -2.5rem;
+  width: min(1280px, 98vw);
+  translate: -50% 0;
+  opacity: 0.17;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 66% 60% at 50% 42%, #000 18%, transparent 76%);
+  mask-image: radial-gradient(ellipse 66% 60% at 50% 42%, #000 18%, transparent 76%);
 }
-/* The hero shot is a quiet backdrop: cropped to its top, dimmed, and dissolved into the page
-   so the headline is the only loud thing above the fold. */
-.lp-hero-media .lp-shot {
-  aspect-ratio: 2400 / 1050;
-  opacity: 0.62;
-  background: none;
-  border-color: color-mix(in srgb, var(--lp-line-strong) 60%, transparent);
-  box-shadow: none;
-  -webkit-mask-image: linear-gradient(to bottom, #000 18%, transparent 94%);
-  mask-image: linear-gradient(to bottom, #000 18%, transparent 94%);
-}
-.lp-hero-media .lp-shot img {
-  height: 100%;
-  object-fit: cover;
-  object-position: top;
+.lp-hero-media img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 /* Hero entrance: each line rises and settles with a spring-like ease-out, staggered. */
@@ -338,73 +381,143 @@ html:has(.lp) {
 
 /* ------------------------------------------------------------------ product shots */
 
+/* .lp-tilt is the pointer's stationary hit target; .lp-shot carries the reveal and the
+   perspective; .lp-tilt-body is the only part that rotates. */
+.lp-tilt {
+  position: relative;
+}
 .lp-shot {
   position: relative;
   margin: 0;
-  border-radius: clamp(10px, 1.4vw, 18px);
-  overflow: hidden;
-  background: var(--lp-bg-raised);
-  border: 1px solid var(--lp-line-strong);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, black 40%, transparent),
-    0 30px 80px -24px color-mix(in srgb, black 80%, transparent),
-    0 60px 140px -40px var(--lp-glow);
+  perspective: 1500px;
+  cursor: zoom-in;
 }
-.lp-shot img {
+.lp-tilt-body {
+  display: block;
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--py, 0) * -4deg)) rotateY(calc(var(--px, 0) * 7deg));
+  transition: transform 0.7s var(--lp-ease);
+  will-change: transform;
+}
+.lp-tilt--phone .lp-tilt-body {
+  transform: rotateX(calc(var(--py, 0) * -9deg)) rotateY(calc(var(--px, 0) * 20deg));
+  animation: lp-sway 7s ease-in-out infinite alternate;
+}
+/* The phone drifts a little even when nobody touches it, so it reads as an object, not a picture. */
+@keyframes lp-sway {
+  from {
+    rotate: 0 1 0 -5deg;
+  }
+  to {
+    rotate: 0 1 0 5deg;
+  }
+}
+.lp-phones-item:nth-child(2) .lp-tilt-body {
+  animation-delay: -2.3s;
+}
+.lp-phones-item:nth-child(3) .lp-tilt-body {
+  animation-delay: -4.6s;
+}
+
+/* ------------------------------------------------------------------ monitor frame */
+
+.lp-monitor {
+  position: relative;
+  display: block;
+  transform-style: preserve-3d;
+  padding: clamp(4px, 0.65vw, 9px) clamp(4px, 0.65vw, 9px) clamp(7px, 1.1vw, 14px);
+  border-radius: 2px;
+  background: linear-gradient(160deg, #2c2c34, #0d0d11 46%, #1a1a20);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, white 13%, transparent),
+    0 0 0 1px black,
+    0 34px 70px -30px black;
+}
+/* A slab behind the glass gives the monitor thickness once it turns. */
+.lp-monitor::before {
+  content: "";
+  position: absolute;
+  inset: 3% 2% -1%;
+  border-radius: 6px;
+  background: #07070a;
+  transform: translateZ(-18px);
+  box-shadow: 0 40px 60px -24px black;
+}
+.lp-monitor-screen {
+  position: relative;
+  display: block;
+  line-height: 0;
+  background: black;
+}
+.lp-monitor-screen img {
+  display: block;
   width: 100%;
   height: auto;
 }
-.lp-shot--phone {
-  border-radius: clamp(18px, 2.4vw, 30px);
+.lp-monitor-stand {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  transform: translateZ(-9px);
+}
+.lp-monitor-stand i {
+  width: 12%;
+  height: clamp(14px, 3vw, 44px);
+  background: linear-gradient(90deg, #14141a, #34343c 50%, #14141a);
+  clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%);
+}
+.lp-monitor-stand b {
+  width: 28%;
+  height: clamp(4px, 0.55vw, 8px);
+  border-radius: 99px 99px 3px 3px;
+  background: linear-gradient(#3b3b44, #1a1a20);
+  box-shadow: 0 14px 22px -8px black;
 }
 
 /* ------------------------------------------------------------------ phone frame */
 
-/* The figure only carries the reveal; the frame draws the Android body. */
-.lp-shot--phone {
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
 .lp-device {
   position: relative;
   display: block;
-  container-type: inline-size;
-  padding: clamp(5px, 0.9vw, 10px);
-  border-radius: clamp(26px, 4.4vw, 46px);
-  background: linear-gradient(145deg, #2c2c35, #0b0b0f 40%, #18181f);
+  transform-style: preserve-3d;
+  padding: clamp(3px, 0.5vw, 6px);
+  border-radius: clamp(24px, 4vw, 42px);
+  background: linear-gradient(145deg, #34343e, #0b0b0f 40%, #1c1c24);
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, white 14%, transparent),
     0 0 0 1px black,
-    0 40px 80px -30px black,
-    0 60px 120px -40px var(--lp-glow);
+    0 44px 70px -34px black;
 }
-/* Power and volume keys on the right edge. */
-.lp-device::before,
+/* A slab behind the body gives the phone thickness once it turns. */
+.lp-device::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #0a0a0e;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, white 9%, transparent);
+  transform: translateZ(-13px);
+}
+/* Power and volume keys on the right edge, halfway through the thickness. */
 .lp-device::after {
   content: "";
   position: absolute;
   right: -3px;
+  top: 18%;
   width: 3px;
+  height: 40%;
   border-radius: 0 2px 2px 0;
-  background: #2c2c35;
-}
-.lp-device::before {
-  top: 21%;
-  height: 8%;
-}
-.lp-device::after {
-  top: 33%;
-  height: 14%;
+  background: linear-gradient(#34343e 0 20%, transparent 20% 32%, #34343e 32% 68%, transparent 68%);
+  transform: translateZ(-6px);
 }
 .lp-device-screen {
   position: relative;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: clamp(20px, 3.6vw, 38px);
+  container-type: inline-size;
+  border-radius: clamp(21px, 3.6vw, 37px);
   background: #101016;
 }
 .lp-device-status {
@@ -412,7 +525,7 @@ html:has(.lp) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  /* Sized from the frame's own width (container units) so a small phone keeps a legible status bar. */
+  /* Sized from the screen's own width (container units) so a small phone keeps a legible status bar. */
   padding: 3.5cqw 11cqw 1.6cqw;
   font-size: clamp(5px, 4.6cqw, 12.5px);
   font-weight: 600;
@@ -442,49 +555,25 @@ html:has(.lp) {
   width: 100%;
   height: auto;
 }
+/* A quiet gesture hint, not a white bar. */
 .lp-device-home {
   display: grid;
   place-items: center;
-  height: clamp(10px, 8cqw, 26px);
+  height: clamp(7px, 4.6cqw, 16px);
 }
 .lp-device-home::after {
   content: "";
-  width: 34%;
-  height: clamp(3px, 0.45vw, 4.5px);
+  width: 24%;
+  height: clamp(2px, 0.28vw, 3px);
   border-radius: 99px;
-  background: color-mix(in srgb, white 70%, transparent);
-}
-
-/* Screenshots lean toward the pointer. The wrapper carries the tilt so the figure's own reveal
-   transform and clipping stay untouched. */
-.lp-tilt {
-  position: relative;
-  transform: perspective(1400px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transition: transform 0.9s var(--lp-ease);
-}
-.lp-tilt.is-tilting {
-  transition-duration: 0.18s;
-}
-.lp-tilt::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), color-mix(in srgb, white 9%, transparent), transparent 60%);
-  transition: opacity 0.4s ease;
-}
-.lp-tilt.is-tilting::after {
-  opacity: 1;
+  background: color-mix(in srgb, white 30%, transparent);
 }
 
 /* Cards light up where the pointer is. */
 .lp-spot {
   position: relative;
   overflow: clip;
-  /* Gives the glow layer a stacking context to sit in: above the card's own background, below its content. */
+  /* Gives the highlight layer a stacking context to sit in: above the card's own background, below its content. */
   isolation: isolate;
 }
 .lp-spot::before {
@@ -495,7 +584,7 @@ html:has(.lp) {
   border-radius: inherit;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(260px circle at var(--sx, 50%) var(--sy, 50%), color-mix(in srgb, var(--lp-accent) 22%, transparent), transparent 70%);
+  background: radial-gradient(260px circle at var(--sx, 50%) var(--sy, 50%), color-mix(in srgb, var(--lp-accent) 16%, transparent), transparent 70%);
   transition: opacity 0.35s ease;
 }
 .lp-spot:hover::before {
@@ -504,15 +593,12 @@ html:has(.lp) {
 
 /* ------------------------------------------------------------------ ambient background */
 
-.lp-bg,
-.lp-glow {
-  position: fixed;
-  pointer-events: none;
-}
 .lp-bg {
+  position: fixed;
   inset: 0;
   z-index: 0;
   overflow: hidden;
+  pointer-events: none;
 }
 .lp-bg i {
   position: absolute;
@@ -524,20 +610,20 @@ html:has(.lp) {
 .lp-bg i:nth-child(1) {
   top: -30vmax;
   left: -22vmax;
-  background: radial-gradient(circle, color-mix(in srgb, var(--lp-accent) 20%, transparent), transparent 62%);
-  animation: lp-drift-a 42s ease-in-out infinite alternate;
+  background: radial-gradient(circle, color-mix(in srgb, var(--lp-accent) 22%, transparent), transparent 62%);
+  animation: lp-drift-a 30s ease-in-out infinite alternate;
 }
 .lp-bg i:nth-child(2) {
   right: -30vmax;
   top: 28vh;
-  background: radial-gradient(circle, color-mix(in srgb, var(--lp-accent-2) 17%, transparent), transparent 62%);
-  animation: lp-drift-b 56s ease-in-out infinite alternate;
+  background: radial-gradient(circle, color-mix(in srgb, var(--lp-accent-2) 18%, transparent), transparent 62%);
+  animation: lp-drift-b 38s ease-in-out infinite alternate;
 }
 .lp-bg i:nth-child(3) {
   bottom: -38vmax;
   left: 18vw;
-  background: radial-gradient(circle, color-mix(in srgb, var(--lp-accent) 13%, transparent), transparent 62%);
-  animation: lp-drift-c 64s ease-in-out infinite alternate;
+  background: radial-gradient(circle, color-mix(in srgb, var(--lp-accent) 14%, transparent), transparent 62%);
+  animation: lp-drift-c 44s ease-in-out infinite alternate;
 }
 @keyframes lp-drift-a {
   to {
@@ -554,21 +640,11 @@ html:has(.lp) {
     transform: translate3d(20vw, -18vh, 0) scale(1.2);
   }
 }
-.lp-glow {
-  top: 0;
-  left: 0;
-  z-index: 0;
-  width: 640px;
-  height: 640px;
-  margin: -320px 0 0 -320px;
-  border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--lp-accent) 17%, transparent), transparent 66%);
-  opacity: 0;
-  transition: opacity 0.5s ease;
-  will-change: transform;
-}
-.lp-glow.is-on {
-  opacity: 1;
+.lp-bg-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 .lp main,
 .lp-footer {
@@ -589,8 +665,7 @@ html:has(.lp) {
 .lp-section[data-reveal] .lp-steps-list li,
 .lp-section[data-reveal] .lp-chart-card,
 .lp-section[data-reveal] .lp-list-card,
-.lp-section[data-reveal] .lp-big,
-.lp-section[data-reveal] .lp-rail-wrap {
+.lp-section[data-reveal] .lp-big {
   opacity: 0;
   transform: translateY(32px) scale(0.985);
   transition:
@@ -606,8 +681,7 @@ html:has(.lp) {
 .lp-section.is-in .lp-steps-list li,
 .lp-section.is-in .lp-chart-card,
 .lp-section.is-in .lp-list-card,
-.lp-section.is-in .lp-big,
-.lp-section.is-in .lp-rail-wrap {
+.lp-section.is-in .lp-big {
   opacity: 1;
   transform: none;
 }
@@ -620,7 +694,7 @@ html:has(.lp) {
 
 .lp-bullets {
   display: grid;
-  gap: 0.9rem;
+  gap: 0.6rem;
   margin: 2rem 0 0;
   padding: 0;
   list-style: none;
@@ -631,7 +705,7 @@ html:has(.lp) {
   gap: 0.85rem;
   color: var(--lp-text-dim);
 }
-.lp-bullets i {
+.lp-bullets li > i:first-child {
   display: grid;
   place-items: center;
   flex: none;
@@ -641,6 +715,31 @@ html:has(.lp) {
   font-size: 1.2rem;
   color: var(--lp-accent);
   background: color-mix(in srgb, var(--lp-accent) 14%, transparent);
+}
+/* A bullet with a longer description reads as something to point at. */
+.lp-bullets li.lp-has-pop {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.35rem 0.8rem 0.35rem 0.35rem;
+  margin-left: -0.35rem;
+  border-radius: 14px;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.lp-bullets li.lp-has-pop:hover {
+  color: var(--lp-text);
+  background: color-mix(in srgb, var(--color-text) 7%, transparent);
+}
+.lp-info {
+  flex: none;
+  font-size: 1.05rem;
+  color: var(--lp-text-faint);
+  transition: color 0.2s ease;
+}
+.lp-has-pop:hover .lp-info {
+  color: var(--lp-accent);
 }
 .lp-feature--wide .lp-bullets,
 .lp-feature--duo .lp-bullets,
@@ -681,7 +780,7 @@ html:has(.lp) {
 /* duo */
 .lp-duo {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: clamp(1rem, 2.4vw, 2rem);
 }
@@ -810,97 +909,7 @@ html:has(.lp) {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-/* ------------------------------------------------------------------ gallery */
-
-.lp-rail-wrap {
-  position: relative;
-  margin-top: clamp(2.5rem, 5vw, 4rem);
-}
-.lp-rail {
-  display: flex;
-  align-items: center;
-  gap: clamp(1rem, 2vw, 1.5rem);
-  padding: 1rem max(1.25rem, calc((100vw - var(--lp-wrap)) / 2)) 2rem;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  scroll-padding-inline: max(1.25rem, calc((100vw - var(--lp-wrap)) / 2));
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-}
-.lp-rail::-webkit-scrollbar {
-  display: none;
-}
-.lp-rail-item {
-  flex: none;
-  display: grid;
-  gap: 0.85rem;
-  padding: 0;
-  text-align: left;
-  color: inherit;
-  scroll-snap-align: start;
-  transition: transform 0.5s var(--lp-ease-press);
-}
-.lp-rail-item--desktop {
-  width: min(78vw, 560px);
-}
-.lp-rail-item--phone {
-  width: min(52vw, 240px);
-}
-.lp-rail-item:hover {
-  transform: translateY(-4px);
-}
-.lp-rail-item:active {
-  transform: scale(0.97);
-  transition-duration: 0.1s;
-}
-.lp-rail-frame {
-  display: block;
-  overflow: hidden;
-  border-radius: 16px;
-  border: 1px solid var(--lp-line-strong);
-  background: var(--lp-bg-raised);
-  box-shadow: 0 24px 60px -30px black;
-}
-.lp-rail-frame img {
-  width: 100%;
-  height: auto;
-}
-.lp-rail-caption {
-  font-size: 0.9rem;
-  color: var(--lp-text-dim);
-}
-.lp-rail-btn {
-  position: absolute;
-  top: 42%;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  font-size: 1.3rem;
-  color: var(--lp-text);
-  background: color-mix(in srgb, var(--lp-bg) 60%, transparent);
-  border: 1px solid var(--lp-line-strong);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  transition:
-    transform 0.4s var(--lp-ease-press),
-    background-color 0.2s ease;
-}
-.lp-rail-btn:hover {
-  background: color-mix(in srgb, var(--lp-bg) 80%, var(--color-text));
-}
-.lp-rail-btn:active {
-  transform: scale(0.92);
-  transition-duration: 0.1s;
-}
-.lp-rail-btn--prev {
-  left: max(0.75rem, calc((100vw - var(--lp-wrap)) / 2 - 24px));
-}
-.lp-rail-btn--next {
-  right: max(0.75rem, calc((100vw - var(--lp-wrap)) / 2 - 24px));
-}
+/* ------------------------------------------------------------------ full screen viewer */
 
 .lp-lightbox {
   width: 100vw;
@@ -910,17 +919,14 @@ html:has(.lp) {
   margin: 0;
   padding: 0;
   border: 0;
-  background: color-mix(in srgb, var(--lp-bg) 88%, transparent);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  background: color-mix(in srgb, var(--lp-bg) 92%, transparent);
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
   color: var(--lp-text);
 }
 .lp-lightbox[open] {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem;
+  grid-template-rows: minmax(0, 1fr) auto;
   animation: lp-fade 0.35s var(--lp-ease);
 }
 .lp-lightbox::backdrop {
@@ -932,26 +938,63 @@ html:has(.lp) {
     transform: scale(0.985);
   }
 }
-.lp-lightbox figure {
+.lp-lb-main {
   display: grid;
-  justify-items: center;
-  gap: 0.9rem;
-  min-width: 0;
-  margin: 0;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  min-height: 0;
+  padding: 4rem 1.25rem 0;
 }
-.lp-lightbox img {
+.lp-lb-stage {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  touch-action: pan-y;
+}
+.lp-lb-frame {
+  display: block;
+  line-height: 0;
+}
+.lp-lb-frame img {
+  display: block;
   width: auto;
   max-width: 100%;
-  max-height: calc(100dvh - 7rem);
-  border-radius: 14px;
+  height: auto;
+  max-height: calc(100dvh - 18rem);
   border: 1px solid var(--lp-line-strong);
+  box-shadow: 0 40px 90px -40px black;
 }
-.lp-lightbox figcaption {
+.lp-lb-stage.is-phone .lp-device {
+  width: min(78vw, calc((100dvh - 18rem) * 0.47));
+}
+.lp-lb-text {
+  max-width: 46rem;
+  margin-inline: auto;
+  padding: 1rem 1.5rem 1.75rem;
+  text-align: center;
+}
+.lp-lb-text .lp-eyebrow {
+  margin-bottom: 0.4rem;
+}
+.lp-lb-count {
+  margin-bottom: 0.6rem;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--lp-text-faint);
+}
+.lp-lb-title {
+  font-size: clamp(1.3rem, 1rem + 1.2vw, 2rem);
+  letter-spacing: -0.03em;
+}
+.lp-lb-body {
+  margin-top: 0.5rem;
   color: var(--lp-text-dim);
-  font-size: 0.95rem;
 }
-.lp-lightbox-close,
-.lp-lightbox-nav {
+.lp-lb-close,
+.lp-lb-nav {
   display: grid;
   place-items: center;
   width: 48px;
@@ -961,18 +1004,80 @@ html:has(.lp) {
   color: var(--lp-text);
   background: color-mix(in srgb, var(--color-text) 10%, transparent);
   border: 1px solid var(--lp-line);
-  transition: transform 0.4s var(--lp-ease-press);
+  transition:
+    transform 0.4s var(--lp-ease-press),
+    background-color 0.2s ease;
 }
-.lp-lightbox-close:active,
-.lp-lightbox-nav:active {
+.lp-lb-close:hover,
+.lp-lb-nav:hover {
+  background: color-mix(in srgb, var(--lp-accent) 24%, transparent);
+}
+.lp-lb-close:active,
+.lp-lb-nav:active {
   transform: scale(0.92);
   transition-duration: 0.1s;
 }
-.lp-lightbox-close {
+.lp-lb-nav[hidden] {
+  display: none;
+}
+.lp-lb-close {
   position: absolute;
   top: 1rem;
   right: 1rem;
   z-index: 2;
+}
+
+/* ------------------------------------------------------------------ popover */
+
+.lp-pop {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 90;
+  display: grid;
+  gap: 0.6rem;
+  width: min(340px, calc(100vw - 24px));
+  padding: 1rem 1.1rem 1.1rem;
+  border-radius: 18px;
+  text-align: left;
+  background: color-mix(in srgb, var(--lp-bg-raised) 94%, transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--lp-line-strong);
+  box-shadow: 0 30px 70px -20px black;
+  animation: lp-pop-in 0.22s var(--lp-ease);
+}
+.lp-pop[hidden] {
+  display: none;
+}
+@keyframes lp-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+.lp-pop-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+}
+.lp-pop-head i {
+  font-size: 1.3rem;
+  color: var(--lp-accent);
+}
+.lp-pop-text {
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--lp-text-dim);
+}
+.lp-pop img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+  border: 1px solid var(--lp-line);
 }
 
 /* ------------------------------------------------------------------ download */
@@ -1221,55 +1326,153 @@ html:has(.lp) {
 /* ------------------------------------------------------------------ footer */
 
 .lp-footer {
+  margin-top: clamp(2rem, 5vw, 4rem);
+  padding-top: clamp(2.5rem, 5vw, 4rem);
   border-top: 1px solid var(--lp-line);
-  padding-block: 2.5rem 3.5rem;
-  font-size: 0.9rem;
-  color: var(--lp-text-faint);
-}
-.lp-footer-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1.5rem 2rem;
-}
-.lp-footer-made p {
-  margin-bottom: 0.4rem;
+  overflow: clip;
+  font-size: 0.95rem;
   color: var(--lp-text-dim);
 }
-.lp-footer nav {
+.lp-footer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: stretch;
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+}
+.lp-footer-card {
+  padding: 1.5rem 1.5rem 0.75rem;
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--color-text) 5%, transparent);
+  border: 1px solid var(--lp-line);
+}
+.lp-footer-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--lp-text-faint);
+}
+.lp-footer-kicker img {
+  border-radius: 6px;
+}
+.lp-footer-row {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 52px;
+  padding-inline: 0.25rem;
+  border-top: 1px solid var(--lp-line);
+  color: var(--lp-text);
+  transition:
+    padding 0.35s var(--lp-ease),
+    color 0.2s ease;
+}
+.lp-footer-row > i:first-child {
+  font-size: 1.3rem;
+  color: var(--lp-accent);
+}
+.lp-footer-arrow {
+  margin-left: auto;
+  opacity: 0;
+  transform: translate(-6px, 6px);
+  transition:
+    opacity 0.25s ease,
+    transform 0.35s var(--lp-ease);
+}
+.lp-footer-row:hover {
+  padding-left: 0.8rem;
+  color: var(--lp-accent);
+}
+.lp-footer-row:hover .lp-footer-arrow {
+  opacity: 1;
+  transform: none;
+}
+.lp-footer-maker {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-block: 0.5rem;
+}
+.lp-footer-maker .lp-footer-kicker {
+  margin-bottom: 0.4rem;
+}
+.lp-footer-name {
+  padding-bottom: 0.14em;
+  font-size: clamp(2rem, 1.2rem + 3vw, 3.4rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  background: linear-gradient(100deg, var(--lp-text) 30%, var(--lp-accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.lp-footer-maker nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
+  gap: 0.6rem;
+  margin-top: 1rem;
 }
-.lp-footer-project {
-  justify-content: flex-end;
-}
-.lp-footer a {
+.lp-footer-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.5rem;
   min-height: 44px;
-  transition: color 0.2s ease;
-}
-.lp-footer a i {
-  font-size: 1.2rem;
-}
-.lp-footer a:hover {
+  padding: 0 1.1rem;
+  border-radius: 999px;
   color: var(--lp-text);
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+  border: 1px solid var(--lp-line-strong);
+  transition:
+    transform 0.45s var(--lp-ease-press),
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+.lp-footer-pill i {
+  font-size: 1.25rem;
+  transition: transform 0.4s var(--lp-ease-press);
+}
+.lp-footer-pill:hover {
+  transform: translateY(-3px);
+  color: var(--lp-bg);
+  background: var(--lp-accent);
+  border-color: transparent;
+}
+.lp-footer-pill:hover i {
+  transform: scale(1.18) rotate(-8deg);
+}
+.lp-footer-pill:active {
+  transform: scale(0.96);
+  transition-duration: 0.1s;
+}
+/* An oversized wordmark that fades into the page, clipped at the bottom edge. */
+.lp-footer-mark {
+  margin: clamp(1.5rem, 4vw, 3rem) 0 -0.12em;
+  text-align: center;
+  font-size: clamp(2.5rem, 11vw, 10rem);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+  user-select: none;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--lp-accent) 42%, transparent), transparent 82%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-/* ------------------------------------------------------------------ closing + download page */
+/* ------------------------------------------------------------------ download page */
 
-.lp-closing .lp-actions {
-  margin-top: 2rem;
-}
 .lp-h1--page {
   font-size: clamp(2.4rem, 1.4rem + 4.4vw, 4.25rem);
 }
 .lp-download-page {
   padding-top: calc(var(--lp-nav-h) + clamp(3rem, 7vw, 6rem));
-  min-height: calc(100vh - 140px);
 }
 
 /* ------------------------------------------------------------------ feature conveyor */
@@ -1278,24 +1481,37 @@ html:has(.lp) {
   position: relative;
   z-index: 2;
   overflow: hidden;
-  margin-bottom: 1.5rem;
+  margin-top: clamp(3rem, 6vw, 5rem);
   padding-block: 0.5rem;
+  text-align: left;
+  cursor: grab;
+  touch-action: pan-y;
   mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
 }
+.lp-marquee.is-dragging {
+  cursor: grabbing;
+}
 .lp-marquee-track {
   display: flex;
-  width: max-content;
   margin: 0;
   padding: 0;
   list-style: none;
-  animation: lp-marquee 60s linear infinite;
 }
-.lp-marquee:hover .lp-marquee-track {
-  animation-play-state: paused;
+/* The script moves a single long row. Before it runs, and when motion is reduced, the cards wrap. */
+.lp-marquee:not(.is-js) .lp-marquee-track {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  padding-inline: 1.25rem;
 }
-/* Margin, not gap, so the two copies are exactly half the track and the loop has no seam. */
+.lp-marquee.is-js .lp-marquee-track {
+  width: max-content;
+  will-change: transform;
+}
+/* Margin, not gap, so every copy is exactly the same width and the loop has no seam. */
 .lp-marquee-item {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 0.85rem;
@@ -1303,8 +1519,20 @@ html:has(.lp) {
   margin-right: 0.85rem;
   padding: 0.95rem 1.15rem;
   border-radius: 18px;
+  text-align: left;
+  user-select: none;
   background: color-mix(in srgb, var(--color-text) 5%, transparent);
   border: 1px solid var(--lp-line);
+  transition:
+    border-color 0.25s ease,
+    background-color 0.25s ease;
+}
+.lp-marquee:not(.is-js) .lp-marquee-item {
+  margin-right: 0;
+}
+.lp-marquee-item:hover {
+  border-color: color-mix(in srgb, var(--lp-accent) 60%, transparent);
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
 }
 .lp-marquee-item > i {
   display: grid;
@@ -1321,6 +1549,7 @@ html:has(.lp) {
   display: grid;
   gap: 0.1rem;
   min-width: 0;
+  text-align: left;
 }
 .lp-marquee-item b {
   font-size: 0.95rem;
@@ -1330,11 +1559,6 @@ html:has(.lp) {
   font-size: 0.8rem;
   line-height: 1.3;
   color: var(--lp-text-faint);
-}
-@keyframes lp-marquee {
-  to {
-    transform: translateX(-50%);
-  }
 }
 
 /* ------------------------------------------------------------------ responsive */
@@ -1371,7 +1595,8 @@ html:has(.lp) {
   .lp-steps-list {
     grid-template-columns: minmax(0, 1fr);
   }
-  .lp-activity-grid {
+  .lp-activity-grid,
+  .lp-footer-grid {
     grid-template-columns: minmax(0, 1fr);
   }
   .lp-build .lp-split-text {
@@ -1391,15 +1616,19 @@ html:has(.lp) {
   .lp-phones-item:nth-child(2) {
     transform: translateY(-1rem);
   }
-  .lp-rail-btn {
-    display: none;
-  }
-  .lp-lightbox[open] {
+  .lp-lb-main {
     grid-template-columns: minmax(0, 1fr);
-    align-content: center;
+    padding-inline: 0.75rem;
   }
-  .lp-lightbox-nav {
+  .lp-lb-nav {
     display: none;
+  }
+  .lp-footer-maker {
+    text-align: center;
+    align-items: center;
+  }
+  .lp-footer-maker nav {
+    justify-content: center;
   }
 }
 
@@ -1414,6 +1643,10 @@ html:has(.lp) {
   }
   .lp-chart {
     height: 150px;
+  }
+  .lp-hero-media {
+    width: 190vw;
+    opacity: 0.14;
   }
 }
 
@@ -1437,31 +1670,20 @@ html:has(.lp) {
 
 @media (prefers-reduced-motion: reduce) {
   .lp-rise,
-  .lp-lightbox[open] {
+  .lp-lightbox[open],
+  .lp-pop {
     animation: none;
   }
   .lp-bg i,
-  .lp-marquee-track {
+  .lp-tilt--phone .lp-tilt-body,
+  .lp-btn::before {
     animation: none;
   }
-  .lp-marquee {
-    overflow-x: auto;
-  }
-  /* The looping copy would show every card twice once the loop stops. */
-  .lp-marquee-item[aria-hidden="true"] {
+  .lp-bg-canvas {
     display: none;
   }
-  /* Wrap into rows so every card is reachable without a scrollable strip. */
-  .lp-marquee-track {
-    flex-wrap: wrap;
-    justify-content: center;
-    width: auto;
-    gap: 0.75rem;
-  }
-  .lp-marquee-item {
-    margin-right: 0;
-  }
-  .lp-tilt {
+  .lp-tilt-body,
+  .lp-tilt--phone .lp-tilt-body {
     transform: none;
   }
   .lp-section[data-reveal] * {
@@ -1473,8 +1695,7 @@ html:has(.lp) {
   }
   .lp-btn,
   .lp-download-card,
-  .lp-rail-item,
-  .lp-rail-btn {
+  .lp-footer-pill {
     transition-property: background-color, border-color;
   }
   .lp-source.is-live .lp-dot {

@@ -1,6 +1,6 @@
-const img = (file, w, h, alt) => ({ src: `/images/hubbub/${file}.webp`, w, h, alt });
-const tv = (file, alt) => img(file, 2400, 1350, alt);
-const phone = (file, alt) => img(file, 780, 1688, alt);
+// The site has two image formats: desktop (16:9, 2400x1350, here the TV) and phone (780x1688).
+const tv = (file, alt) => ({ src: `/images/hubbub/${file}.webp`, w: 2400, h: 1350, alt });
+const phone = (file, alt) => ({ src: `/images/hubbub/${file}.webp`, w: 780, h: 1688, alt, kind: "phone" });
 
 const REPO = "SirBepy/hubbub";
 const LIVE = "https://hubbub.sirbepy.dev";
@@ -9,7 +9,8 @@ export const hubbub = {
   slug: "hubbub",
   name: "Hubbub",
   icon: "/images/hubbub/favicon.png",
-  theme: { accent: "#e4b33c", accent2: "#5fa04e" },
+  // The green of the app icon.
+  theme: { accent: "#a3e635", accent2: "#5fa04e" },
   repo: REPO,
   branch: "main",
   githubUrl: `https://github.com/${REPO}`,
@@ -31,14 +32,14 @@ export const hubbub = {
   },
 
   marquee: [
-    { icon: "ph-device-mobile", title: "Phones as controllers", text: "Nothing to install" },
-    { icon: "ph-music-notes", title: "Music Guesser", text: "Name that tune" },
-    { icon: "ph-flag-banner", title: "Split Opinions", text: "Rank it, as teams" },
-    { icon: "ph-users-three", title: "Up to 16 players", text: "Join mid-game" },
-    { icon: "ph-qr-code", title: "Scan to join", text: "Or type four letters" },
-    { icon: "ph-wifi-high", title: "WiFi blips are fine", text: "Same seat on reconnect" },
-    { icon: "ph-house-line", title: "Self-host it", text: "Your network or the cloud" },
-    { icon: "ph-puzzle-piece", title: "Add your own game", text: "Built on the SDK" },
+    { icon: "ph-device-mobile", title: "Phones as controllers", text: "Nothing to install", more: "The TV shows the game and every phone is a controller. It all runs in the browser, so there is nothing to install." },
+    { icon: "ph-music-notes", title: "Music Guesser", text: "Name that tune", more: "A clip plays and four choices land on every phone. Pick the song before the next one starts.", shot: tv("music-tv-in-game", "Music Guesser on the TV") },
+    { icon: "ph-flag-banner", title: "Split Opinions", text: "Rank it, as teams", more: "Pick a team, rank your top three of eight answers, then watch the board fill up.", shot: tv("split-tv-answering", "Split Opinions on the TV") },
+    { icon: "ph-users-three", title: "Up to 16 players", text: "Join mid-game", more: "A room holds up to 16 players, and a latecomer can join while a game is running." },
+    { icon: "ph-qr-code", title: "Scan to join", text: "Or type four letters", more: "Scan the code on the TV with a phone, or type the four-letter room code." },
+    { icon: "ph-wifi-high", title: "WiFi blips are fine", text: "Same seat on reconnect", more: "A phone that drops off the WiFi gets its seat back when it reconnects." },
+    { icon: "ph-house-line", title: "Self-host it", text: "Your network or the cloud", more: "Run Hubbub on your own network or in the cloud." },
+    { icon: "ph-puzzle-piece", title: "Add your own game", text: "Built on the SDK", more: "A game is its rules, a TV view and a phone controller, written against the SDK in its own repo." },
   ],
 
   gamesIntro: {
@@ -99,23 +100,6 @@ export const hubbub = {
     },
   },
 
-  gallery: {
-    title: "On the TV and in your hand.",
-    note: "Every screen shows invented players.",
-    items: [
-      { ...tv("music-tv-in-game", "Music Guesser"), caption: "Music Guesser" },
-      { ...tv("music-tv-answering", "Music Guesser round"), caption: "Music Guesser, mid-round" },
-      { ...tv("split-tv-teams", "Split Opinions teams"), caption: "Split Opinions: pick a team" },
-      { ...tv("split-tv-answering", "Split Opinions question"), caption: "Split Opinions: the question" },
-      { ...tv("split-tv-reveal", "Split Opinions board"), caption: "Split Opinions: the board" },
-      { ...tv("split-tv-podium", "Split Opinions result"), caption: "Split Opinions: the result" },
-      { ...phone("music-phone-answering", "Phone Music Guesser"), caption: "Phone: Music Guesser", kind: "phone" },
-      { ...phone("split-phone-answering-picked", "Phone Split Opinions"), caption: "Phone: ranking", kind: "phone" },
-      { ...phone("split-phone-guessing", "Phone Split Opinions waiting"), caption: "Phone: watch the board", kind: "phone" },
-      { ...phone("split-phone-podium", "Phone Split Opinions result"), caption: "Phone: your result", kind: "phone" },
-    ],
-  },
-
   // A snapshot taken on 2026-12-01 from the GitHub API and `git log origin/main`.
   activity: {
     title: "Built in the open.",
@@ -124,12 +108,6 @@ export const hubbub = {
     lastCommit: "2026-11-01T19:40:33Z",
     since: "2026-06-24",
     weekly: [0, 0, 0, 58, 1, 0, 0, 0, 21, 56, 4, 38, 6, 60, 0, 0, 0, 0, 7, 0, 9, 7, 0, 0, 0, 0],
-  },
-
-  closing: {
-    title: "Grab a few friends.",
-    sub: "The room is open right now.",
-    primary: { label: "Play now", href: LIVE, icon: "ph-play-circle" },
   },
 
   footer: {

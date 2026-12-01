@@ -8,6 +8,8 @@ const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const hasHover = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const formatNumber = (n) => Math.round(n).toLocaleString("en-US");
 const formatDate = (iso) =>
   new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
@@ -16,13 +18,24 @@ const icon = (name, extra = "") => `<i class="ph ${name} ${extra}" aria-hidden="
 const isExternal = (href) => href.startsWith("http");
 const extAttrs = (href) => (isExternal(href) ? ' target="_blank" rel="noopener noreferrer"' : "");
 
+/* ------------------------------------------------------------------ markup */
+
+// Items with a longer description get a popover. The registry is read back by index when the
+// popover opens, so the markup only carries a number.
+let popStore = [];
+const popAttr = (item) => {
+  if (!item?.more) return "";
+  popStore.push(item);
+  return ` data-pop="${popStore.length - 1}" tabindex="0"`;
+};
+
 function picture(media, { eager = false, sizes = "100vw", className = "" } = {}) {
   return `<img class="${className}" src="${esc(media.src)}" width="${media.w}" height="${media.h}" alt="${esc(media.alt)}" sizes="${sizes}" decoding="async" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} />`;
 }
 
 // A phone shot sits inside an Android frame with its own status bar and gesture bar, so the
-// app content clears the rounded corners instead of being clipped by them. Spans only, because
-// the gallery rail puts this inside a button.
+// app content clears the rounded corners instead of being clipped by them. Spans only, so the
+// frame is valid anywhere, including inside a button.
 const device = (media, sizes) => `<span class="lp-device">
   <span class="lp-device-screen">
     <span class="lp-device-status" aria-hidden="true"><span>12:45</span><span class="lp-device-icons">${icon("ph-wifi-high")}${icon("ph-cell-signal-full")}${icon("ph-battery-full")}</span></span>
@@ -31,15 +44,38 @@ const device = (media, sizes) => `<span class="lp-device">
   </span>
 </span>`;
 
+// A desktop shot sits on a monitor: square corners, a thin bezel and a stand.
+const monitor = (media, opts) => `<span class="lp-monitor">
+  <span class="lp-monitor-screen">${picture(media, opts)}</span>
+</span>
+<span class="lp-monitor-stand" aria-hidden="true"><i></i><b></b></span>`;
+
+const zoomData = (m, kind) =>
+  `data-zoom data-src="${esc(m.src)}" data-alt="${esc(m.alt)}" data-w="${m.w}" data-h="${m.h}" data-kind="${kind}"`;
+
+// .lp-tilt never moves: it is the pointer's hit target. Only .lp-tilt-body rotates, so the
+// element under the cursor cannot slide away from it (that was the jitter on leaving).
 const shot = (media, opts = {}) => {
-  if (opts.kind === "phone") return `<div class="lp-tilt"><figure class="lp-shot lp-shot--phone">${device(media, opts.sizes)}</figure></div>`;
-  const figure = `<figure class="lp-shot lp-shot--desktop">${picture(media, opts)}</figure>`;
-  return opts.tilt === false ? figure : `<div class="lp-tilt">${figure}</div>`;
+  const phone = opts.kind === "phone";
+  const zoom =
+    opts.zoom === false
+      ? ""
+      : ` ${zoomData(media, phone ? "phone" : "desktop")} tabindex="0" role="button" aria-label="Open full screen: ${esc(media.alt)}"`;
+  return `<div class="lp-tilt${phone ? " lp-tilt--phone" : ""}"><figure class="lp-shot lp-shot--${phone ? "phone" : "desktop"}"${zoom}><span class="lp-tilt-body">${phone ? device(media, opts.sizes) : monitor(media, opts)}</span></figure></div>`;
 };
+
+// Shots only the full screen viewer shows, so a section can offer more than its layout fits.
+const extraShots = (list = []) =>
+  list.map((m) => `<i hidden ${zoomData(m, m.kind === "phone" ? "phone" : "desktop")}></i>`).join("");
 
 const bullets = (list = []) =>
   list.length
-    ? `<ul class="lp-bullets">${list.map((b) => `<li>${icon(b.icon)}<span>${esc(b.text)}</span></li>`).join("")}</ul>`
+    ? `<ul class="lp-bullets">${list
+        .map(
+          (b) =>
+            `<li${popAttr({ ...b, title: b.title ?? b.text })}${b.more ? ' class="lp-has-pop"' : ""}>${icon(b.icon)}<span>${esc(b.text)}</span>${b.more ? icon("ph-info", "lp-info") : ""}</li>`
+        )
+        .join("")}</ul>`
     : "";
 
 const head = (eyebrow, title, body, center = false) => `
@@ -70,6 +106,7 @@ function featureSection(f) {
     return `<section class="lp-section lp-feature lp-feature--${f.layout}" id="${f.id}" data-reveal>
       <div class="lp-wrap">${text}</div>
       <div class="lp-wrap lp-wrap--media">${featureMedia(f)}</div>
+      ${extraShots(f.extra)}
     </section>`;
   }
   return `<section class="lp-section lp-feature lp-feature--${f.layout}${f.flip ? " is-flipped" : ""}" id="${f.id}" data-reveal>
@@ -77,6 +114,7 @@ function featureSection(f) {
       <div class="lp-split-text">${text}</div>
       <div class="lp-split-media">${featureMedia(f)}</div>
     </div>
+    ${extraShots(f.extra)}
   </section>`;
 }
 
@@ -110,44 +148,16 @@ function buildSection(b) {
   </section>`;
 }
 
-// A conveyor of feature cards. The second copy is hidden from assistive tech and makes the loop seamless.
+// A conveyor of feature cards. The script clones the list to loop it and moves the track itself,
+// which is what lets it ease to a stop on hover and be dragged; without the script the cards simply wrap.
 function marquee(items) {
-  const cards = (hidden) =>
-    items
-      .map((it) => `<li class="lp-marquee-item lp-spot"${hidden ? ' aria-hidden="true"' : ""}>${icon(it.icon)}<span><b>${esc(it.title)}</b><small>${esc(it.text)}</small></span></li>`)
-      .join("");
-  return `<div class="lp-marquee lp-rise" style="--i:7"><ul class="lp-marquee-track" aria-label="More features">${cards(false)}${cards(true)}</ul></div>`;
-}
-
-function gallerySection(g) {
-  return `<section class="lp-section lp-gallery" id="gallery" data-reveal>
-    <div class="lp-wrap">${head("Gallery", esc(g.title), g.note, true)}</div>
-    <div class="lp-rail-wrap">
-      <div class="lp-rail" tabindex="0" aria-label="Screenshots">
-        ${g.items.map((it, i) => `<button class="lp-rail-item lp-rail-item--${it.kind ?? "desktop"}" type="button" data-open="${i}">
-          ${it.kind === "phone" ? device(it, "240px") : `<span class="lp-rail-frame">${picture(it, { sizes: "560px" })}</span>`}
-          <span class="lp-rail-caption">${esc(it.caption)}</span>
-        </button>`).join("")}
-      </div>
-      <button class="lp-rail-btn lp-rail-btn--prev" type="button" aria-label="Previous screenshots">${icon("ph-caret-left")}</button>
-      <button class="lp-rail-btn lp-rail-btn--next" type="button" aria-label="Next screenshots">${icon("ph-caret-right")}</button>
-    </div>
-    <dialog class="lp-lightbox" aria-label="Screenshot viewer">
-      <button class="lp-lightbox-close" type="button" aria-label="Close">${icon("ph-x")}</button>
-      <button class="lp-lightbox-nav lp-lightbox-nav--prev" type="button" aria-label="Previous">${icon("ph-caret-left")}</button>
-      <figure><img alt="" /><figcaption></figcaption></figure>
-      <button class="lp-lightbox-nav lp-lightbox-nav--next" type="button" aria-label="Next">${icon("ph-caret-right")}</button>
-    </dialog>
-  </section>`;
-}
-
-function closingSection(c) {
-  return `<section class="lp-section lp-closing" data-reveal>
-    <div class="lp-wrap">
-      ${head("", esc(c.title), c.sub, true)}
-      <p class="lp-actions"><a class="lp-btn" href="${esc(c.primary.href)}"${extAttrs(c.primary.href)}>${icon(c.primary.icon)}${esc(c.primary.label)}</a></p>
-    </div>
-  </section>`;
+  const cards = items
+    .map(
+      (it) =>
+        `<li class="lp-marquee-item lp-spot"${popAttr({ ...it, title: it.title })}>${icon(it.icon)}<span><b>${esc(it.title)}</b><small>${esc(it.text)}</small></span></li>`
+    )
+    .join("");
+  return `<div class="lp-marquee lp-rise" style="--i:7"><ul class="lp-marquee-track" aria-label="More features">${cards}</ul></div>`;
 }
 
 function downloadCards(d) {
@@ -211,16 +221,26 @@ function activitySection(a) {
   </section>`;
 }
 
+// The footer has two halves: the project (its own links) and the maker (the same on every page),
+// under an oversized wordmark that fades into the page.
 function footerHtml(d) {
-  const link = (l) => `<a href="${esc(l.href)}"${extAttrs(l.href)}>${l.icon ? icon(l.icon) : ""}<span>${esc(l.label)}</span></a>`;
+  const row = (l) =>
+    `<a class="lp-footer-row" href="${esc(l.href)}"${extAttrs(l.href)}>${l.icon ? icon(l.icon) : ""}<span>${esc(l.label)}</span>${icon("ph-arrow-up-right", "lp-footer-arrow")}</a>`;
+  const pill = (l) =>
+    `<a class="lp-footer-pill" href="${esc(l.href)}"${extAttrs(l.href)}>${l.icon ? icon(l.icon) : ""}<span>${esc(l.label)}</span></a>`;
   return `<footer class="lp-footer">
-    <div class="lp-wrap lp-footer-inner">
-      <div class="lp-footer-made">
-        <p>Made by ${esc(sharedFooter.name)}</p>
-        <nav aria-label="Creator">${sharedFooter.links.map(link).join("")}</nav>
+    <div class="lp-wrap lp-footer-grid">
+      <div class="lp-footer-card lp-footer-project lp-spot">
+        <p class="lp-footer-kicker"><img src="${esc(d.icon)}" width="22" height="22" alt="" />${esc(d.name)}</p>
+        <nav aria-label="${esc(d.name)}">${d.footer.links.map(row).join("")}</nav>
       </div>
-      <nav class="lp-footer-project" aria-label="${esc(d.name)}">${d.footer.links.map(link).join("")}</nav>
+      <div class="lp-footer-maker">
+        <p class="lp-footer-kicker">Made by</p>
+        <p class="lp-footer-name">${esc(sharedFooter.name)}</p>
+        <nav aria-label="Creator">${sharedFooter.links.map(pill).join("")}</nav>
+      </div>
     </div>
+    <p class="lp-footer-mark" aria-hidden="true">${esc(d.name)}</p>
   </footer>`;
 }
 
@@ -228,8 +248,7 @@ function shell(d, main) {
   const home = d.homeHref ?? "#top";
   return `
   <a class="lp-skip" href="#main">Skip to content</a>
-  <div class="lp-bg" aria-hidden="true"><i></i><i></i><i></i></div>
-  <div class="lp-glow" aria-hidden="true"></div>
+  <div class="lp-bg" aria-hidden="true"><i></i><i></i><i></i><canvas class="lp-bg-canvas"></canvas></div>
   <header class="lp-nav">
     <div class="lp-nav-inner">
       <a class="lp-brand" href="${esc(home)}" aria-label="${esc(d.name)}, ${home === "#top" ? "back to top" : "home"}"><img src="${esc(d.icon)}" width="28" height="28" alt="" />${esc(d.name)}</a>
@@ -238,7 +257,22 @@ function shell(d, main) {
     </div>
   </header>
   <main id="main">${main}</main>
-  ${footerHtml(d)}`;
+  ${footerHtml(d)}
+  <div class="lp-pop" id="lp-pop" role="tooltip" hidden></div>
+  <dialog class="lp-lightbox" aria-label="Screenshot viewer">
+    <button class="lp-lb-close" type="button" aria-label="Close">${icon("ph-x")}</button>
+    <div class="lp-lb-main">
+      <button class="lp-lb-nav lp-lb-nav--prev" type="button" aria-label="Previous screenshot">${icon("ph-caret-left")}</button>
+      <div class="lp-lb-stage"></div>
+      <button class="lp-lb-nav lp-lb-nav--next" type="button" aria-label="Next screenshot">${icon("ph-caret-right")}</button>
+    </div>
+    <div class="lp-lb-text">
+      <p class="lp-lb-count"></p>
+      <p class="lp-eyebrow"></p>
+      <h3 class="lp-lb-title"></h3>
+      <p class="lp-lb-body"></p>
+    </div>
+  </dialog>`;
 }
 
 function pageHtml(d) {
@@ -246,6 +280,7 @@ function pageHtml(d) {
     d,
     `
     <section class="lp-hero" id="top">
+      <div class="lp-hero-media" aria-hidden="true">${picture({ ...d.hero.desktop, alt: "" }, { eager: true, sizes: "(min-width: 1200px) 1280px, 96vw" })}</div>
       <div class="lp-wrap lp-hero-copy">
         <p class="lp-eyebrow lp-rise" style="--i:0">${esc(d.hero.eyebrow)}</p>
         <h1 class="lp-h1">${d.hero.title.map((line, i) => `<span class="lp-rise" style="--i:${i + 1}">${esc(line)}</span>`).join("")}</h1>
@@ -256,9 +291,6 @@ function pageHtml(d) {
         </div>
         ${d.hero.meta ? `<p class="lp-meta lp-rise" style="--i:5">${esc(d.hero.meta)}</p>` : ""}
       </div>
-      <div class="lp-hero-media lp-rise" style="--i:6">
-        ${shot(d.hero.desktop, { eager: true, tilt: false, sizes: "(min-width: 1200px) 1120px, 94vw" })}
-      </div>
       ${marquee(d.marquee)}
     </section>
 
@@ -266,14 +298,12 @@ function pageHtml(d) {
     ${d.gamesIntro ? `<section class="lp-section lp-intro" id="${d.gamesIntro.id}" data-reveal><div class="lp-wrap">${head(d.gamesIntro.eyebrow, esc(d.gamesIntro.title), d.gamesIntro.body, true)}</div></section>` : ""}
     ${d.features.map(featureSection).join("")}
     ${d.build ? buildSection(d.build) : ""}
-    ${gallerySection(d.gallery)}
-    ${activitySection(d.activity)}
-    ${closingSection(d.closing)}`
+    ${activitySection(d.activity)}`
   );
 }
 
 function downloadPageHtml(d) {
-  return shell(d, downloadPageSection(d.download, d.githubUrl));
+  return shell(d, `${downloadPageSection(d.download, d.githubUrl)}${activitySection(d.activity)}`);
 }
 
 /* ------------------------------------------------------------------ behaviour */
@@ -325,38 +355,9 @@ function initReveal(root) {
   items.forEach((el) => io.observe(el));
 }
 
-// Mouse-driven touches: a soft spotlight that trails the cursor, a highlight on cards and a
-// slight 3D tilt on screenshots. Only for a real pointer; touch devices and reduced motion skip it.
+// Mouse-driven touches: a highlight on cards and a lean on screenshots. Only for a real pointer.
 function initPointer(root) {
-  if (prefersReducedMotion() || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-  const glow = root.querySelector(".lp-glow");
-  let tx = 0;
-  let ty = 0;
-  let x = 0;
-  let y = 0;
-  let raf = 0;
-  const follow = () => {
-    x += (tx - x) * 0.14;
-    y += (ty - y) * 0.14;
-    glow.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-    raf = Math.abs(tx - x) > 0.5 || Math.abs(ty - y) > 0.5 ? requestAnimationFrame(follow) : 0;
-  };
-  window.addEventListener(
-    "pointermove",
-    (e) => {
-      tx = e.clientX;
-      ty = e.clientY;
-      if (!glow.classList.contains("is-on")) {
-        x = tx;
-        y = ty;
-        glow.classList.add("is-on");
-      }
-      if (!raf) raf = requestAnimationFrame(follow);
-    },
-    { passive: true }
-  );
-  document.documentElement.addEventListener("pointerleave", () => glow.classList.remove("is-on"));
-
+  if (prefersReducedMotion() || !hasHover()) return;
   root.addEventListener("pointermove", (e) => {
     const spot = e.target.closest(".lp-spot");
     if (spot) {
@@ -367,66 +368,407 @@ function initPointer(root) {
     const tilt = e.target.closest(".lp-tilt");
     if (tilt) {
       const r = tilt.getBoundingClientRect();
-      const px = (e.clientX - r.left) / r.width;
-      const py = (e.clientY - r.top) / r.height;
-      tilt.style.setProperty("--rx", `${((0.5 - py) * 7).toFixed(2)}deg`);
-      tilt.style.setProperty("--ry", `${((px - 0.5) * 9).toFixed(2)}deg`);
-      tilt.style.setProperty("--gx", `${(px * 100).toFixed(0)}%`);
-      tilt.style.setProperty("--gy", `${(py * 100).toFixed(0)}%`);
-      tilt.classList.add("is-tilting");
+      tilt.style.setProperty("--px", (((e.clientX - r.left) / r.width - 0.5) * 2).toFixed(3));
+      tilt.style.setProperty("--py", (((e.clientY - r.top) / r.height - 0.5) * 2).toFixed(3));
     }
   });
   root.addEventListener("pointerout", (e) => {
     const tilt = e.target.closest(".lp-tilt");
     if (!tilt || tilt.contains(e.relatedTarget)) return;
-    tilt.classList.remove("is-tilting");
-    tilt.style.removeProperty("--rx");
-    tilt.style.removeProperty("--ry");
+    tilt.style.removeProperty("--px");
+    tilt.style.removeProperty("--py");
   });
 }
 
-function initGallery(root, items) {
-  const rail = root.querySelector(".lp-rail");
-  const dialog = root.querySelector(".lp-lightbox");
-  const lbImg = dialog.querySelector("img");
-  const lbCap = dialog.querySelector("figcaption");
-  let current = 0;
+const hexToRgb = (hex) => {
+  const n = parseInt(hex.replace("#", ""), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
 
-  const scrollBy = (dir) =>
-    rail.scrollBy({ left: dir * rail.clientWidth * 0.8, behavior: prefersReducedMotion() ? "auto" : "smooth" });
-  root.querySelector(".lp-rail-btn--prev").addEventListener("click", () => scrollBy(-1));
-  root.querySelector(".lp-rail-btn--next").addEventListener("click", () => scrollBy(1));
+// A drifting field of dots and hairlines that is always moving and brightens near the pointer.
+function initAmbient(root, theme) {
+  const canvas = root.querySelector(".lp-bg-canvas");
+  if (!canvas || prefersReducedMotion()) return;
+  const ctx = canvas.getContext("2d");
+  const colors = [hexToRgb(theme.accent), hexToRgb(theme.accent2)];
+  const mouse = { x: -9999, y: -9999 };
+  const REACH = 230;
+  const LINK = 135;
+  let w = 0;
+  let h = 0;
+  let dots = [];
+  let raf = 0;
+  let last = 0;
 
-  const show = (i) => {
-    current = (i + items.length) % items.length;
-    const it = items[current];
-    lbImg.src = it.src;
-    lbImg.alt = it.alt;
-    lbImg.width = it.w;
-    lbImg.height = it.h;
-    lbCap.textContent = it.caption;
+  const resize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const count = clamp(Math.round((w * h) / 17000), 34, 90);
+    dots = Array.from({ length: count }, (_, i) => {
+      const a = Math.random() * Math.PI * 2;
+      const v = 9 + Math.random() * 16;
+      return { x: Math.random() * w, y: Math.random() * h, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 1.1 + Math.random() * 1.3, c: colors[i % 2] };
+    });
   };
 
-  rail.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-open]");
-    if (!btn) return;
-    show(Number(btn.dataset.open));
-    dialog.showModal();
-    document.body.style.overflow = "hidden";
+  const frame = (t) => {
+    const dt = Math.min((t - last) / 1000 || 0.016, 0.05);
+    last = t;
+    ctx.clearRect(0, 0, w, h);
+    for (const p of dots) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.x < -20) p.x = w + 20;
+      else if (p.x > w + 20) p.x = -20;
+      if (p.y < -20) p.y = h + 20;
+      else if (p.y > h + 20) p.y = -20;
+      p.near = clamp(1 - Math.hypot(p.x - mouse.x, p.y - mouse.y) / REACH, 0, 1);
+    }
+    for (let i = 0; i < dots.length; i++) {
+      const p = dots[i];
+      for (let j = i + 1; j < dots.length; j++) {
+        const q = dots[j];
+        const d = Math.hypot(p.x - q.x, p.y - q.y);
+        if (d > LINK) continue;
+        const alpha = (1 - d / LINK) * (0.11 + 0.55 * Math.max(p.near, q.near));
+        ctx.strokeStyle = `rgba(${p.c[0]},${p.c[1]},${p.c[2]},${alpha.toFixed(3)})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(q.x, q.y);
+        ctx.stroke();
+      }
+    }
+    for (const p of dots) {
+      ctx.fillStyle = `rgba(${p.c[0]},${p.c[1]},${p.c[2]},${(0.3 + 0.65 * p.near).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * (1 + 0.9 * p.near), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    raf = requestAnimationFrame(frame);
+  };
+
+  const start = () => {
+    if (!raf) {
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+  };
+  const stop = () => {
+    cancelAnimationFrame(raf);
+    raf = 0;
+  };
+
+  resize();
+  let resizeTimer = 0;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(resize, 150);
   });
-  dialog.addEventListener("close", () => {
+  window.addEventListener(
+    "pointermove",
+    (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    },
+    { passive: true }
+  );
+  document.documentElement.addEventListener("pointerleave", () => {
+    mouse.x = mouse.y = -9999;
+  });
+  document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+  start();
+}
+
+// The conveyor: drifts left on its own, eases to a stop under the pointer, and can be dragged
+// and flicked in either direction.
+function initMarquee(root) {
+  const wrap = root.querySelector(".lp-marquee");
+  if (!wrap || prefersReducedMotion()) return;
+  const track = wrap.querySelector(".lp-marquee-track");
+  const items = [...track.children];
+  const cycle = () => track.children[items.length].offsetLeft - track.children[0].offsetLeft;
+
+  // Clone enough copies that the track always covers the viewport, whatever its width.
+  const copies = Math.ceil(Math.max(window.innerWidth, window.screen.width) / (items.length * 274)) + 1;
+  for (let c = 0; c < copies; c++) {
+    for (const li of items) {
+      const clone = li.cloneNode(true);
+      clone.setAttribute("aria-hidden", "true");
+      clone.removeAttribute("tabindex");
+      track.append(clone);
+    }
+  }
+  wrap.classList.add("is-js");
+
+  const BASE = 26;
+  let x = 0;
+  let speed = BASE;
+  let hovering = false;
+  let dragging = false;
+  let flick = 0;
+  let raf = 0;
+  let last = 0;
+  let dragStart = 0;
+  let dragFrom = 0;
+  let samples = [];
+  let moved = false;
+
+  const frame = (t) => {
+    const dt = Math.min((t - last) / 1000 || 0.016, 0.05);
+    last = t;
+    if (!dragging) {
+      // An exponential ease: the slow-down and the pick-up both take a few tenths of a second.
+      speed += ((hovering ? 0 : BASE) - speed) * (1 - Math.exp(-dt / 0.42));
+      x += flick * dt - speed * dt;
+      flick *= Math.exp(-dt * 2.6);
+    }
+    const len = cycle();
+    if (len > 0) {
+      x %= len;
+      if (x > 0) x -= len;
+    }
+    track.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`;
+    raf = requestAnimationFrame(frame);
+  };
+  const start = () => {
+    if (!raf) {
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+  };
+  const stop = () => {
+    cancelAnimationFrame(raf);
+    raf = 0;
+  };
+
+  new IntersectionObserver(([entry]) => (entry.isIntersecting ? start() : stop())).observe(wrap);
+  document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+
+  wrap.addEventListener("pointerenter", (e) => {
+    if (e.pointerType === "mouse") hovering = true;
+  });
+  wrap.addEventListener("pointerleave", () => {
+    hovering = false;
+  });
+
+  wrap.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    dragStart = e.clientX;
+    dragFrom = x;
+    samples = [{ t: performance.now(), x: e.clientX }];
+    moved = false;
+    dragging = true;
+    flick = 0;
+  });
+  wrap.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - dragStart;
+    if (!moved && Math.abs(dx) > 6) {
+      moved = true;
+      // Capture only once it is a drag, so a plain click still reaches the card under it.
+      wrap.setPointerCapture(e.pointerId);
+      wrap.classList.add("is-dragging");
+      root.dispatchEvent(new CustomEvent("lp-drag"));
+    }
+    if (!moved) return;
+    x = dragFrom + dx;
+    samples.push({ t: performance.now(), x: e.clientX });
+    if (samples.length > 6) samples.shift();
+  });
+  const release = () => {
+    if (!dragging) return;
+    dragging = false;
+    wrap.classList.remove("is-dragging");
+    if (moved && samples.length > 1) {
+      const a = samples[0];
+      const b = samples[samples.length - 1];
+      flick = clamp(((b.x - a.x) / Math.max(b.t - a.t, 16)) * 1000, -1800, 1800);
+    }
+    // The click that follows a drag must not open a popover.
+    setTimeout(() => (moved = false), 0);
+  };
+  wrap.addEventListener("pointerup", release);
+  wrap.addEventListener("pointercancel", release);
+  wrap.addEventListener("click", (e) => {
+    if (moved) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  }, true);
+}
+
+// One popover for every item with a longer description: opens on hover (after a short delay),
+// on keyboard focus and on click or tap, which pins it until the next click elsewhere.
+function initPopovers(root) {
+  const pop = root.querySelector(".lp-pop");
+  if (!pop || !popStore.length) return;
+  let anchor = null;
+  let pinned = false;
+  let timer = 0;
+  let raf = 0;
+
+  const place = () => {
+    if (!anchor || pop.hidden) return;
+    const a = anchor.getBoundingClientRect();
+    const pw = pop.offsetWidth;
+    const ph = pop.offsetHeight;
+    const left = clamp(a.left + a.width / 2 - pw / 2, 12, window.innerWidth - pw - 12);
+    let top = a.bottom + 12;
+    if (top + ph > window.innerHeight - 12) top = Math.max(12, a.top - ph - 12);
+    pop.style.translate = `${left.toFixed(1)}px ${top.toFixed(1)}px`;
+    raf = requestAnimationFrame(place);
+  };
+
+  const show = (el, pin) => {
+    const it = popStore[Number(el.dataset.pop)];
+    if (!it) return;
+    anchor = el;
+    pinned = pin;
+    pop.innerHTML = `<span class="lp-pop-head">${it.icon ? icon(it.icon) : ""}<b>${esc(it.title)}</b></span><span class="lp-pop-text">${esc(it.more)}</span>${it.shot ? `<img src="${esc(it.shot.src)}" width="${it.shot.w}" height="${it.shot.h}" alt="" loading="lazy" decoding="async" />` : ""}`;
+    pop.hidden = false;
+    pop.classList.toggle("is-pinned", pin);
+    el.setAttribute("aria-describedby", "lp-pop");
+    cancelAnimationFrame(raf);
+    place();
+  };
+  const hide = () => {
+    clearTimeout(timer);
+    cancelAnimationFrame(raf);
+    if (anchor) anchor.removeAttribute("aria-describedby");
+    anchor = null;
+    pinned = false;
+    pop.hidden = true;
+  };
+  const later = (fn, ms) => {
+    clearTimeout(timer);
+    timer = setTimeout(fn, ms);
+  };
+
+  root.addEventListener("pointerover", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const el = e.target.closest("[data-pop]");
+    if (el && el !== anchor && !pinned) later(() => show(el, false), 150);
+    else if (el === anchor) clearTimeout(timer);
+  });
+  root.addEventListener("pointerout", (e) => {
+    if (e.pointerType !== "mouse" || pinned) return;
+    const el = e.target.closest("[data-pop]");
+    if (!el || el.contains(e.relatedTarget) || pop.contains(e.relatedTarget)) return;
+    later(hide, 160);
+  });
+  pop.addEventListener("pointerenter", () => clearTimeout(timer));
+  pop.addEventListener("pointerleave", () => {
+    if (!pinned) later(hide, 160);
+  });
+
+  root.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-pop]");
+    if (el) {
+      if (anchor === el && pinned) hide();
+      else show(el, true);
+    } else if (!pop.contains(e.target)) hide();
+  });
+  root.addEventListener("focusin", (e) => {
+    const el = e.target.closest("[data-pop]");
+    if (el && !pinned) show(el, false);
+  });
+  root.addEventListener("focusout", (e) => {
+    if (e.target.closest("[data-pop]") && !pinned) later(hide, 80);
+  });
+  root.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") hide();
+    const el = e.target.closest?.("[data-pop]");
+    if (el && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      if (anchor === el && pinned) hide();
+      else show(el, true);
+    }
+  });
+  root.addEventListener("lp-drag", hide);
+  window.addEventListener("scroll", () => !pinned && hide(), { passive: true });
+}
+
+// Full screen viewer for a section's screenshots: arrows, keys and swipe move through that
+// section's images only, and the section's own text stays underneath.
+function initLightbox(root) {
+  const dlg = root.querySelector(".lp-lightbox");
+  const stage = dlg.querySelector(".lp-lb-stage");
+  const count = dlg.querySelector(".lp-lb-count");
+  const navs = dlg.querySelectorAll(".lp-lb-nav");
+  let list = [];
+  let cur = 0;
+
+  const media = (el) => ({ src: el.dataset.src, alt: el.dataset.alt, w: Number(el.dataset.w), h: Number(el.dataset.h) });
+  const render = () => {
+    const el = list[cur];
+    const m = media(el);
+    stage.innerHTML =
+      el.dataset.kind === "phone" ? device(m, "40vw") : `<span class="lp-lb-frame">${picture(m, { sizes: "92vw" })}</span>`;
+    stage.classList.toggle("is-phone", el.dataset.kind === "phone");
+    count.textContent = list.length > 1 ? `${cur + 1} / ${list.length}` : "";
+    navs.forEach((n) => (n.hidden = list.length < 2));
+  };
+  const go = (step) => {
+    if (list.length < 2) return;
+    cur = (cur + step + list.length) % list.length;
+    render();
+  };
+  const open = (el) => {
+    const section = el.closest("section");
+    list = [...section.querySelectorAll("[data-zoom]")];
+    cur = list.indexOf(el);
+    dlg.querySelector(".lp-eyebrow").textContent = section.querySelector(".lp-eyebrow")?.textContent ?? "";
+    dlg.querySelector(".lp-lb-title").textContent = section.querySelector(".lp-h2")?.textContent ?? "";
+    dlg.querySelector(".lp-lb-body").textContent = section.querySelector(".lp-lede")?.textContent ?? "";
+    render();
+    dlg.showModal();
+    document.body.style.overflow = "hidden";
+  };
+
+  root.addEventListener("click", (e) => {
+    const el = e.target.closest("figure[data-zoom]");
+    if (el) open(el);
+  });
+  root.addEventListener("keydown", (e) => {
+    const el = e.target.closest?.("figure[data-zoom]");
+    if (el && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      open(el);
+    }
+  });
+  dlg.addEventListener("close", () => {
     document.body.style.overflow = "";
   });
-  dialog.querySelector(".lp-lightbox-close").addEventListener("click", () => dialog.close());
-  dialog.querySelector(".lp-lightbox-nav--prev").addEventListener("click", () => show(current - 1));
-  dialog.querySelector(".lp-lightbox-nav--next").addEventListener("click", () => show(current + 1));
-  dialog.addEventListener("click", (e) => {
-    if (e.target === dialog) dialog.close();
+  dlg.querySelector(".lp-lb-close").addEventListener("click", () => dlg.close());
+  dlg.querySelector(".lp-lb-nav--prev").addEventListener("click", () => go(-1));
+  dlg.querySelector(".lp-lb-nav--next").addEventListener("click", () => go(1));
+  dlg.addEventListener("click", (e) => {
+    if (e.target === dlg || e.target.classList.contains("lp-lb-stage") || e.target.classList.contains("lp-lb-main")) dlg.close();
   });
-  dialog.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowLeft" || e.key === "ArrowRight") e.preventDefault();
-    if (e.key === "ArrowLeft") show(current - 1);
-    if (e.key === "ArrowRight") show(current + 1);
+  dlg.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      go(-1);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      go(1);
+    }
+  });
+
+  let swipeX = null;
+  stage.addEventListener("pointerdown", (e) => {
+    swipeX = e.clientX;
+  });
+  stage.addEventListener("pointerup", (e) => {
+    if (swipeX === null) return;
+    const dx = e.clientX - swipeX;
+    swipeX = null;
+    if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
   });
 }
 
@@ -507,24 +849,28 @@ async function initLiveData(root, data) {
   }
 }
 
-function mount(root, data, html) {
+function mount(root, data, build) {
+  popStore = [];
   root.className = `lp lp--${data.slug}`;
   root.style.setProperty("--lp-accent", data.theme.accent);
   root.style.setProperty("--lp-accent-2", data.theme.accent2);
-  root.innerHTML = html;
+  root.innerHTML = build(data);
   initNav(root);
   initReveal(root);
   initPointer(root);
+  initAmbient(root, data.theme);
+  initMarquee(root);
+  initPopovers(root);
+  initLightbox(root);
 }
 
 export function renderLandingPage(root, data) {
-  mount(root, data, pageHtml(data));
-  initGallery(root, data.gallery.items);
+  mount(root, data, pageHtml);
   initLiveData(root, data);
 }
 
 export function renderDownloadPage(root, data) {
-  mount(root, data, downloadPageHtml(data));
+  mount(root, data, downloadPageHtml);
   markCurrentOs(root);
   initLiveData(root, data);
 }
