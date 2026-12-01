@@ -1,4 +1,7 @@
 import { defineConfig } from 'vite';
+import { fileURLToPath } from 'node:url';
+
+const page = (file) => fileURLToPath(new URL(file, import.meta.url));
 
 export default defineConfig({
   base: '/',
@@ -6,5 +9,15 @@ export default defineConfig({
     outDir: 'dist',
     assetsDir: 'assets',
     sourcemap: false,
+    // One HTML entry per route: the Worker and GitHub Pages both serve
+    // /<project>/ from <project>/index.html, so a project landing page is a
+    // new entry here plus a data file in src/data/landingPages/.
+    rollupOptions: {
+      input: {
+        main: page('index.html'),
+        conductor: page('conductor/index.html'),
+        hubbub: page('hubbub/index.html'),
+      },
+    },
   },
 });
