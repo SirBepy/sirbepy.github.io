@@ -26,7 +26,7 @@ let popStore = [];
 const popAttr = (item) => {
   if (!item?.more) return "";
   popStore.push(item);
-  return ` data-pop="${popStore.length - 1}" tabindex="0"`;
+  return ` data-pop="${popStore.length - 1}" tabindex="0" role="button" aria-haspopup="true"`;
 };
 
 function picture(media, { eager = false, sizes = "100vw", className = "" } = {}) {
@@ -397,6 +397,7 @@ function initAmbient(root, theme) {
   let w = 0;
   let h = 0;
   let dots = [];
+  let lastW = 0;
   let raf = 0;
   let last = 0;
 
@@ -407,6 +408,8 @@ function initAmbient(root, theme) {
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (dots.length && w === lastW) return;
+    lastW = w;
     const count = clamp(Math.round((w * h) / 17000), 34, 90);
     dots = Array.from({ length: count }, (_, i) => {
       const a = Math.random() * Math.PI * 2;
@@ -464,6 +467,7 @@ function initAmbient(root, theme) {
   };
 
   resize();
+  // A phone's URL bar changes only the height while scrolling, which must not reshuffle the dots.
   let resizeTimer = 0;
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
@@ -546,15 +550,24 @@ function initMarquee(root) {
     raf = 0;
   };
 
-  new IntersectionObserver(([entry]) => (entry.isIntersecting ? start() : stop())).observe(wrap);
-  document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+  let inView = false;
+  const sync = () => (document.hidden || !inView ? stop() : start());
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    sync();
+  }).observe(wrap);
+  document.addEventListener("visibilitychange", sync);
 
   wrap.addEventListener("pointerenter", (e) => {
     if (e.pointerType === "mouse") hovering = true;
   });
   wrap.addEventListener("pointerleave", () => {
     hovering = false;
+    release();
   });
+  // A keyboard-focused card stops the conveyor too, so its popover does not chase it.
+  wrap.addEventListener("focusin", () => (hovering = true));
+  wrap.addEventListener("focusout", () => (hovering = false));
 
   wrap.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
@@ -627,6 +640,8 @@ function initPopovers(root) {
   const show = (el, pin) => {
     const it = popStore[Number(el.dataset.pop)];
     if (!it) return;
+    // A pending hide from the previous item (Tab moves focusout before focusin) must not close this one.
+    clearTimeout(timer);
     anchor = el;
     pinned = pin;
     pop.innerHTML = `<span class="lp-pop-head">${it.icon ? icon(it.icon) : ""}<b>${esc(it.title)}</b></span><span class="lp-pop-text">${esc(it.more)}</span>${it.shot ? `<img src="${esc(it.shot.src)}" width="${it.shot.w}" height="${it.shot.h}" alt="" loading="lazy" decoding="async" />` : ""}`;
@@ -690,7 +705,17 @@ function initPopovers(root) {
     }
   });
   root.addEventListener("lp-drag", hide);
-  window.addEventListener("scroll", () => !pinned && hide(), { passive: true });
+  // A pinned popover also closes once scrolling carries its anchor out of view.
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (!anchor) return;
+      if (!pinned) return hide();
+      const r = anchor.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight) hide();
+    },
+    { passive: true }
+  );
 }
 
 // Full screen viewer for a section's screenshots: arrows, keys and swipe move through that
@@ -727,6 +752,8 @@ function initLightbox(root) {
     dlg.querySelector(".lp-lb-body").textContent = section.querySelector(".lp-lede")?.textContent ?? "";
     render();
     dlg.showModal();
+    // The gutter stays so the page does not shift sideways when the scrollbar goes away.
+    document.documentElement.style.scrollbarGutter = "stable";
     document.body.style.overflow = "hidden";
   };
 
@@ -743,6 +770,7 @@ function initLightbox(root) {
   });
   dlg.addEventListener("close", () => {
     document.body.style.overflow = "";
+    document.documentElement.style.scrollbarGutter = "";
   });
   dlg.querySelector(".lp-lb-close").addEventListener("click", () => dlg.close());
   dlg.querySelector(".lp-lb-nav--prev").addEventListener("click", () => go(-1));
