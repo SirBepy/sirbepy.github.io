@@ -986,7 +986,15 @@ html:has(.lp) {
 }
 .lp-code-dots {
   display: inline-flex;
+  flex: none;
   gap: 6px;
+}
+/* The block clips, so the file name is what gives way in a full title bar, never the copy button. */
+.lp-code-file {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .lp-code-dots i {
   width: 10px;
@@ -1008,10 +1016,13 @@ html:has(.lp) {
 }
 /* Shows while the pointer or the focus is on the block; a touch screen has no hover, so it stays. */
 .lp-code-copy {
+  position: relative;
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
+  min-width: 32px;
   min-height: 32px;
   margin: -0.4rem -0.45rem -0.4rem auto;
   padding: 0 0.6rem;
@@ -1045,7 +1056,6 @@ html:has(.lp) {
 }
 @media (hover: none) {
   .lp-code-copy {
-    position: relative;
     opacity: 1;
   }
   /* A finger gets 44px or more without the button crowding the title bar. */
@@ -1538,8 +1548,10 @@ main > .lp-section:last-child {
    just above the last word. */
 @media (max-width: 640px) {
   .lp-footer {
-    --mark: clamp(4rem, min(171vw / var(--word), 24vw), 7.5rem);
+    --mark: clamp(2.5rem, min(171vw / var(--word), 24vw), 7.5rem);
     display: grid;
+    /* Without this a word wider than the screen widens the column and drags the links off centre. */
+    grid-template-columns: minmax(0, 1fr);
     padding-top: 3.5rem;
   }
   .lp-footer > * {
@@ -1569,7 +1581,7 @@ main > .lp-section:last-child {
   .lp-footer nav + nav {
     align-items: center;
     gap: 0 1.25rem;
-    height: calc(var(--mark) * 0.76);
+    height: max(47px, var(--mark) * 0.76);
     border-top: 1px solid var(--lp-line);
   }
   /* Icons only; the label stays in the link as its accessible name. */
@@ -1790,6 +1802,17 @@ main > .lp-section:last-child {
   }
   .lp-chart {
     height: 150px;
+  }
+  /* A narrow title bar keeps the file name and the source link; the copy button is its icon. */
+  .lp-code-dots {
+    display: none;
+  }
+  .lp-code-copy span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
   }
 }
 

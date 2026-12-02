@@ -137,7 +137,7 @@ function stepsSection(s) {
 // A code excerpt in a window frame with a copy button (see initCopy). `source` (optional) links the
 // file the excerpt came from.
 const codeFigure = (c) => `<figure class="lp-code" aria-label="${esc(c.caption)}">
-  <figcaption><span class="lp-code-dots" aria-hidden="true"><i></i><i></i><i></i></span>${esc(c.file)}${c.source ? `<a class="lp-code-src" href="${esc(c.source)}" target="_blank" rel="noopener noreferrer">View source ${icon("ph-arrow-up-right")}</a>` : ""}<button class="lp-code-copy" type="button" aria-label="Copy ${esc(c.file)}">${icon("ph-copy")}<span aria-live="polite">Copy</span></button></figcaption>
+  <figcaption><span class="lp-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lp-code-file">${esc(c.file)}</span>${c.source ? `<a class="lp-code-src" href="${esc(c.source)}" target="_blank" rel="noopener noreferrer">View source ${icon("ph-arrow-up-right")}</a>` : ""}<button class="lp-code-copy" type="button" aria-label="Copy ${esc(c.file)}">${icon("ph-copy")}<span>Copy</span></button><span class="lp-sr" role="status"></span></figcaption>
   <pre><code>${esc(c.text)}</code></pre>
 </figure>`;
 
@@ -586,6 +586,14 @@ function initChartTip(root) {
     if (e.target.closest(".lp-chart") && !e.relatedTarget?.closest?.(".lp-chart")) off();
   });
   document.addEventListener("pointerdown", (e) => e.target.closest?.(".lp-bar") || off());
+  // A finger that turned out to be scrolling cancels the pointer; that was not a tap.
+  card.addEventListener("pointercancel", off);
+  // A new width strands the tooltip's pixel position. Height alone changes as a phone's toolbar hides.
+  let width = window.innerWidth;
+  window.addEventListener("resize", () => {
+    if (window.innerWidth !== width) off();
+    width = window.innerWidth;
+  });
   card.addEventListener("focusin", (e) => e.target.matches(".lp-bar:focus-visible") && on(e.target));
   // Tabbing on to the next bar keeps it up, so the keyboard sees the same glide.
   card.addEventListener("focusout", (e) => e.relatedTarget?.closest?.(".lp-bar") || off());
@@ -724,9 +732,12 @@ async function initLiveData(root, data) {
 function initCopy(root) {
   root.querySelectorAll(".lp-code-copy").forEach((button) => {
     const [mark, label] = button.children;
+    // A button's children are not announced, so the result is spoken from a node beside it.
+    const status = button.parentElement.querySelector('[role="status"]');
     let timer = 0;
     const say = (text, glyph) => {
       label.textContent = text;
+      status.textContent = text === "Copy" ? "" : text;
       mark.className = `ph ${glyph}`;
       button.classList.toggle("is-done", text !== "Copy");
     };
