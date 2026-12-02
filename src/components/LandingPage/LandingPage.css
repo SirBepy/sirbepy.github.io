@@ -1529,6 +1529,80 @@ main > .lp-section:last-child {
   user-select: none;
   color: color-mix(in srgb, var(--lp-text) 5%, transparent);
 }
+.lp-footer nav i {
+  display: none;
+}
+
+/* Phones: the name stands on the page's bottom edge, one word a line, and the links lie over it. Every
+   measure comes from the name's own size, so for any project the line above the maker's icons falls
+   just above the last word. */
+@media (max-width: 640px) {
+  .lp-footer {
+    --mark: clamp(4rem, min(171vw / var(--word), 24vw), 7.5rem);
+    display: grid;
+    padding-top: 3.5rem;
+  }
+  .lp-footer > * {
+    grid-area: 1 / 1;
+    align-self: end;
+  }
+  .lp-footer-bar {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0;
+    font-size: 1rem;
+  }
+  .lp-footer nav {
+    justify-content: center;
+    gap: 0 2rem;
+  }
+  .lp-footer a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0;
+    background: none;
+  }
+  /* The maker's row is exactly as tall as the last word's slot, so its top edge is that slot's top. */
+  .lp-footer nav + nav {
+    align-items: center;
+    gap: 0 1.25rem;
+    height: calc(var(--mark) * 0.76);
+    border-top: 1px solid var(--lp-line);
+  }
+  /* Icons only; the label stays in the link as its accessible name. */
+  .lp-footer nav + nav a {
+    width: 48px;
+    height: 46px;
+    min-height: 0;
+    font-size: 0;
+  }
+  .lp-footer nav i {
+    display: block;
+    font-size: 1.5rem;
+  }
+  .lp-footer-mark {
+    display: flex;
+    flex-direction: column;
+    margin: 0 0 -0.12em;
+    font-size: var(--mark);
+  }
+  /* The empty strut's bottom edge is a baseline the word has to share, which puts every baseline at the
+     same depth in its slot whichever font the phone uses. */
+  .lp-footer-mark span {
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    height: 0.88em;
+    line-height: 0;
+  }
+  .lp-footer-mark span::before {
+    content: "";
+    height: 0.82em;
+  }
+}
 
 /* ------------------------------------------------------------------ download page */
 

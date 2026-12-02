@@ -273,13 +273,16 @@ function activitySection(a, releases = "") {
 }
 
 // One bare line at the very bottom: the project's links on the left, the maker's on the right,
-// and the project's name once, huge and nearly invisible, cut off by the page's last edge.
+// and the project's name once, huge and nearly invisible, cut off by the page's last edge. A phone
+// lays the links over the name instead, so the name is one span per word, the longest word sets its
+// size (--word) and the maker's links carry icons.
 function footerHtml(d) {
-  const nav = (label, links) =>
-    `<nav aria-label="${esc(label)}">${links.map((l) => `<a href="${esc(l.href)}"${extAttrs(l.href)}>${esc(l.label)}</a>`).join("")}</nav>`;
-  return `<footer class="lp-footer">
-    <div class="lp-wrap lp-footer-bar">${nav(d.name, d.footer.links)}${nav("Maker", sharedFooter.links)}</div>
-    <p class="lp-footer-mark" aria-hidden="true">${esc(d.name)}</p>
+  const nav = (label, links, icons) =>
+    `<nav aria-label="${esc(label)}">${links.map((l) => `<a href="${esc(l.href)}"${extAttrs(l.href)}>${icons ? icon(l.icon) : ""}${esc(l.label)}</a>`).join("")}</nav>`;
+  const words = d.name.split(" ");
+  return `<footer class="lp-footer" style="--word:${Math.max(...words.map((w) => w.length))}">
+    <div class="lp-wrap lp-footer-bar">${nav(d.name, d.footer.links)}${nav("Maker", sharedFooter.links, true)}</div>
+    <p class="lp-footer-mark" aria-hidden="true">${words.map((w) => `<span>${esc(w)}</span>`).join(" ")}</p>
   </footer>`;
 }
 
