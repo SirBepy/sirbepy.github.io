@@ -1373,7 +1373,13 @@ html:has(.lp) {
   border-radius: 6px 6px 3px 3px;
   box-shadow: 0 0 16px 1px color-mix(in srgb, var(--lp-accent) 60%, transparent);
   opacity: 0;
-  transition: opacity 0.25s ease;
+  /* It grows in with the bar, so a hover mid-reveal cannot outline a bar that is not there yet. */
+  transform-origin: bottom;
+  transform: scaleY(0);
+  transition:
+    transform 1.1s var(--lp-ease),
+    opacity 0.25s ease;
+  transition-delay: calc(var(--i, 0) * 25ms + 200ms), 0s;
 }
 .lp-bar.is-hot::before {
   opacity: 1;
@@ -1453,6 +1459,7 @@ html:has(.lp) {
   letter-spacing: -0.02em;
   color: var(--lp-text);
 }
+.is-in .lp-bar::before,
 .is-in .lp-bar::after {
   transform: none;
 }
@@ -1594,7 +1601,8 @@ main > .lp-section:last-child {
     padding: 0;
     background: none;
   }
-  /* The maker's row is exactly as tall as the last word's slot, so its top edge is that slot's top. */
+  /* The maker's row is exactly as tall as the last word's slot, so its top edge is that slot's top. A
+     very long name makes the slot shorter than a finger target; both then stop at the same minimum. */
   .lp-footer nav + nav {
     align-items: center;
     gap: 0 1.25rem;
@@ -1631,7 +1639,10 @@ main > .lp-section:last-child {
   }
   .lp-footer-mark span::before {
     content: "";
-    height: 0.82em;
+    height: calc(100% - 0.06em);
+  }
+  .lp-footer-mark span:last-child {
+    height: max(0.88em, 47px + 0.12em);
   }
 }
 
@@ -1669,6 +1680,8 @@ main > .lp-section:last-child {
 }
 .lp-code-src {
   display: inline-flex;
+  flex: none;
+  white-space: nowrap;
   align-items: center;
   gap: 0.3rem;
   margin-left: auto;
@@ -1889,6 +1902,10 @@ main > .lp-section:last-child {
   .lp-bar::after {
     transform: none;
     transition: none;
+  }
+  .lp-bar::before {
+    transform: none;
+    transition: opacity 0.25s ease;
   }
   .lp-btn,
   .lp-download-card {
