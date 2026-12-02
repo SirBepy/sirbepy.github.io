@@ -397,21 +397,54 @@ html:has(.lp) {
   -webkit-touch-callout: none;
   touch-action: pan-y;
 }
-/* Holding a shot magnifies its screen in place (the script sets --zx/--zy to the press point);
-   letting go eases it back. The frame's own overflow clips the magnified picture. */
 .lp-shot img {
-  transform-origin: var(--zx, 50%) var(--zy, 50%);
-  transition: transform 0.55s var(--lp-ease);
   -webkit-user-drag: none;
-}
-.lp-shot.is-held .lp-monitor-screen img {
-  transform: scale(2.2);
-}
-.lp-shot.is-held .lp-device-screen img {
-  transform: scale(2.4);
 }
 .lp-shot.is-held {
   cursor: zoom-out;
+}
+/* Holding a shot lifts its bare picture to fill the window; letting go fades it away. It ignores the
+   pointer so the release reaches the window. --ar (set by the script) sizes the picture to the
+   largest box of its own shape that fits. */
+.lp-peek {
+  --peek-pad: clamp(0.75rem, 3vw, 2.5rem);
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: var(--peek-pad);
+  background: color-mix(in srgb, var(--lp-bg) 90%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.28s var(--lp-ease),
+    visibility 0s 0.28s;
+}
+.lp-peek.is-open {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.lp-peek img {
+  width: min(100%, calc((100dvh - 2 * var(--peek-pad)) * var(--ar, 1.78)));
+  height: auto;
+  border-radius: clamp(8px, 1.2vw, 16px);
+  box-shadow: 0 30px 90px rgb(0 0 0 / 0.55);
+  transform: scale(0.94);
+  transition: transform 0.4s var(--lp-ease);
+}
+.lp-peek.is-open img {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-peek,
+  .lp-peek img {
+    transition: none;
+  }
 }
 .lp-tilt-body {
   display: block;
@@ -785,11 +818,6 @@ html:has(.lp) {
   background: var(--lp-accent);
   transform: scale(1.08) rotate(-5deg);
 }
-.lp-info {
-  flex: none;
-  font-size: 0.95rem;
-  opacity: 0.45;
-}
 /* Centred sections: the rows sit side by side and wrap. */
 .lp-head--center .lp-bullets {
   display: flex;
@@ -1011,6 +1039,14 @@ html:has(.lp) {
 .lp-pop[data-side="above"] {
   transform: translateY(10px) scale(0.94);
   transform-origin: 50% 100%;
+}
+.lp-pop[data-side="right"] {
+  transform: translateX(-10px) scale(0.94);
+  transform-origin: 0 50%;
+}
+.lp-pop[data-side="left"] {
+  transform: translateX(10px) scale(0.94);
+  transform-origin: 100% 50%;
 }
 /* Open: a short spring-like settle in, so it lands with a little life. */
 .lp-pop.is-open {
@@ -1248,6 +1284,71 @@ html:has(.lp) {
 .lp-bar.is-empty::after {
   background: var(--lp-line-strong);
 }
+.lp-bar {
+  cursor: default;
+  outline: none;
+}
+.lp-bar::after {
+  transition:
+    transform 1.1s var(--lp-ease),
+    opacity 0.25s ease,
+    filter 0.25s ease;
+  /* Only the grow-in waits its turn; the hover dimming is immediate. */
+  transition-delay: calc(var(--i, 0) * 25ms + 200ms), 0s, 0s;
+}
+/* The bar under the pointer stays bright and the rest step back. */
+.lp-chart:has(.is-hot) .lp-bar:not(.is-hot)::after {
+  opacity: 0.4;
+}
+.lp-bar.is-hot::after {
+  filter: brightness(1.18) drop-shadow(0 0 12px color-mix(in srgb, var(--lp-accent) 60%, transparent));
+}
+/* One tooltip slides between the bars (the script sets its translate). */
+.lp-tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--lp-bg-raised) 94%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--lp-line-strong);
+  box-shadow: 0 18px 40px -14px black;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(6px) scale(0.94);
+  transform-origin: 50% 100%;
+  transition:
+    translate 0.28s var(--lp-ease),
+    opacity 0.18s ease,
+    transform 0.3s var(--lp-ease-press),
+    visibility 0s linear 0.18s;
+}
+.lp-tip.is-on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+/* Opening from closed: it appears at its bar instead of sliding in from the corner. */
+.lp-tip.is-snap {
+  transition-property: opacity, transform, visibility;
+}
+.lp-tip-when {
+  font-size: 0.78rem;
+  color: var(--lp-text-faint);
+}
+.lp-tip-count {
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+  color: var(--lp-text);
+}
 .is-in .lp-bar::after {
   transform: none;
 }
@@ -1307,11 +1408,13 @@ main > .lp-section:last-child {
 .lp-footer {
   overflow: clip;
   /* Air between the last section and the link row; the row itself sits right on the wordmark. */
-  padding-top: clamp(4rem, 12vh, 8rem);
+  padding-top: clamp(7rem, 22vh, 14rem);
   font-size: 0.9rem;
   color: var(--lp-text-faint);
 }
 .lp-footer-bar {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -1337,7 +1440,8 @@ main > .lp-section:last-child {
 }
 /* The name, once, far too big to read and cut off by the bottom edge. */
 .lp-footer-mark {
-  margin: -0.05em 0 -0.2em;
+  /* The lift pulls the name up under the link row, so the links sink into its letters. */
+  margin: calc(var(--lp-foot-lift, 0.05em) * -1) 0 -0.2em;
   text-align: center;
   font-size: clamp(2.5rem, 12vw, 10.5rem);
   font-weight: 800;

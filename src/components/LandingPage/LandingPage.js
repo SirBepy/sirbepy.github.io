@@ -58,7 +58,7 @@ const monitor = (media, opts) => `<span class="lp-monitor">
 
 // .lp-tilt never moves: it is the pointer's hit target. Only .lp-tilt-body rotates, so the
 // element under the cursor cannot slide away from it (that was the jitter on leaving).
-// A shot has no viewer: pressing and holding it magnifies the screen in place (see initHoldZoom).
+// A shot has no viewer: pressing and holding it shows the bare picture full-window (see initHoldZoom).
 const shot = (media, opts = {}) => {
   const phone = opts.kind === "phone";
   const zoom = opts.zoom === false ? "" : ` data-zoom tabindex="0" role="button" aria-label="Hold to zoom: ${esc(media.alt)}"`;
@@ -66,13 +66,13 @@ const shot = (media, opts = {}) => {
 };
 
 // A row of small facts under a section title: an icon and a few words, and the longer story in a
-// popover on hover. Only items with `more` get the popover and the (i) marker.
+// popover on hover. Only items with `more` get the popover.
 const bullets = (list = []) =>
   list.length
     ? `<ul class="lp-bullets">${list
         .map(
           (b) =>
-            `<li${popAttr({ ...b, title: b.title ?? b.text })}${b.more ? ' class="lp-has-pop"' : ""}>${icon(b.icon)}<span>${esc(b.text)}</span>${b.more ? icon("ph-info", "lp-info") : ""}</li>`
+            `<li${popAttr({ ...b, title: b.title ?? b.text })}${b.more ? ' class="lp-has-pop"' : ""}>${icon(b.icon)}<span>${esc(b.text)}</span></li>`
         )
         .join("")}</ul>`
     : "";
@@ -235,7 +235,7 @@ function downloadPageSection(d, githubUrl) {
 
 // The latest releases sit under the activity numbers (live from GitHub, snapshot as fallback).
 function releasesCard(d, githubUrl) {
-  return `<div class="lp-list-card">
+  return `<div class="lp-list-card lp-spot">
     <p class="lp-chart-title">${esc(d.releasesTitle)}</p>
     <ul class="lp-list" data-activity="list">${d.releases.map(listItem).join("")}</ul>
     <a class="lp-link" href="${esc(githubUrl)}/releases" target="_blank" rel="noopener noreferrer">All releases and older versions ${icon("ph-arrow-up-right")}</a>
@@ -246,16 +246,23 @@ function releasesCard(d, githubUrl) {
 // the commit chart takes the full width under them; without it the chart sits beside the numbers.
 function activitySection(a, releases = "") {
   const max = Math.max(...a.weekly, 1);
+  // Week i starts on the Monday `weeksAgo` weeks before the snapshot's own week.
+  const monday = new Date(`${a.asOf}T00:00:00`);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
   const bars = a.weekly
     .map((n, i) => {
       const weeksAgo = a.weekly.length - 1 - i;
-      const label = weeksAgo === 0 ? "This week" : `${weeksAgo} week${weeksAgo === 1 ? "" : "s"} ago`;
-      return `<li class="lp-bar${n === 0 ? " is-empty" : ""}" style="--h:${(n / max).toFixed(3)};--i:${i}" title="${label}: ${n} commit${n === 1 ? "" : "s"}"><span class="lp-sr">${label}: ${n}</span></li>`;
+      const start = new Date(monday);
+      start.setDate(start.getDate() - weeksAgo * 7);
+      const when = `Week of ${start.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+      const count = `${n} commit${n === 1 ? "" : "s"}`;
+      return `<li class="lp-bar${n === 0 ? " is-empty" : ""}" style="--h:${(n / max).toFixed(3)};--i:${i}" data-when="${when}" data-count="${count}" tabindex="0" aria-label="${when}: ${count}"></li>`;
     })
     .join("");
   const chart = `<div class="lp-chart-card lp-spot">
           <p class="lp-chart-title">Commits per week, last ${a.weekly.length} weeks</p>
           <ol class="lp-chart" aria-label="Commits per week">${bars}</ol>
+          <div class="lp-tip" aria-hidden="true"><span class="lp-tip-when"></span><b class="lp-tip-count"></b></div>
           <div class="lp-chart-axis"><span>${a.weekly.length} weeks ago</span><span>This week</span></div>
         </div>`;
   return `<section class="lp-section lp-activity" id="activity" data-reveal>
@@ -279,7 +286,9 @@ function activitySection(a, releases = "") {
 function footerHtml(d) {
   const nav = (label, links) =>
     `<nav aria-label="${esc(label)}">${links.map((l) => `<a href="${esc(l.href)}"${extAttrs(l.href)}>${esc(l.label)}</a>`).join("")}</nav>`;
-  return `<footer class="lp-footer">
+  // TEMP: ?foot=<em> previews how far the links sink into the name; removed once one is chosen.
+  const lift = parseFloat(new URLSearchParams(location.search).get("foot"));
+  return `<footer class="lp-footer" id="site-footer"${Number.isFinite(lift) ? ` style="--lp-foot-lift:${lift}em"` : ""}>
     <div class="lp-wrap lp-footer-bar">${nav(d.name, d.footer.links)}${nav("Maker", sharedFooter.links)}</div>
     <p class="lp-footer-mark" aria-hidden="true">${esc(d.name)}</p>
   </footer>`;
@@ -548,11 +557,33 @@ function initPopovers(root) {
     const a = anchor.getBoundingClientRect();
     const pw = pop.offsetWidth;
     const ph = pop.offsetHeight;
-    const left = clamp(a.left + a.width / 2 - pw / 2, 12, window.innerWidth - pw - 12);
-    const above = a.bottom + 14 + ph > window.innerHeight - 12 && a.top - ph - 14 > 12;
-    const top = above ? a.top - ph - 14 : a.bottom + 14;
-    pop.dataset.side = above ? "above" : "below";
-    pop.style.translate = `${left.toFixed(1)}px ${Math.max(12, top).toFixed(1)}px`;
+    // A stacked icon row opens beside itself, so the rows under it stay hoverable; it falls back to
+    // the other side, then to above/below, where there is no room. Rows laid side by side (centred
+    // heads, a phone-width wrap) and everything else open above/below, since a side popover would
+    // cover the neighbour.
+    const room = window.innerWidth - 12;
+    const sharesRow = [...anchor.parentElement.children].some(
+      (c) => c !== anchor && Math.abs(c.getBoundingClientRect().top - a.top) < a.height / 2
+    );
+    const side = !anchor.closest(".lp-bullets") || sharesRow
+      ? ""
+      : a.right + 14 + pw <= room
+        ? "right"
+        : a.left - 14 - pw >= 12
+          ? "left"
+          : "";
+    if (side) {
+      const x = side === "right" ? a.right + 14 : a.left - 14 - pw;
+      const y = clamp(a.top + a.height / 2 - ph / 2, 12, window.innerHeight - ph - 12);
+      pop.dataset.side = side;
+      pop.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
+    } else {
+      const left = clamp(a.left + a.width / 2 - pw / 2, 12, window.innerWidth - pw - 12);
+      const above = a.bottom + 14 + ph > window.innerHeight - 12 && a.top - ph - 14 > 12;
+      const top = above ? a.top - ph - 14 : a.bottom + 14;
+      pop.dataset.side = above ? "above" : "below";
+      pop.style.translate = `${left.toFixed(1)}px ${Math.max(12, top).toFixed(1)}px`;
+    }
     raf = requestAnimationFrame(place);
   };
 
@@ -648,34 +679,81 @@ function initPopovers(root) {
   );
 }
 
-// Pressing and holding a screenshot magnifies the screen inside its frame, around the pointer, and
-// moving while held pans it; letting go (or losing the pointer) eases it back. There is no viewer to
-// open and close. Space or Enter held on a focused shot does the same, around its centre.
-function initHoldZoom(root) {
-  let held = null;
-  const aim = (el, x, y) => {
-    const r = el.querySelector(".lp-monitor-screen, .lp-device-screen").getBoundingClientRect();
-    el.style.setProperty("--zx", `${(clamp((x - r.left) / r.width, 0, 1) * 100).toFixed(1)}%`);
-    el.style.setProperty("--zy", `${(clamp((y - r.top) / r.height, 0, 1) * 100).toFixed(1)}%`);
+// The commit chart's tooltip: one element that slides from bar to bar, above the bar's top. Hover,
+// focus and touch all drive it; the hovered bar stays bright while the others dim.
+function initChartTip(root) {
+  const card = root.querySelector(".lp-chart-card");
+  const tip = card?.querySelector(".lp-tip");
+  if (!tip) return;
+  const [when, count] = [tip.querySelector(".lp-tip-when"), tip.querySelector(".lp-tip-count")];
+  let hot = null;
+  const off = () => {
+    hot?.classList.remove("is-hot");
+    hot = null;
+    tip.classList.remove("is-on");
   };
-  const hold = (el, x, y) => {
+  const on = (bar) => {
+    if (bar === hot) return;
+    hot?.classList.remove("is-hot");
+    hot = bar;
+    bar.classList.add("is-hot");
+    when.textContent = bar.dataset.when;
+    count.textContent = bar.dataset.count;
+    const c = card.getBoundingClientRect();
+    const b = bar.getBoundingClientRect();
+    const h = Math.max(Number(bar.style.getPropertyValue("--h")), 0.015);
+    const x = clamp(b.left + b.width / 2 - c.left, tip.offsetWidth / 2 + 8, c.width - tip.offsetWidth / 2 - 8);
+    const y = Math.max(8, b.bottom - h * b.height - c.top - 12);
+    const wasOn = tip.classList.contains("is-on");
+    if (!wasOn) tip.classList.add("is-snap");
+    tip.style.translate = `${(x - tip.offsetWidth / 2).toFixed(1)}px ${(y - tip.offsetHeight).toFixed(1)}px`;
+    tip.classList.add("is-on");
+    if (!wasOn) requestAnimationFrame(() => requestAnimationFrame(() => tip.classList.remove("is-snap")));
+  };
+  card.addEventListener("pointerover", (e) => {
+    const bar = e.target.closest(".lp-bar");
+    if (bar) on(bar);
+  });
+  card.addEventListener("pointerout", (e) => {
+    if (e.target.closest(".lp-bar") && !e.relatedTarget?.closest?.(".lp-bar")) off();
+  });
+  card.addEventListener("focusin", (e) => e.target.matches(".lp-bar:focus-visible") && on(e.target));
+  card.addEventListener("focusout", off);
+}
+
+// Pressing and holding a screenshot lifts the bare picture to fill the window; letting go (or losing
+// the pointer) puts it away. The overlay never takes the pointer, so the release always reaches the
+// window. There is no viewer to open and close. Space or Enter held on a focused shot does the same.
+function initHoldZoom(root) {
+  const peek = document.createElement("div");
+  peek.className = "lp-peek";
+  peek.setAttribute("aria-hidden", "true");
+  peek.innerHTML = "<img alt=\"\" decoding=\"async\" />";
+  root.append(peek);
+  const peekImg = peek.firstElementChild;
+
+  let held = null;
+  const hold = (el) => {
     if (held === el) return;
     drop();
     held = el;
-    aim(el, x, y);
+    const src = el.querySelector(".lp-monitor-screen img, .lp-device-screen img");
+    peekImg.src = src.currentSrc || src.src;
+    peekImg.style.setProperty("--ar", src.width / src.height);
     el.classList.add("is-held");
+    peek.classList.add("is-open");
   };
   const drop = () => {
     held?.classList.remove("is-held");
+    peek.classList.remove("is-open");
     held = null;
   };
 
   root.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const el = e.target.closest("figure[data-zoom]");
-    if (el) hold(el, e.clientX, e.clientY);
+    if (el) hold(el);
   });
-  window.addEventListener("pointermove", (e) => held && aim(held, e.clientX, e.clientY), { passive: true });
   window.addEventListener("pointerup", drop);
   window.addEventListener("pointercancel", drop);
   window.addEventListener("blur", drop);
@@ -687,8 +765,7 @@ function initHoldZoom(root) {
     const el = e.target.closest?.("figure[data-zoom]");
     if (!el || (e.key !== "Enter" && e.key !== " ")) return;
     e.preventDefault();
-    const r = el.getBoundingClientRect();
-    hold(el, r.left + r.width / 2, r.top + r.height / 2);
+    hold(el);
   });
   root.addEventListener("keyup", (e) => {
     if (e.key === "Enter" || e.key === " ") drop();
@@ -785,6 +862,7 @@ function mount(root, data, build) {
   initMarquee(root);
   initPopovers(root);
   initHoldZoom(root);
+  initChartTip(root);
 }
 
 export function renderLandingPage(root, data) {
