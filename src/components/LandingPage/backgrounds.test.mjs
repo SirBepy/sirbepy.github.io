@@ -16,7 +16,8 @@ test("bubbles react slowly, and every background has a full set of values", () =
   assert.ok(tuneFor("bubbles").easeIn > 0.5);
   for (const kind of BACKGROUNDS) {
     const { direction, ...numbers } = tuneFor(kind);
-    assert.equal(Object.values(numbers).filter(Number.isFinite).length, 8, kind);
+    assert.equal(Object.keys(numbers).length, 8, kind);
+    assert.ok(Object.values(numbers).every(Number.isFinite), kind);
     assert.equal(direction !== undefined, kind === "grid" || kind === "orbs", kind);
     if (direction) assert.ok(direction in DIRECTIONS, kind);
   }

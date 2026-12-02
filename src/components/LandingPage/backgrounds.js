@@ -16,9 +16,10 @@ export const BACKGROUNDS = ["constellation", "embers", "waves", "grid", "orbs", 
 // Which way a dot lattice's swell travels, as the sign of its x and y motion.
 export const DIRECTIONS = { "down-right": [1, 1], "up-left": [-1, -1], "down-left": [-1, 1], "up-right": [1, -1] };
 
-// Everything but the two ease times is a multiplier on what the painter draws. `speed` is the idle
-// drift, `reach` and `strength` are how far and how hard the pointer is felt, and `easeIn` /
-// `easeOut` are the seconds that reaction takes to build up and to settle (0 is instant).
+// Everything but the two ease times and a dot lattice's `direction` (a key of DIRECTIONS) is a
+// multiplier on what the painter draws. `speed` is the idle drift, `reach` and `strength` are how
+// far and how hard the pointer is felt, and `easeIn` / `easeOut` are the seconds that reaction takes
+// to build up and to settle (0 is instant).
 // The per-kind values were picked by eye on the tuning page.
 const BASE_TUNE = { speed: 1, amount: 1, size: 1, bright: 1, reach: 1, strength: 1, easeIn: 0, easeOut: 0 };
 const TUNED = {
