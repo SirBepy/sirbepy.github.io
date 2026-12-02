@@ -39,40 +39,43 @@ export const template = {
   // activityOnHome: false,
   // downloadPage: { nav: [{ label: "Features", href: "/__SLUG__/#first-feature-id" }, { label: "Activity", href: "#activity" }], cta: { label: "Download", href: "#get" } },
 
-  // The conveyor under the hero: `text` is a few words on the card, `more` the longer story in its
-  // popover. A mouse sees it on hover only, the keyboard on focus, a touch screen on tap.
-  // `shot` is optional and shows inside the popover.
+  // Ambient canvas behind the page. Pick one the other projects do not use (see BACKGROUNDS in
+  // components/LandingPage/backgrounds.js: constellation | bubbles | embers | waves | grid | snow).
+  // Add ?bg=<name> to a page's URL to preview one. From Dec 11 to Jan 8 every page shows snow.
+  background: "embers",
+
+  // OPTIONAL. The conveyor under the hero: `text` is a few words on the card, `more` the longer story
+  // in its popover. Keep it to the features worth a card: it is not a changelog. Leave it out and the
+  // hero is just the headline.
   marquee: [
     { icon: "ph-gauge", title: "Feature", text: "A few words", more: "One or two sentences.", shot: img("some-shot", "alt") },
   ],
 
-  // Every section is a title plus one small (i) icon after it; the icon's hint holds `body` and the
-  // bullets. There is no visible lede, so the section is a headline and a picture.
+  // A section is its title, optional icon rows and the picture. Each row is an icon and a few words
+  // that stay visible; `more` is the longer story in a popover on hover. No paragraph of body text.
   // Zigzag: alternate `flip` on text+picture layouts so the text switches sides down the page.
   // layout: wide (one big shot) | split (text + shot, `flip` swaps sides) | duo (two shots)
   //         | pair (desktop + phone overlapped, `flip` swaps sides) | stack (text + two overlapping shots)
   //         | phones (a row of phone frames)
-  // `extra` shots are not shown but join this section's lightbox. `bullets` are optional, at most one,
-  // and `more` becomes a line in that hint.
+  // Every block on this page is optional: a project may use a different mix (a chart or a table of
+  // numbers is a new component in LandingPage.js, not a screenshot).
   features: [
     {
       id: "first-feature-id",
       eyebrow: "Eyebrow",
       title: "A claim, not a label.",
-      body: "One sentence.",
       bullets: [{ icon: "ph-swap", text: "Short line.", more: "The longer explanation." }],
       layout: "split",
       flip: false,
       media: [img("some-shot", "alt")],
-      extra: [],
     },
   ],
 
-  // Only for a project other people extend (an SDK, a plugin API).
-  // build: { id, flip, eyebrow, title, body, link: { label, href }, code: { file, caption, text } },
-
-  // Only for a project whose features are a list of things to pick from (Hubbub's games).
-  // gamesIntro: { id, eyebrow, title, body },
+  // Only for a project other people extend (an SDK, a plugin API). `link` goes to its own page:
+  // build: { id, flip, eyebrow, title, body, link: { label, href: "/__SLUG__/sdk/" }, code: { file, caption, text } },
+  // and that page is a `docPage` below, with its own hubbub/sdk/index.html-style entry in vite.config.js
+  // and a src/pages/<slug>-sdk.js that calls renderDocPage (see hubbub.js).
+  // docPage: { nav, cta, eyebrow, title, sub, sections: [{ id, eyebrow, title, lede, parts, code: [{ file, caption, source, text }], fields: [{ name, text }], steps: [string], links }] },
 
   // A snapshot from the GitHub API and `git log`; the page swaps in live numbers when GitHub answers.
   activity: {

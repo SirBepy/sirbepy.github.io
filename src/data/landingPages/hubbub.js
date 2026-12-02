@@ -4,7 +4,17 @@ const phone = (file, alt) => ({ src: `/images/hubbub/${file}.webp`, w: 780, h: 1
 
 const REPO = "SirBepy/hubbub";
 const LIVE = "https://hubbub.sirbepy.dev";
-const SDK = `https://github.com/${REPO}/blob/main/packages/sdk/src/types.ts`;
+const GH = (repo, path) => `https://github.com/SirBepy/${repo}/blob/main/${path}`;
+const SDK_PAGE = "/hubbub/sdk/";
+
+const home = {
+  nav: [
+    { label: "Games", href: "#music-guesser" },
+    { label: "Build one", href: "#build" },
+    { label: "Activity", href: "#activity" },
+  ],
+  cta: { label: "Play now", href: LIVE },
+};
 
 export const hubbub = {
   slug: "hubbub",
@@ -12,47 +22,19 @@ export const hubbub = {
   icon: "/images/hubbub/favicon.png",
   // The green of the app icon.
   theme: { accent: "#a3e635", accent2: "#5fa04e" },
+  // Floating rings and discs: playful, and different from Conductor's constellation.
+  background: "bubbles",
   repo: REPO,
   branch: "main",
   githubUrl: `https://github.com/${REPO}`,
-  nav: [
-    { label: "Games", href: "#games" },
-    { label: "Build one", href: "#build" },
-    { label: "Activity", href: "#activity" },
-  ],
-  cta: { label: "Play now", href: LIVE },
+  ...home,
 
   hero: {
     eyebrow: "Free and open source",
     title: ["The TV runs the game.", "Phones are the controllers."],
-    sub: "Open Hubbub on a big screen, scan the code with a phone and play. Nothing to install.",
+    sub: "No install.",
     primary: { label: "Play now", href: LIVE, icon: "ph-play-circle" },
     secondary: { label: "View on GitHub", href: `https://github.com/${REPO}`, icon: "ph-github-logo" },
-    meta: "Runs in any browser",
-  },
-
-  marquee: [
-    { icon: "ph-device-mobile", title: "Phones as controllers", text: "Nothing to install", more: "The TV shows the game and every phone is a controller. It all runs in the browser, so there is nothing to install." },
-    { icon: "ph-music-notes", title: "Music Guesser", text: "Name that tune", more: "A clip plays and four choices land on every phone. Pick the song before the next one starts.", shot: tv("music-tv-in-game", "Music Guesser on the TV") },
-    { icon: "ph-flag-banner", title: "Split Opinions", text: "Rank it, as teams", more: "Pick a team, rank your top three of eight answers, then watch the board fill up.", shot: tv("split-tv-answering", "Split Opinions on the TV") },
-    { icon: "ph-grid-nine", title: "Tic-Tac-Toe", text: "Two players, one board", more: "The classic, played on the TV with two phones as the controllers." },
-    { icon: "ph-squares-four", title: "Ultimate Tic-Tac-Toe", text: "A board of boards", more: "Nine small boards make up one big one. Win three small boards in a row to win the game." },
-    { icon: "ph-users-three", title: "Player limits per game", text: "Each game sets its own", more: "A game declares its own minimum and maximum number of players, and the framework supplies a default." },
-    { icon: "ph-qr-code", title: "Scan to join", text: "Or type four letters", more: "Scan the code on the TV with a phone, or type the four-letter room code. There is no account to make." },
-    { icon: "ph-wifi-high", title: "WiFi blips are fine", text: "Same seat on reconnect", more: "Every player holds a reconnect token, so a phone that drops off the WiFi reclaims its seat instead of being kicked out." },
-    { icon: "ph-television-simple", title: "The screen is the game", text: "One source of truth", more: "The TV renders everything and is authoritative for every game. The server only relays messages, tracks who is in the room and handles reconnects." },
-    { icon: "ph-hand-pointing", title: "Phones send actions", text: "Not raw keys", more: "A controller sends logical actions like select, never raw keys, so a game binds to actions rather than to a device." },
-    { icon: "ph-browser", title: "Controllers are a web app", text: "No store, no install", more: "Phones run a web app (PWA), not a native one, so joining is a link away." },
-    { icon: "ph-plugs-connected", title: "Swappable transport", text: "WebSocket today", more: "Games only ever see a transport interface. WebSocket is the default; WebRTC is planned behind the same interface." },
-    { icon: "ph-house-line", title: "Self-host it", text: "Your network or the cloud", more: "Run it on your own network with a zero-cost host app, or in the cloud on a Cloudflare Worker with Durable Objects. Game code is identical in both." },
-    { icon: "ph-puzzle-piece", title: "Add your own game", text: "Built on the SDK", more: "A game is its rules, a TV view and a phone controller, written against the SDK in its own repo." },
-  ],
-
-  gamesIntro: {
-    id: "games",
-    eyebrow: "Games",
-    title: "Pick a game.",
-    body: "Every game is its own small package that plugs into the same rooms and controllers.",
   },
 
   features: [
@@ -60,7 +42,10 @@ export const hubbub = {
       id: "music-guesser",
       eyebrow: "Music Guesser",
       title: "Name that tune, loud and fast.",
-      body: "A clip plays and four choices land on every phone. Pick the song before the next one starts.",
+      bullets: [
+        { icon: "ph-music-notes", text: "Four choices on every phone", more: "A clip plays and four choices land on every phone. Pick the song before the next one starts." },
+        { icon: "ph-wifi-high", text: "A dropped phone keeps its seat", more: "Every player holds a reconnect token, so a phone that drops off the WiFi reclaims its seat instead of being kicked out." },
+      ],
       layout: "pair",
       flip: true,
       media: [tv("music-tv-in-game", "Music Guesser on the TV: a red cassette and the scoreboard"), phone("music-phone-answering", "Music Guesser on a phone with four song choices")],
@@ -69,7 +54,10 @@ export const hubbub = {
       id: "split-opinions",
       eyebrow: "Split Opinions",
       title: "How do your friends really think?",
-      body: "Pick a team, rank your top three of eight answers, then watch the board fill up.",
+      bullets: [
+        { icon: "ph-flag-banner", text: "Rank your top three of eight", more: "Pick a team, rank your top three of eight answers, then watch the board fill up." },
+        { icon: "ph-qr-code", text: "Scan the code to join", more: "Scan the code on the TV with a phone, or type the four-letter room code. There is no account to make." },
+      ],
       layout: "pair",
       media: [tv("split-tv-answering", "Split Opinions on the TV: a question with eight answers and a ranked counter"), phone("split-phone-answering-picked", "Split Opinions on a phone with three answers ranked")],
     },
@@ -82,8 +70,7 @@ export const hubbub = {
     eyebrow: "For developers",
     title: "Add your own game.",
     body: "A game is its rules, a TV view and a phone controller, written against @hubbub/sdk in its own repo.",
-    // The SDK folder has no README, so the link goes to the file that defines a game's rules.
-    link: { label: "Read the SDK", href: SDK },
+    link: { label: "Read the SDK guide", href: SDK_PAGE },
     code: {
       file: "logic.ts",
       caption: "A shortened example of a game's rules written with the Hubbub SDK",
@@ -120,9 +107,165 @@ export const hubbub = {
 
   footer: {
     links: [
-      { label: "Play", href: LIVE, icon: "ph-play-circle" },
-      { label: "Source", href: `https://github.com/${REPO}`, icon: "ph-code" },
-      { label: "SDK", href: SDK, icon: "ph-puzzle-piece" },
+      { label: "Play", href: LIVE },
+      { label: "Source", href: `https://github.com/${REPO}` },
+      { label: "SDK guide", href: SDK_PAGE },
+    ],
+  },
+
+  // /hubbub/sdk/: what writing a game looks like. Every excerpt is copied from the tap-race game
+  // and the SDK's own types (the file and line range sit in each caption's source link).
+  docPage: {
+    nav: [
+      { label: "Parts", href: "#parts" },
+      { label: "Rules", href: "#rules" },
+      { label: "Views", href: "#views" },
+      { label: "Run it", href: "#run" },
+    ],
+    cta: home.cta,
+    eyebrow: "SDK",
+    title: "Write a Hubbub game.",
+    sub: "A game is its rules, a TV view and a phone controller. Plain data in, plain data out.",
+    sections: [
+      {
+        id: "parts",
+        eyebrow: "The shape",
+        title: "Three parts and one wire.",
+        lede: "The screen is authoritative for every game and the server only relays messages. The phone is a controller: it sends actions and draws what it is told.",
+        parts: [
+          { icon: "ph-list-checks", title: "Rules", text: "A GameLogic object: how a game starts, what an action does, who won. Pure functions over plain data." },
+          { icon: "ph-television-simple", title: "TV view", text: "A React component that receives the game state and the players and draws the shared screen." },
+          { icon: "ph-device-mobile", title: "Phone controller", text: "A React component that receives the same state plus a send function for the player's own actions." },
+        ],
+        code: [
+          {
+            file: "bundle.ts",
+            caption: "The wire: one default export hands the three parts to the platform",
+            source: GH("hubbub-game-tap-race", "src/bundle.ts"),
+            text: `import { defineGameBundle } from "@hubbub/sdk/bundle";
+import { tapRaceLogic } from "./logic.js";
+import { TapRaceScreen } from "./screen.js";
+import { TapRaceController } from "./controller.js";
+
+export default defineGameBundle({
+  logic: tapRaceLogic,
+  Screen: TapRaceScreen,
+  Controller: TapRaceController,
+});`,
+          },
+        ],
+      },
+      {
+        id: "rules",
+        eyebrow: "Rules",
+        title: "State in, new state out.",
+        lede: "Return a new state object every time and never mutate the old one. Time arrives as ctx.now, so a game never calls Date.now().",
+        code: [
+          {
+            file: "logic.ts",
+            caption: "Tap Race's rules, shortened: the action it accepts, how it starts, what a tap does, who won",
+            source: GH("hubbub-game-tap-race", "src/logic.ts"),
+            text: `export const actionSchema = z.object({
+  t: z.literal("tap"),
+});
+
+export const tapRaceLogic: GameLogic<TapRaceState, TapRaceAction> = {
+  meta: { name: "Tap Race", minPlayers: 1, maxPlayers: 8, category: "Party", identityColors: [2, 4] },
+  actionSchema,
+
+  init: (players) => ({
+    taps: freshTaps(players),
+    target: TARGET,
+    winnerId: null,
+  }),
+
+  onAction: (state, playerId, action) => {
+    if (state.winnerId) return state;
+    if (!(playerId in state.taps)) return state;
+    if (action.t !== "tap") return state;
+
+    const taps = { ...state.taps, [playerId]: state.taps[playerId] + 1 };
+    const winnerId = taps[playerId] >= state.target ? playerId : null;
+    return { ...state, taps, winnerId };
+  },
+
+  result: (state) => {
+    if (!state.winnerId) return null;
+    return { winnerId: state.winnerId, isDraw: false };
+  },
+};`,
+          },
+        ],
+        fields: [
+          { name: "meta", text: "Name, minimum and maximum players, optional category, description and identity colours." },
+          { name: "actionSchema", text: "A zod schema. Everything a phone can send is validated against it." },
+          { name: "init", text: "Builds the first state from the players in the room." },
+          { name: "onAction", text: "Takes the state, who acted and the action, and returns the next state." },
+          { name: "onPlayersChanged", text: "Keeps the state in step when players join, leave or reconnect." },
+          { name: "result", text: "Returns the winner and standings once the game is over, and null while it is still going." },
+          { name: "setup", text: "Optional. Async work before init, such as a fetch on the server." },
+          { name: "nextDeadline, onTimeout", text: "Optional. A time when the state must change by itself, and what happens then." },
+        ],
+      },
+      {
+        id: "views",
+        eyebrow: "Views",
+        title: "The TV shows it. Phones send actions.",
+        lede: "A phone never sends raw keys, only the game's own actions, so a game binds to what happens and not to a device.",
+        code: [
+          {
+            file: "screen.tsx",
+            caption: "The TV view receives the state and the players",
+            source: GH("hubbub-game-tap-race", "src/screen.tsx"),
+            text: `export function TapRaceScreen({ state, players }: TapRaceScreenProps) {
+  useMotionStyles();
+  const winner = state.winnerId ? (players.find((p) => p.id === state.winnerId) ?? null) : null;
+  const highest = Math.max(0, ...players.map((p) => state.taps[p.id] ?? 0));
+  const leaders = players.filter((p) => (state.taps[p.id] ?? 0) === highest);
+  const soleLeaderId = highest > 0 && leaders.length === 1 ? leaders[0].id : null;`,
+          },
+          {
+            file: "controller.tsx",
+            caption: "The phone controller gets the same state and a send function",
+            source: GH("hubbub-game-tap-race", "src/controller.tsx"),
+            text: `export type TapRaceControllerProps = {
+  state: TapRaceState;
+  playerId: string;
+  players: Player[];
+  send: (action: TapRaceAction) => void;
+};
+
+<GlowButton
+  colorHex={yourColor}
+  height={200}
+  label="TAP"
+  onClick={() => {
+    send({ t: "tap" });
+    vibrate(10);
+  }}
+  disabled={gameOver || !you}
+/>`,
+          },
+        ],
+      },
+      {
+        id: "run",
+        eyebrow: "Run it",
+        title: "Test it, register it, play it.",
+        lede: "Hubbub's SDK is a workspace package, not on npm yet: a game lives in its own repo beside a checkout of hubbub and links the SDK from there.",
+        steps: [
+          "Copy the tap-race repo as a template and rename it hubbub-game-<id>; its README lists what to find and replace.",
+          "Run pnpm typecheck and pnpm test in the game's folder (the tests use vitest).",
+          "Add one entry for the game to EXTERNAL_GAMES in packages/games-manifest/scripts/generate.mjs in the hubbub repo.",
+          "Start hubbub's dev stack with pnpm dev:all and open the room on a TV and a phone.",
+        ],
+        links: [
+          { label: "SDK types", href: GH("hubbub", "packages/sdk/src/types.ts") },
+          { label: "Tap Race, the template", href: "https://github.com/SirBepy/hubbub-game-tap-race" },
+          { label: "Game registry", href: GH("hubbub", "packages/games-manifest/scripts/generate.mjs") },
+          { label: "Hubbub on GitHub", href: `https://github.com/${REPO}` },
+        ],
+      },
     ],
   },
 };

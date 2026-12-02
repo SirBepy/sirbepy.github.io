@@ -3,6 +3,7 @@ import "@phosphor-icons/web/fill";
 import "./LandingPage.css";
 import { fetchRepoActivity, formatBytes, relativeTime } from "../../utils/githubActivity.js";
 import { sharedFooter } from "../../data/landingPages/footer.js";
+import { pickBackground, startBackground } from "./backgrounds.js";
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -23,10 +24,9 @@ const extAttrs = (href) => (isExternal(href) ? ' target="_blank" rel="noopener n
 // Items with a longer description get a popover. The registry is read back by index when the
 // popover opens, so the markup only carries a number.
 let popStore = [];
-const popRegister = (item) => popStore.push(item) - 1;
 const popAttr = (item) => {
   if (!item?.more) return "";
-  return ` data-pop="${popRegister(item)}" tabindex="0" role="button" aria-haspopup="true"`;
+  return ` data-pop="${popStore.push(item) - 1}" tabindex="0" role="button" aria-haspopup="true"`;
 };
 
 function picture(media, { eager = false, sizes = "100vw", className = "" } = {}) {
@@ -36,12 +36,12 @@ function picture(media, { eager = false, sizes = "100vw", className = "" } = {})
 // A phone shot sits inside an Android frame with its own status bar and gesture bar, so the
 // app content clears the rounded corners instead of being clipped by them. Spans only, so the
 // frame is valid anywhere, including inside a button.
-const DEPTH_LAYERS = 12;
-// The phone's thickness is a stack of dark rounded plates behind the glass, each a few pixels
-// further back. Seen at an angle they read as a solid edge (CSS hides them where nothing tilts).
-const depthLayers = `<span class="lp-device-depth" aria-hidden="true">${Array.from({ length: DEPTH_LAYERS }, (_, k) => `<i style="--k:${k + 1}"></i>`).join("")}</span>`;
+// A frame's thickness is a stack of dark plates behind the glass, each a few pixels further back.
+// Seen at an angle they read as a solid edge (CSS hides them under reduced motion).
+const depthLayers = (cls, count) =>
+  `<span class="${cls}" aria-hidden="true">${Array.from({ length: count }, (_, k) => `<i style="--k:${k + 1}"></i>`).join("")}</span>`;
 const device = (media, sizes) => `<span class="lp-device">
-  ${depthLayers}
+  ${depthLayers("lp-device-depth", 12)}
   <span class="lp-device-screen">
     <span class="lp-device-status" aria-hidden="true"><span>12:45</span><span class="lp-device-icons">${icon("ph-wifi-high")}${icon("ph-cell-signal-full")}${icon("ph-battery-full")}</span></span>
     ${picture(media, { sizes })}
@@ -51,43 +51,41 @@ const device = (media, sizes) => `<span class="lp-device">
 
 // A desktop shot sits on a monitor: square corners, a thin bezel and a stand.
 const monitor = (media, opts) => `<span class="lp-monitor">
+  ${depthLayers("lp-monitor-depth", 16)}
   <span class="lp-monitor-screen">${picture(media, opts)}</span>
 </span>
 <span class="lp-monitor-stand" aria-hidden="true"><i></i><b></b></span>`;
 
-const zoomData = (m, kind) =>
-  `data-zoom data-src="${esc(m.src)}" data-alt="${esc(m.alt)}" data-w="${m.w}" data-h="${m.h}" data-kind="${kind}"`;
-
 // .lp-tilt never moves: it is the pointer's hit target. Only .lp-tilt-body rotates, so the
 // element under the cursor cannot slide away from it (that was the jitter on leaving).
+// A shot has no viewer: pressing and holding it magnifies the screen in place (see initHoldZoom).
 const shot = (media, opts = {}) => {
   const phone = opts.kind === "phone";
-  const zoom =
-    opts.zoom === false
-      ? ""
-      : ` ${zoomData(media, phone ? "phone" : "desktop")} tabindex="0" role="button" aria-label="Open full screen: ${esc(media.alt)}"`;
+  const zoom = opts.zoom === false ? "" : ` data-zoom tabindex="0" role="button" aria-label="Hold to zoom: ${esc(media.alt)}"`;
   return `<div class="lp-tilt${phone ? " lp-tilt--phone" : ""}"><figure class="lp-shot lp-shot--${phone ? "phone" : "desktop"}"${zoom}><span class="lp-tilt-body">${phone ? device(media, opts.sizes) : monitor(media, opts)}</span></figure></div>`;
 };
 
-// Shots only the full screen viewer shows, so a section can offer more than its layout fits.
-const extraShots = (list = []) =>
-  list.map((m) => `<i hidden ${zoomData(m, m.kind === "phone" ? "phone" : "desktop")}></i>`).join("");
+// A row of small facts under a section title: an icon and a few words, and the longer story in a
+// popover on hover. Only items with `more` get the popover and the (i) marker.
+const bullets = (list = []) =>
+  list.length
+    ? `<ul class="lp-bullets">${list
+        .map(
+          (b) =>
+            `<li${popAttr({ ...b, title: b.title ?? b.text })}${b.more ? ' class="lp-has-pop"' : ""}>${icon(b.icon)}<span>${esc(b.text)}</span>${b.more ? icon("ph-info", "lp-info") : ""}</li>`
+        )
+        .join("")}</ul>`
+    : "";
 
-// A section is a title and one small info button. Everything a section used to say in a
-// paragraph and a bullet list sits in the popover that button opens on hover, so the page stays
-// about the screenshots. The text also rides on the head (data-body) for the full screen viewer.
-const head = (eyebrow, title, { body = "", bullets = [], center = false } = {}) => {
-  const points = bullets.map((b) => ({ icon: b.icon, text: b.text, more: b.more }));
-  const hint =
-    body || points.length
-      ? `<button class="lp-hint" type="button" aria-label="More about ${esc(eyebrow || "this section")}" aria-haspopup="true" data-pop="${popRegister({ icon: "ph-info", title: eyebrow || "About this", more: body, points })}">${icon("ph-info")}</button>`
-      : "";
-  return `
-  <div class="lp-head${center ? " lp-head--center" : ""}" data-body="${esc(body)}">
+// A section is its title and, when there is something to point at, the icon rows. No paragraph:
+// the page is about the screenshots. `lede` is only for the few sections that need a sentence.
+const head = (eyebrow, title, { lede = "", bullets: list = [], center = false } = {}) => `
+  <div class="lp-head${center ? " lp-head--center" : ""}">
     ${eyebrow ? `<p class="lp-eyebrow">${esc(eyebrow)}</p>` : ""}
-    <h2 class="lp-h2">${title}${hint ? `&nbsp;${hint}` : ""}</h2>
+    <h2 class="lp-h2">${title}</h2>
+    ${lede ? `<p class="lp-lede">${esc(lede)}</p>` : ""}
+    ${bullets(list)}
   </div>`;
-};
 
 function featureMedia(f) {
   const m = f.media;
@@ -107,12 +105,11 @@ function featureMedia(f) {
 
 function featureSection(f) {
   const centered = f.layout === "wide" || f.layout === "duo" || f.layout === "phones";
-  const text = head(f.eyebrow, esc(f.title), { body: f.body, bullets: f.bullets, center: centered });
+  const text = head(f.eyebrow, esc(f.title), { bullets: f.bullets, center: centered });
   if (centered) {
     return `<section class="lp-section lp-feature lp-feature--${f.layout}" id="${f.id}" data-reveal>
       <div class="lp-wrap">${text}</div>
       <div class="lp-wrap lp-wrap--media">${featureMedia(f)}</div>
-      ${extraShots(f.extra)}
     </section>`;
   }
   return `<section class="lp-section lp-feature lp-feature--${f.layout}${f.flip ? " is-flipped" : ""}" id="${f.id}" data-reveal>
@@ -120,7 +117,6 @@ function featureSection(f) {
       <div class="lp-split-text">${text}</div>
       <div class="lp-split-media">${featureMedia(f)}</div>
     </div>
-    ${extraShots(f.extra)}
   </section>`;
 }
 
@@ -136,22 +132,64 @@ function stepsSection(s) {
   </section>`;
 }
 
+// A code excerpt in a window frame. `source` (optional) links the file the excerpt came from.
+const codeFigure = (c) => `<figure class="lp-code" aria-label="${esc(c.caption)}">
+  <figcaption><span class="lp-code-dots" aria-hidden="true"><i></i><i></i><i></i></span>${esc(c.file)}${c.source ? `<a class="lp-code-src" href="${esc(c.source)}" target="_blank" rel="noopener noreferrer">View source ${icon("ph-arrow-up-right")}</a>` : ""}</figcaption>
+  <pre><code>${esc(c.text)}</code></pre>
+</figure>`;
+
 // Every project that takes outside games shows what writing one looks like.
 function buildSection(b) {
   return `<section class="lp-section lp-build${b.flip ? " is-flipped" : ""}" id="${b.id}" data-reveal>
     <div class="lp-wrap lp-split">
       <div class="lp-split-text">
-        ${head(b.eyebrow, esc(b.title), { body: b.body })}
+        ${head(b.eyebrow, esc(b.title), { lede: b.body })}
         <p class="lp-build-link"><a class="lp-btn lp-btn--ghost" href="${esc(b.link.href)}"${extAttrs(b.link.href)}>${icon("ph-book-open-text")}${esc(b.link.label)}</a></p>
       </div>
-      <div class="lp-split-media">
-        <figure class="lp-code" aria-label="${esc(b.code.caption)}">
-          <figcaption><span class="lp-code-dots" aria-hidden="true"><i></i><i></i><i></i></span>${esc(b.code.file)}</figcaption>
-          <pre><code>${esc(b.code.text)}</code></pre>
-        </figure>
-      </div>
+      <div class="lp-split-media">${codeFigure(b.code)}</div>
     </div>
   </section>`;
+}
+
+// One section of a documentation page: a title and lede, then whatever the section carries
+// (three part cards, code excerpts, a field list, numbered steps, links). Each piece is optional.
+function docSection(s, i) {
+  const parts = s.parts?.length
+    ? `<ol class="lp-steps-list lp-steps-list--parts">${s.parts.map((p, n) => `<li class="lp-spot" style="--i:${n}"><span class="lp-step-icon">${icon(p.icon)}</span><h3>${esc(p.title)}</h3><p>${esc(p.text)}</p></li>`).join("")}</ol>`
+    : "";
+  const code = s.code?.length ? `<div class="lp-doc-code">${s.code.map(codeFigure).join("")}</div>` : "";
+  const fields = s.fields?.length
+    ? `<dl class="lp-fields">${s.fields.map((f) => `<div><dt><code>${esc(f.name)}</code></dt><dd>${esc(f.text)}</dd></div>`).join("")}</dl>`
+    : "";
+  const steps = s.steps?.length
+    ? `<ol class="lp-doc-steps">${s.steps.map((t) => `<li><span>${esc(t)}</span></li>`).join("")}</ol>`
+    : "";
+  const links = s.links?.length
+    ? `<p class="lp-doc-links">${s.links.map((l) => `<a class="lp-btn lp-btn--ghost" href="${esc(l.href)}"${extAttrs(l.href)}>${esc(l.label)}</a>`).join("")}</p>`
+    : "";
+  return `<section class="lp-section lp-doc" id="${s.id}" data-reveal>
+    <div class="lp-wrap lp-wrap--doc">
+      ${head(s.eyebrow, esc(s.title), { lede: s.lede, center: true })}
+      ${parts}${code}${fields}${steps}${links}
+    </div>
+  </section>`;
+}
+
+function docPageHtml(d) {
+  const p = d.docPage;
+  return shell(
+    { ...d, nav: p.nav, cta: p.cta ?? d.cta },
+    `<section class="lp-section lp-download-page lp-page-top" id="top">
+      <div class="lp-wrap">
+        <div class="lp-head lp-head--center lp-rise" style="--i:0">
+          <p class="lp-eyebrow">${esc(p.eyebrow)}</p>
+          <h1 class="lp-h1 lp-h1--page">${esc(p.title)}</h1>
+          <p class="lp-lede">${esc(p.sub)}</p>
+        </div>
+      </div>
+    </section>
+    ${p.sections.map(docSection).join("")}`
+  );
 }
 
 // A conveyor of feature cards. The script clones the list to loop it and moves the track itself,
@@ -204,7 +242,9 @@ function releasesCard(d, githubUrl) {
   </div>`;
 }
 
-function activitySection(a, below = "") {
+// With `releases` (the download page) the first row is the numbers beside the latest releases and
+// the commit chart takes the full width under them; without it the chart sits beside the numbers.
+function activitySection(a, releases = "") {
   const max = Math.max(...a.weekly, 1);
   const bars = a.weekly
     .map((n, i) => {
@@ -213,6 +253,11 @@ function activitySection(a, below = "") {
       return `<li class="lp-bar${n === 0 ? " is-empty" : ""}" style="--h:${(n / max).toFixed(3)};--i:${i}" title="${label}: ${n} commit${n === 1 ? "" : "s"}"><span class="lp-sr">${label}: ${n}</span></li>`;
     })
     .join("");
+  const chart = `<div class="lp-chart-card lp-spot">
+          <p class="lp-chart-title">Commits per week, last ${a.weekly.length} weeks</p>
+          <ol class="lp-chart" aria-label="Commits per week">${bars}</ol>
+          <div class="lp-chart-axis"><span>${a.weekly.length} weeks ago</span><span>This week</span></div>
+        </div>`;
   return `<section class="lp-section lp-activity" id="activity" data-reveal>
     <div class="lp-wrap">
       ${head("Activity", esc(a.title), { center: true })}
@@ -222,13 +267,9 @@ function activitySection(a, below = "") {
           <div class="lp-big"><span class="lp-big-value lp-big-value--text" data-activity="last">${esc(relativeTime(a.lastCommit))}</span><span class="lp-big-label">since the last commit</span></div>
           <p class="lp-source" data-activity="source"><span class="lp-dot"></span><span>Snapshot from ${esc(formatDate(a.asOf))}</span></p>
         </div>
-        <div class="lp-chart-card lp-spot">
-          <p class="lp-chart-title">Commits per week, last ${a.weekly.length} weeks</p>
-          <ol class="lp-chart" aria-label="Commits per week">${bars}</ol>
-          <div class="lp-chart-axis"><span>${a.weekly.length} weeks ago</span><span>This week</span></div>
-        </div>
+        ${releases || chart}
       </div>
-      ${below}
+      ${releases ? `<div class="lp-activity-wide">${chart}</div>` : ""}
     </div>
   </section>`;
 }
@@ -258,21 +299,7 @@ function shell(d, main) {
   </header>
   <main id="main">${main}</main>
   ${footerHtml(d)}
-  <div class="lp-pop" id="lp-pop" role="tooltip" aria-hidden="true"></div>
-  <dialog class="lp-lightbox" aria-label="Screenshot viewer">
-    <button class="lp-lb-close" type="button" aria-label="Close">${icon("ph-x")}</button>
-    <div class="lp-lb-main">
-      <button class="lp-lb-nav lp-lb-nav--prev" type="button" aria-label="Previous screenshot">${icon("ph-caret-left")}</button>
-      <div class="lp-lb-stage"></div>
-      <button class="lp-lb-nav lp-lb-nav--next" type="button" aria-label="Next screenshot">${icon("ph-caret-right")}</button>
-    </div>
-    <div class="lp-lb-text">
-      <p class="lp-lb-count"></p>
-      <p class="lp-eyebrow"></p>
-      <h3 class="lp-lb-title"></h3>
-      <p class="lp-lb-body"></p>
-    </div>
-  </dialog>`;
+  <div class="lp-pop" id="lp-pop" role="tooltip" aria-hidden="true"></div>`;
 }
 
 function pageHtml(d) {
@@ -290,11 +317,10 @@ function pageHtml(d) {
         </div>
         ${d.hero.meta ? `<p class="lp-meta lp-rise" style="--i:5">${esc(d.hero.meta)}</p>` : ""}
       </div>
-      ${marquee(d.marquee)}
+      ${d.marquee?.length ? marquee(d.marquee) : ""}
     </section>
 
     ${d.steps ? stepsSection(d.steps) : ""}
-    ${d.gamesIntro ? `<section class="lp-section lp-intro" id="${d.gamesIntro.id}" data-reveal><div class="lp-wrap">${head(d.gamesIntro.eyebrow, esc(d.gamesIntro.title), { body: d.gamesIntro.body, center: true })}</div></section>` : ""}
     ${d.features.map(featureSection).join("")}
     ${d.build ? buildSection(d.build) : ""}
     ${d.activityOnHome === false ? "" : activitySection(d.activity)}`
@@ -377,114 +403,6 @@ function initPointer(root) {
     tilt.style.removeProperty("--px");
     tilt.style.removeProperty("--py");
   });
-}
-
-const hexToRgb = (hex) => {
-  const n = parseInt(hex.replace("#", ""), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-};
-
-// A drifting field of dots and hairlines that is always moving and brightens near the pointer.
-function initAmbient(root, theme) {
-  const canvas = root.querySelector(".lp-bg-canvas");
-  if (!canvas || prefersReducedMotion()) return;
-  const ctx = canvas.getContext("2d");
-  const colors = [hexToRgb(theme.accent), hexToRgb(theme.accent2)];
-  const mouse = { x: -9999, y: -9999 };
-  const REACH = 230;
-  const LINK = 135;
-  let w = 0;
-  let h = 0;
-  let dots = [];
-  let lastW = 0;
-  let raf = 0;
-  let last = 0;
-
-  const resize = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    w = window.innerWidth;
-    h = window.innerHeight;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (dots.length && w === lastW) return;
-    lastW = w;
-    const count = clamp(Math.round((w * h) / 17000), 34, 90);
-    dots = Array.from({ length: count }, (_, i) => {
-      const a = Math.random() * Math.PI * 2;
-      const v = 9 + Math.random() * 16;
-      return { x: Math.random() * w, y: Math.random() * h, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 1.1 + Math.random() * 1.3, c: colors[i % 2] };
-    });
-  };
-
-  const frame = (t) => {
-    const dt = Math.min((t - last) / 1000 || 0.016, 0.05);
-    last = t;
-    ctx.clearRect(0, 0, w, h);
-    for (const p of dots) {
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      if (p.x < -20) p.x = w + 20;
-      else if (p.x > w + 20) p.x = -20;
-      if (p.y < -20) p.y = h + 20;
-      else if (p.y > h + 20) p.y = -20;
-      p.near = clamp(1 - Math.hypot(p.x - mouse.x, p.y - mouse.y) / REACH, 0, 1);
-    }
-    for (let i = 0; i < dots.length; i++) {
-      const p = dots[i];
-      for (let j = i + 1; j < dots.length; j++) {
-        const q = dots[j];
-        const d = Math.hypot(p.x - q.x, p.y - q.y);
-        if (d > LINK) continue;
-        const alpha = (1 - d / LINK) * (0.11 + 0.55 * Math.max(p.near, q.near));
-        ctx.strokeStyle = `rgba(${p.c[0]},${p.c[1]},${p.c[2]},${alpha.toFixed(3)})`;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(q.x, q.y);
-        ctx.stroke();
-      }
-    }
-    for (const p of dots) {
-      ctx.fillStyle = `rgba(${p.c[0]},${p.c[1]},${p.c[2]},${(0.3 + 0.65 * p.near).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r * (1 + 0.9 * p.near), 0, Math.PI * 2);
-      ctx.fill();
-    }
-    raf = requestAnimationFrame(frame);
-  };
-
-  const start = () => {
-    if (!raf) {
-      last = performance.now();
-      raf = requestAnimationFrame(frame);
-    }
-  };
-  const stop = () => {
-    cancelAnimationFrame(raf);
-    raf = 0;
-  };
-
-  resize();
-  // A phone's URL bar changes only the height while scrolling, which must not reshuffle the dots.
-  let resizeTimer = 0;
-  window.addEventListener("resize", () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(resize, 150);
-  });
-  window.addEventListener(
-    "pointermove",
-    (e) => {
-      mouse.x = e.clientX;
-      mouse.y = e.clientY;
-    },
-    { passive: true }
-  );
-  document.documentElement.addEventListener("pointerleave", () => {
-    mouse.x = mouse.y = -9999;
-  });
-  document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
-  start();
 }
 
 // The conveyor: drifts left on its own, eases to a stop under the pointer, and can be dragged
@@ -639,10 +557,7 @@ function initPopovers(root) {
   };
 
   const fill = (it) => {
-    const points = (it.points ?? [])
-      .map((p) => `<span class="lp-pop-point">${p.icon ? icon(p.icon) : ""}<span><b>${esc(p.text)}</b>${p.more ? `<small>${esc(p.more)}</small>` : ""}</span></span>`)
-      .join("");
-    pop.innerHTML = `<span class="lp-pop-head">${it.icon ? icon(it.icon) : ""}<b>${esc(it.title)}</b></span>${it.more ? `<span class="lp-pop-text">${esc(it.more)}</span>` : ""}${points ? `<span class="lp-pop-points">${points}</span>` : ""}${it.shot ? `<img src="${esc(it.shot.src)}" width="${it.shot.w}" height="${it.shot.h}" alt="" loading="lazy" decoding="async" />` : ""}`;
+    pop.innerHTML = `<span class="lp-pop-head">${it.icon ? icon(it.icon) : ""}<b>${esc(it.title)}</b></span>${it.more ? `<span class="lp-pop-text">${esc(it.more)}</span>` : ""}${it.shot ? `<img src="${esc(it.shot.src)}" width="${it.shot.w}" height="${it.shot.h}" alt="" loading="lazy" decoding="async" />` : ""}`;
   };
 
   const show = (el, touch) => {
@@ -699,7 +614,6 @@ function initPopovers(root) {
     const el = e.target.closest("[data-pop]");
     // A mouse click does nothing extra (hover already decides), and a keyboard activation has focus showing it.
     // Only a real touch or pen tap pins; browsers whose click carries no pointerType fall on the safe side.
-    // Only a real touch or pen tap pins; browsers whose click carries no pointerType fall on the safe side.
     if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
     if (el) {
       if (anchor === el && touchOpen) hide();
@@ -734,85 +648,50 @@ function initPopovers(root) {
   );
 }
 
-// Full screen viewer for a section's screenshots: arrows, keys and swipe move through that
-// section's images only, and the section's own text stays underneath.
-function initLightbox(root) {
-  const dlg = root.querySelector(".lp-lightbox");
-  const stage = dlg.querySelector(".lp-lb-stage");
-  const count = dlg.querySelector(".lp-lb-count");
-  const navs = dlg.querySelectorAll(".lp-lb-nav");
-  let list = [];
-  let cur = 0;
-
-  const media = (el) => ({ src: el.dataset.src, alt: el.dataset.alt, w: Number(el.dataset.w), h: Number(el.dataset.h) });
-  const render = () => {
-    const el = list[cur];
-    const m = media(el);
-    stage.innerHTML =
-      el.dataset.kind === "phone" ? device(m, "40vw") : `<span class="lp-lb-frame">${picture(m, { sizes: "92vw" })}</span>`;
-    stage.classList.toggle("is-phone", el.dataset.kind === "phone");
-    count.textContent = list.length > 1 ? `${cur + 1} / ${list.length}` : "";
-    navs.forEach((n) => (n.hidden = list.length < 2));
+// Pressing and holding a screenshot magnifies the screen inside its frame, around the pointer, and
+// moving while held pans it; letting go (or losing the pointer) eases it back. There is no viewer to
+// open and close. Space or Enter held on a focused shot does the same, around its centre.
+function initHoldZoom(root) {
+  let held = null;
+  const aim = (el, x, y) => {
+    const r = el.querySelector(".lp-monitor-screen, .lp-device-screen").getBoundingClientRect();
+    el.style.setProperty("--zx", `${(clamp((x - r.left) / r.width, 0, 1) * 100).toFixed(1)}%`);
+    el.style.setProperty("--zy", `${(clamp((y - r.top) / r.height, 0, 1) * 100).toFixed(1)}%`);
   };
-  const go = (step) => {
-    if (list.length < 2) return;
-    cur = (cur + step + list.length) % list.length;
-    render();
+  const hold = (el, x, y) => {
+    if (held === el) return;
+    drop();
+    held = el;
+    aim(el, x, y);
+    el.classList.add("is-held");
   };
-  const open = (el) => {
-    const section = el.closest("section");
-    list = [...section.querySelectorAll("[data-zoom]")];
-    cur = list.indexOf(el);
-    dlg.querySelector(".lp-eyebrow").textContent = section.querySelector(".lp-eyebrow")?.textContent ?? "";
-    dlg.querySelector(".lp-lb-title").textContent = section.querySelector(".lp-h2")?.textContent.trim() ?? "";
-    dlg.querySelector(".lp-lb-body").textContent = section.querySelector(".lp-head")?.dataset.body ?? "";
-    render();
-    dlg.showModal();
-    // The gutter stays so the page does not shift sideways when the scrollbar goes away.
-    document.documentElement.style.scrollbarGutter = "stable";
-    document.body.style.overflow = "hidden";
+  const drop = () => {
+    held?.classList.remove("is-held");
+    held = null;
   };
 
-  root.addEventListener("click", (e) => {
+  root.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
     const el = e.target.closest("figure[data-zoom]");
-    if (el) open(el);
+    if (el) hold(el, e.clientX, e.clientY);
   });
+  window.addEventListener("pointermove", (e) => held && aim(held, e.clientX, e.clientY), { passive: true });
+  window.addEventListener("pointerup", drop);
+  window.addEventListener("pointercancel", drop);
+  window.addEventListener("blur", drop);
+  // A long press on a phone would open the image menu; the hold is the whole gesture here.
+  root.addEventListener("contextmenu", (e) => e.target.closest("figure[data-zoom]") && e.preventDefault());
+  root.addEventListener("dragstart", (e) => e.target.closest("figure[data-zoom]") && e.preventDefault());
+
   root.addEventListener("keydown", (e) => {
     const el = e.target.closest?.("figure[data-zoom]");
-    if (el && (e.key === "Enter" || e.key === " ")) {
-      e.preventDefault();
-      open(el);
-    }
+    if (!el || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    const r = el.getBoundingClientRect();
+    hold(el, r.left + r.width / 2, r.top + r.height / 2);
   });
-  dlg.addEventListener("close", () => {
-    document.body.style.overflow = "";
-    document.documentElement.style.scrollbarGutter = "";
-  });
-  dlg.querySelector(".lp-lb-close").addEventListener("click", () => dlg.close());
-  dlg.querySelector(".lp-lb-nav--prev").addEventListener("click", () => go(-1));
-  dlg.querySelector(".lp-lb-nav--next").addEventListener("click", () => go(1));
-  dlg.addEventListener("click", (e) => {
-    if (e.target === dlg || e.target.classList.contains("lp-lb-stage") || e.target.classList.contains("lp-lb-main")) dlg.close();
-  });
-  dlg.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      go(-1);
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      go(1);
-    }
-  });
-
-  let swipeX = null;
-  stage.addEventListener("pointerdown", (e) => {
-    swipeX = e.clientX;
-  });
-  stage.addEventListener("pointerup", (e) => {
-    if (swipeX === null) return;
-    const dx = e.clientX - swipeX;
-    swipeX = null;
-    if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+  root.addEventListener("keyup", (e) => {
+    if (e.key === "Enter" || e.key === " ") drop();
   });
 }
 
@@ -902,15 +781,19 @@ function mount(root, data, build) {
   initNav(root);
   initReveal(root);
   initPointer(root);
-  initAmbient(root, data.theme);
+  if (!prefersReducedMotion()) startBackground(root.querySelector(".lp-bg-canvas"), data.theme, pickBackground(data.background));
   initMarquee(root);
   initPopovers(root);
-  initLightbox(root);
+  initHoldZoom(root);
 }
 
 export function renderLandingPage(root, data) {
   mount(root, data, pageHtml);
   initLiveData(root, data);
+}
+
+export function renderDocPage(root, data) {
+  mount(root, data, docPageHtml);
 }
 
 export function renderDownloadPage(root, data) {
