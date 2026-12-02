@@ -1006,6 +1006,55 @@ html:has(.lp) {
 .lp-code code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
+/* Shows while the pointer or the focus is on the block; a touch screen has no hover, so it stays. */
+.lp-code-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 32px;
+  margin: -0.4rem -0.45rem -0.4rem auto;
+  padding: 0 0.6rem;
+  border: 1px solid var(--lp-line-strong);
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-family: var(--font-body);
+  color: var(--lp-text-dim);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.25s var(--lp-ease),
+    color 0.2s,
+    border-color 0.2s;
+}
+.lp-code-src + .lp-code-copy {
+  margin-left: 0;
+}
+.lp-code:hover .lp-code-copy,
+.lp-code:focus-within .lp-code-copy,
+.lp-code-copy.is-done {
+  opacity: 1;
+}
+.lp-code-copy:hover {
+  color: var(--lp-text);
+  border-color: var(--lp-text-faint);
+}
+.lp-code-copy.is-done {
+  color: var(--lp-accent);
+}
+@media (hover: none) {
+  .lp-code-copy {
+    position: relative;
+    opacity: 1;
+  }
+  /* A finger gets 44px or more without the button crowding the title bar. */
+  .lp-code-copy::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+  }
+}
 
 /* ------------------------------------------------------------------ popover */
 

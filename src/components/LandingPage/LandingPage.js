@@ -5,7 +5,7 @@ import { fetchRepoActivity, formatBytes, relativeTime } from "../../utils/github
 import { sharedFooter } from "../../data/landingPages/footer.js";
 import { pickBackground, startBackground } from "./backgrounds.js";
 import { initFeatureBackdrop } from "./bgcards.js";
-import { glideTo, sizeOf } from "./glide.js";
+import { glideTo, moveTo, sizeOf } from "./glide.js";
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -134,9 +134,10 @@ function stepsSection(s) {
   </section>`;
 }
 
-// A code excerpt in a window frame. `source` (optional) links the file the excerpt came from.
+// A code excerpt in a window frame with a copy button (see initCopy). `source` (optional) links the
+// file the excerpt came from.
 const codeFigure = (c) => `<figure class="lp-code" aria-label="${esc(c.caption)}">
-  <figcaption><span class="lp-code-dots" aria-hidden="true"><i></i><i></i><i></i></span>${esc(c.file)}${c.source ? `<a class="lp-code-src" href="${esc(c.source)}" target="_blank" rel="noopener noreferrer">View source ${icon("ph-arrow-up-right")}</a>` : ""}</figcaption>
+  <figcaption><span class="lp-code-dots" aria-hidden="true"><i></i><i></i><i></i></span>${esc(c.file)}${c.source ? `<a class="lp-code-src" href="${esc(c.source)}" target="_blank" rel="noopener noreferrer">View source ${icon("ph-arrow-up-right")}</a>` : ""}<button class="lp-code-copy" type="button" aria-label="Copy ${esc(c.file)}">${icon("ph-copy")}<span aria-live="polite">Copy</span></button></figcaption>
   <pre><code>${esc(c.text)}</code></pre>
 </figure>`;
 
@@ -446,8 +447,7 @@ function initPopovers(root) {
   const follow = () => {
     if (!anchor) return;
     const { w, h } = sizeOf(pop);
-    const { x, y } = spot(w, h);
-    pop.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
+    moveTo(pop, spot(w, h));
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(follow);
   };
@@ -714,6 +714,33 @@ async function initLiveData(root, data) {
   }
 }
 
+// Copies a code block exactly as written. Where the clipboard is refused, the code is left selected
+// so it can still be copied by hand.
+function initCopy(root) {
+  root.querySelectorAll(".lp-code-copy").forEach((button) => {
+    const [mark, label] = button.children;
+    let timer = 0;
+    const say = (text, glyph) => {
+      label.textContent = text;
+      mark.className = `ph ${glyph}`;
+      button.classList.toggle("is-done", text !== "Copy");
+    };
+    button.addEventListener("click", async () => {
+      const code = button.closest(".lp-code").querySelector("pre code");
+      let copied = true;
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+      } catch {
+        window.getSelection().selectAllChildren(code);
+        copied = document.execCommand("copy");
+      }
+      say(copied ? "Copied" : "Selected", copied ? "ph-check" : "ph-selection");
+      clearTimeout(timer);
+      timer = setTimeout(() => say("Copy", "ph-copy"), 1600);
+    });
+  });
+}
+
 function mount(root, data, build) {
   popStore = [];
   root.className = `lp lp--${data.slug}`;
@@ -727,6 +754,7 @@ function mount(root, data, build) {
   initPopovers(root);
   initHoldZoom(root);
   initChartTip(root);
+  initCopy(root);
   initFeatureBackdrop(root, data);
 }
 

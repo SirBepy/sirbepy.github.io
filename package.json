@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test worker/index.test.mjs src/utils/githubActivity.test.mjs src/components/LandingPage/backgrounds.test.mjs"
+    "test": "node --test worker/index.test.mjs src/utils/githubActivity.test.mjs src/components/LandingPage/backgrounds.test.mjs src/components/LandingPage/glide.test.mjs"
   },
   "keywords": [],
   "author": "",
