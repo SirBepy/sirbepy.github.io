@@ -37,8 +37,31 @@ export function initFeatureBackdrop(root, data) {
   root.__backdropOff?.();
   const items = data.marquee;
   const bg = root.querySelector(".lp-bg");
+  const builtW = innerWidth;
+  const builtH = innerHeight;
+
+  // The grid is built for the window it was mounted in, so a resize builds it again. That also
+  // brings it back when a narrow window widens past MIN_WIDTH, so the listener outlives the early
+  // return below. A phone's address bar changes the height by a little: only a new width, or a
+  // taller window than the grid was built for, counts.
+  let timer = 0;
+  const resize = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (innerWidth !== builtW || innerHeight > builtH + 120) initFeatureBackdrop(root, data);
+    }, 250);
+  };
+  addEventListener("resize", resize);
+
   // Only a page with a hero has the empty middle this is tuned for.
-  if (!items?.length || !bg || !root.querySelector(".lp-hero") || innerWidth < MIN_WIDTH) return;
+  if (!items?.length || !bg || !root.querySelector(".lp-hero") || innerWidth < MIN_WIDTH) {
+    root.__backdropOff = () => {
+      clearTimeout(timer);
+      removeEventListener("resize", resize);
+      root.__backdropOff = null;
+    };
+    return;
+  }
   root.classList.add("lp--bgcards");
   const n = items.length;
 
@@ -136,17 +159,10 @@ export function initFeatureBackdrop(root, data) {
     } else if (anchor && !open.contains(e.target)) close();
   };
   const key = (e) => e.key === "Escape" && close();
-  // The grid is built for the window it was mounted in, so a resize builds it again.
-  let timer = 0;
-  const resize = () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => initFeatureBackdrop(root, data), 250);
-  };
   addEventListener("scroll", fade, { passive: true });
   addEventListener("pointermove", move, { passive: true });
   addEventListener("click", click);
   addEventListener("keydown", key);
-  addEventListener("resize", resize);
 
   root.__backdropOff = () => {
     clearTimeout(timer);

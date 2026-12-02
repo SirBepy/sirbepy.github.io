@@ -113,7 +113,7 @@
 .lp--bgcards main > :not(.lp-hero) {
   pointer-events: auto;
 }
-.lp--bgcards .lp-hero :is(a, button, span, b, small, i, img, figure, pre, .lp-bullets li, .lp-spot, .lp-tilt, .lp-chart-card, .lp-bar) {
+.lp--bgcards .lp-hero :is(a, button, .lp-sub, span, b, small, i, img, figure, pre, .lp-bullets li, .lp-spot, .lp-tilt, .lp-chart-card, .lp-bar) {
   pointer-events: auto;
 }
 
