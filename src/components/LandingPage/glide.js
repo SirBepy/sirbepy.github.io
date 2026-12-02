@@ -7,7 +7,7 @@ const EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
 const SLIDE = 16; // px the contents travel as they cross over
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const isGliding = (box) => box.__glide?.playState === "running";
+const isGliding = (box) => box.__glide?.some((a) => a.playState === "running");
 
 // The size the card is heading for: mid-glide its layout box is still on the way there.
 export const sizeOf = (box) => (isGliding(box) ? box.__size : { w: box.offsetWidth, h: box.offsetHeight });
@@ -26,16 +26,19 @@ const readPlace = (box) => {
   return { x: x || 0, y: y || 0 };
 };
 
-// Puts `html` into `box` and moves it to `locate(width, height)`. `wasOpen` says the card is already
-// on screen, so it travels there; otherwise it is simply placed.
-export function glideTo(box, html, locate, wasOpen) {
-  const travel = wasOpen && !still();
+// Puts `html` into `box` and moves it to `locate(width, height)`. A card still on screen (open, or
+// part-way through fading out) travels there; a hidden one is simply placed.
+export function glideTo(box, html, locate) {
+  const travel = getComputedStyle(box).visibility === "visible" && !still();
   const from = travel ? { ...readPlace(box), w: box.offsetWidth, h: box.offsetHeight } : null;
-  box.__glide?.cancel();
-  box.querySelectorAll(":scope > .lp-glide-old").forEach((el) => el.remove());
-
   const old = box.querySelector(":scope > .lp-glide-layer");
   const oldWidth = old?.offsetWidth;
+  // Interrupted mid-glide, the outgoing content leaves from however visible it had actually become.
+  const seen = travel && old ? { opacity: getComputedStyle(old).opacity, translate: getComputedStyle(old).translate } : null;
+  box.__glide?.forEach((a) => a.cancel());
+  old?.getAnimations().forEach((a) => a.cancel());
+  box.querySelectorAll(":scope > .lp-glide-old").forEach((el) => el.remove());
+
   const layer = document.createElement("div");
   layer.className = "lp-glide-layer";
   layer.innerHTML = html;
@@ -53,13 +56,18 @@ export function glideTo(box, html, locate, wasOpen) {
   if (!travel) return;
 
   const timing = { duration: GLIDE_MS, easing: EASE };
-  box.__glide = box.animate(
-    [
-      { translate: place(from), width: `${from.w}px`, height: `${from.h}px` },
-      { translate: place(to), width: `${size.w}px`, height: `${size.h}px` },
-    ],
-    timing
-  );
+  // The travel is an offset added on top of `style.translate`, so a caller that keeps following its
+  // anchor (scrolling mid-glide) moves the card along while it is still on its way.
+  box.__glide = [
+    box.animate([{ translate: place({ x: from.x - to.x, y: from.y - to.y }) }, { translate: "0px 0px" }], { ...timing, composite: "add" }),
+    box.animate(
+      [
+        { width: `${from.w}px`, height: `${from.h}px` },
+        { width: `${size.w}px`, height: `${size.h}px` },
+      ],
+      timing
+    ),
+  ];
   const way = heading(from, to);
   const off = (sign) => `${(way.x * SLIDE * sign).toFixed(1)}px ${(way.y * SLIDE * sign).toFixed(1)}px`;
   layer.animate(
@@ -73,7 +81,7 @@ export function glideTo(box, html, locate, wasOpen) {
   if (old) {
     const leave = old.animate(
       [
-        { opacity: 1, translate: "0px 0px" },
+        { opacity: seen.opacity, translate: seen.translate === "none" ? "0px 0px" : seen.translate },
         { opacity: 0, translate: off(-1) },
       ],
       { duration: GLIDE_MS * 0.55, easing: EASE, fill: "forwards" }

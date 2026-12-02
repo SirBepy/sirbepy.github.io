@@ -131,7 +131,7 @@ export function initFeatureBackdrop(root, data) {
       open.style.transformOrigin = `${(a.left + a.width / 2 - left).toFixed(0)}px ${below ? "0" : "100%"}`;
       return { x: left, y: below ? a.bottom + 10 : Math.max(12, a.top - 10 - h) };
     };
-    glideTo(open, html, spot, open.classList.contains("is-open"));
+    glideTo(open, html, spot);
     open.classList.add("is-open");
   };
 

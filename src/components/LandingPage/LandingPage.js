@@ -468,7 +468,7 @@ function initPopovers(root) {
     pop.setAttribute("aria-hidden", "false");
     el.setAttribute("aria-describedby", "lp-pop");
     cancelAnimationFrame(raf);
-    if (!same) glideTo(pop, content(it), spot, wasOpen);
+    if (!same) glideTo(pop, content(it), spot);
     follow();
     // Opening from closed: the box is measured and placed first, then the class change animates it in.
     if (wasOpen) pop.classList.add("is-open");
@@ -570,7 +570,7 @@ function initChartTip(root) {
       return { x: middle - w / 2, y: foot - h };
     };
     const html = `<span class="lp-tip-when">${esc(bar.dataset.when)}</span><b class="lp-tip-count">${esc(bar.dataset.count)}</b>`;
-    glideTo(tip, html, above, tip.classList.contains("is-on"));
+    glideTo(tip, html, above);
     tip.classList.add("is-on");
   };
   card.addEventListener("pointerover", (e) => {
@@ -582,7 +582,8 @@ function initChartTip(root) {
     if (e.target.closest(".lp-chart") && !e.relatedTarget?.closest?.(".lp-chart")) off();
   });
   card.addEventListener("focusin", (e) => e.target.matches(".lp-bar:focus-visible") && on(e.target));
-  card.addEventListener("focusout", off);
+  // Tabbing on to the next bar keeps it up, so the keyboard sees the same glide.
+  card.addEventListener("focusout", (e) => e.relatedTarget?.closest?.(".lp-bar") || off());
 }
 
 // Pressing and holding a screenshot lifts the bare picture to fill the window; letting go (or losing
