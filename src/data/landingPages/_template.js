@@ -44,8 +44,9 @@ export const template = {
   // Add ?bg=<name> to a page's URL to preview one. From Dec 11 to Jan 8 every page shows snow.
   background: "embers",
 
-  // OPTIONAL. The conveyor under the hero: `text` is a few words on the card, `more` the longer story
-  // in its popover. Keep it to the features worth a card: it is not a changelog. Leave it out and the
+  // OPTIONAL. Feature cards that drift as a faint background behind the hero (desktop only, scrolls
+  // away with the hero): `text` is a few words on the card, `more` the longer story in the card that
+  // opens on click. Keep it to the features worth a card: it is not a changelog. Leave it out and the
   // hero is just the headline.
   marquee: [
     { icon: "ph-gauge", title: "Feature", text: "A few words", more: "One or two sentences.", shot: img("some-shot", "alt") },

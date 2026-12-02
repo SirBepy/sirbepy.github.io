@@ -4,7 +4,7 @@ import "./LandingPage.css";
 import { fetchRepoActivity, formatBytes, relativeTime } from "../../utils/githubActivity.js";
 import { sharedFooter } from "../../data/landingPages/footer.js";
 import { pickBackground, startBackground } from "./backgrounds.js";
-import { initBgCards } from "./bgcards.js";
+import { initFeatureBackdrop } from "./bgcards.js";
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -193,18 +193,6 @@ function docPageHtml(d) {
   );
 }
 
-// A conveyor of feature cards. The script clones the list to loop it and moves the track itself,
-// which is what lets it ease to a stop on hover and be dragged; without the script the cards simply wrap.
-function marquee(items) {
-  const cards = items
-    .map(
-      (it) =>
-        `<li class="lp-marquee-item lp-spot"${popAttr({ ...it, title: it.title })}>${icon(it.icon)}<span><b>${esc(it.title)}</b><small>${esc(it.text)}</small></span></li>`
-    )
-    .join("");
-  return `<div class="lp-marquee lp-rise" style="--i:7"><ul class="lp-marquee-track" aria-label="More features">${cards}</ul></div>`;
-}
-
 function downloadCards(d) {
   return `<ul class="lp-download-grid">
     ${d.items.map((it) => `<li><a class="lp-download-card lp-spot${it.primary ? " is-primary" : ""}" href="${esc(it.href ?? it.fallback)}" data-download="${esc(it.id)}"${it.os ? ` data-os="${esc(it.os)}"` : ""}${it.href && !it.href.startsWith("/") ? ' target="_blank" rel="noopener noreferrer"' : ""}>
@@ -325,7 +313,6 @@ function pageHtml(d) {
         </div>
         ${d.hero.meta ? `<p class="lp-meta lp-rise" style="--i:5">${esc(d.hero.meta)}</p>` : ""}
       </div>
-      ${d.marquee?.length ? marquee(d.marquee) : ""}
     </section>
 
     ${d.steps ? stepsSection(d.steps) : ""}
@@ -411,133 +398,6 @@ function initPointer(root) {
     tilt.style.removeProperty("--px");
     tilt.style.removeProperty("--py");
   });
-}
-
-// The conveyor: drifts left on its own, eases to a stop under the pointer, and can be dragged
-// and flicked in either direction.
-function initMarquee(root) {
-  const wrap = root.querySelector(".lp-marquee");
-  if (!wrap || prefersReducedMotion()) return;
-  const track = wrap.querySelector(".lp-marquee-track");
-  const items = [...track.children];
-  const cycle = () => track.children[items.length].offsetLeft - track.children[0].offsetLeft;
-
-  // Clone enough copies that the track always covers the viewport, whatever its width.
-  const copies = Math.ceil(Math.max(window.innerWidth, window.screen.width) / (items.length * 274)) + 1;
-  for (let c = 0; c < copies; c++) {
-    for (const li of items) {
-      const clone = li.cloneNode(true);
-      clone.setAttribute("aria-hidden", "true");
-      clone.removeAttribute("tabindex");
-      track.append(clone);
-    }
-  }
-  wrap.classList.add("is-js");
-
-  const BASE = 26;
-  let x = 0;
-  let speed = BASE;
-  let hovering = false;
-  let dragging = false;
-  let flick = 0;
-  let raf = 0;
-  let last = 0;
-  let dragStart = 0;
-  let dragFrom = 0;
-  let samples = [];
-  let moved = false;
-
-  const frame = (t) => {
-    const dt = Math.min((t - last) / 1000 || 0.016, 0.05);
-    last = t;
-    if (!dragging) {
-      // An exponential ease: the slow-down and the pick-up both take a few tenths of a second.
-      speed += ((hovering ? 0 : BASE) - speed) * (1 - Math.exp(-dt / 0.42));
-      x += flick * dt - speed * dt;
-      flick *= Math.exp(-dt * 2.6);
-    }
-    const len = cycle();
-    if (len > 0) {
-      x %= len;
-      if (x > 0) x -= len;
-    }
-    track.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`;
-    raf = requestAnimationFrame(frame);
-  };
-  const start = () => {
-    if (!raf) {
-      last = performance.now();
-      raf = requestAnimationFrame(frame);
-    }
-  };
-  const stop = () => {
-    cancelAnimationFrame(raf);
-    raf = 0;
-  };
-
-  let inView = false;
-  const sync = () => (document.hidden || !inView ? stop() : start());
-  new IntersectionObserver(([entry]) => {
-    inView = entry.isIntersecting;
-    sync();
-  }).observe(wrap);
-  document.addEventListener("visibilitychange", sync);
-
-  wrap.addEventListener("pointerenter", (e) => {
-    if (e.pointerType === "mouse") hovering = true;
-  });
-  wrap.addEventListener("pointerleave", () => {
-    hovering = false;
-    release();
-  });
-  // A keyboard-focused card stops the conveyor too, so its popover does not chase it.
-  wrap.addEventListener("focusin", () => (hovering = true));
-  wrap.addEventListener("focusout", () => (hovering = false));
-
-  wrap.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
-    dragStart = e.clientX;
-    dragFrom = x;
-    samples = [{ t: performance.now(), x: e.clientX }];
-    moved = false;
-    dragging = true;
-    flick = 0;
-  });
-  wrap.addEventListener("pointermove", (e) => {
-    if (!dragging) return;
-    const dx = e.clientX - dragStart;
-    if (!moved && Math.abs(dx) > 6) {
-      moved = true;
-      // Capture only once it is a drag, so a plain click still reaches the card under it.
-      wrap.setPointerCapture(e.pointerId);
-      wrap.classList.add("is-dragging");
-      root.dispatchEvent(new CustomEvent("lp-drag"));
-    }
-    if (!moved) return;
-    x = dragFrom + dx;
-    samples.push({ t: performance.now(), x: e.clientX });
-    if (samples.length > 6) samples.shift();
-  });
-  const release = () => {
-    if (!dragging) return;
-    dragging = false;
-    wrap.classList.remove("is-dragging");
-    if (moved && samples.length > 1) {
-      const a = samples[0];
-      const b = samples[samples.length - 1];
-      flick = clamp(((b.x - a.x) / Math.max(b.t - a.t, 16)) * 1000, -1800, 1800);
-    }
-    // The click that follows a drag must not open a popover.
-    setTimeout(() => (moved = false), 0);
-  };
-  wrap.addEventListener("pointerup", release);
-  wrap.addEventListener("pointercancel", release);
-  wrap.addEventListener("click", (e) => {
-    if (moved) {
-      e.stopPropagation();
-      e.preventDefault();
-    }
-  }, true);
 }
 
 // One popover for every item with a longer description. A mouse sees it only while hovering:
@@ -661,7 +521,6 @@ function initPopovers(root) {
   root.addEventListener("keydown", (e) => {
     if (e.key === "Escape") hide();
   });
-  root.addEventListener("lp-drag", hide);
   // Scrolling carries the anchor away from the pointer, so a hover popover goes with it. A popover
   // held by touch or keyboard focus stays (focusing an item scrolls it into view, and that scroll
   // must not close what the focus just opened) and follows its anchor until it leaves the screen.
@@ -858,13 +717,10 @@ function mount(root, data, build) {
   initReveal(root);
   initPointer(root);
   if (!prefersReducedMotion()) startBackground(root.querySelector(".lp-bg-canvas"), data.theme, pickBackground(data.background));
-  initMarquee(root);
   initPopovers(root);
   initHoldZoom(root);
   initChartTip(root);
-  // PROTOTYPE: ?cards=h|v|d previews the feature cards as a faint drifting background.
-  const cardsMode = new URLSearchParams(location.search).get("cards");
-  if (cardsMode) initBgCards(root, data, cardsMode);
+  initFeatureBackdrop(root, data);
 }
 
 export function renderLandingPage(root, data) {
