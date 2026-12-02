@@ -1617,6 +1617,8 @@ main > .lp-section:last-child {
     flex-direction: column;
     margin: 0 0 -0.12em;
     font-size: var(--mark);
+    /* Fainter than on desktop: here the links lie right on the letters. */
+    color: color-mix(in srgb, var(--lp-text) 3.5%, transparent);
   }
   /* The empty strut's bottom edge is a baseline the word has to share, which puts every baseline at the
      same depth in its slot whichever font the phone uses. */
