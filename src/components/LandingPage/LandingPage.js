@@ -26,7 +26,7 @@ const extAttrs = (href) => (isExternal(href) ? ' target="_blank" rel="noopener n
 let popStore = [];
 const popAttr = (item) => {
   if (!item?.more) return "";
-  return ` data-pop="${popStore.push(item) - 1}" tabindex="0" role="button" aria-haspopup="true"`;
+  return ` data-pop="${popStore.push(item) - 1}" tabindex="0"`;
 };
 
 function picture(media, { eager = false, sizes = "100vw", className = "" } = {}) {
