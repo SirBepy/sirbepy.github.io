@@ -1,20 +1,26 @@
 /* PROTOTYPE: feature cards as a faint, slow background behind the hero (see bgcards.js). */
 
+/* Part of the hero, not of the viewport: it scrolls away with the page (the script also fades it). */
 .lp-bgcards {
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  height: 100svh;
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
   /* Dead zone around the headline: --dead-x/--dead-y/--dead-cy match the script's hit test. */
   --fade: radial-gradient(ellipse var(--dead-x) var(--dead-y) at 50% var(--dead-cy), rgb(0 0 0 / 0.02) 92%, #000 170%);
-  /* The top edge fades too, so cards never collide with the nav links. */
-  mask-image: var(--fade), linear-gradient(180deg, transparent 40px, #000 150px);
-  -webkit-mask-image: var(--fade), linear-gradient(180deg, transparent 40px, #000 150px);
+  /* The top edge fades too, so cards never collide with the nav links, and the bottom edge so the layer ends softly. */
+  --edge: linear-gradient(180deg, transparent 40px, #000 150px, #000 calc(100% - 140px), transparent);
+  mask-image: var(--fade), var(--edge);
+  -webkit-mask-image: var(--fade), var(--edge);
   mask-composite: intersect;
   -webkit-mask-composite: source-in;
 }
-/* Scrolled past the hero: gone, and no longer moving. */
+/* Scrolled out of the hero: gone, and no longer moving. */
 .lp-bgcards.is-off {
   visibility: hidden;
 }
@@ -52,56 +58,36 @@
 }
 .lp-bgcards--h .lp-bglane {
   left: 0;
-  top: calc(6% + var(--r) * 19%);
+  top: calc(11% + var(--r) * 24%);
 }
 .lp-bgcards--d .lp-bglane {
   left: 0;
   right: 0;
-  top: calc(var(--r) * 11.2%);
-}
-.lp-bglane--v {
-  top: 0;
-  left: calc(var(--r) * 290px - 20px);
-  height: 100%;
-}
-.lp-bglane--v .lp-bgtrack {
-  flex-direction: column;
-  height: max-content;
-  animation-name: lp-bg-y;
+  top: calc(var(--r) * 17%);
 }
 @keyframes lp-bg-x {
   to {
     transform: translateX(-50%);
   }
 }
-@keyframes lp-bg-y {
-  to {
-    transform: translateY(-50%);
-  }
-}
-/* An aligned grid that slides, as a whole, along the diagonal by exactly one repeat of its pattern. */
+/* A zigzag grid (every other column half a step lower) that slides, as a whole, along one lattice
+   vector of its pattern. */
 .lp-bggrid {
   position: absolute;
   left: 0;
   top: 0;
-  display: grid;
-  grid-template-columns: repeat(var(--cols), 260px);
-  grid-auto-rows: 78px;
-  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
   animation: lp-bg-diag var(--dur) linear infinite;
 }
+.lp-bggrid .lp-bgcard {
+  position: absolute;
+}
 @keyframes lp-bg-diag {
   to {
     transform: translate(calc(var(--px) * -1), calc(var(--py) * -1));
   }
-}
-.lp-bgcards--p .lp-bggrid {
-  grid-template-columns: repeat(var(--cols), 72px);
-  grid-auto-rows: 72px;
-  gap: 12px;
 }
 .lp-bglane:has(.lp-bgcard:hover) .lp-bgtrack {
   animation-play-state: paused;
@@ -113,7 +99,7 @@
   align-items: center;
   gap: 0.85rem;
   width: 260px;
-  margin: 0 0.85rem 0.85rem 0;
+  margin: 0 2.8rem 0.85rem 0;
   padding: 0.95rem 1.15rem;
   border-radius: 18px;
   text-align: left;
@@ -130,22 +116,9 @@
     background-color 0.25s ease;
 }
 .lp-bggrid .lp-bgcard {
-  width: auto;
   height: 78px;
   margin: 0;
   padding-block: 0;
-}
-.lp-bgcards--p .lp-bgcard {
-  height: 72px;
-  justify-content: center;
-  padding: 0;
-  border-radius: 20px;
-}
-.lp-bgcards--p .lp-bgcard > i {
-  width: 48px;
-  height: 48px;
-  font-size: 1.7rem;
-  border-radius: 14px;
 }
 /* Over the dead zone the pointer passes straight through the cards. */
 .lp-bgcards.is-dead .lp-bgcard {
