@@ -11,7 +11,7 @@ const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
 // The dead zone is an ellipse around the headline; CSS draws the fade from the same numbers.
 // Its centre is measured from the top of the page, so scrolling carries it away with the layer.
-const DEAD = { cx: 0.5, cy: 0.51, rx: 0.36, ry: 0.3 };
+const DEAD = { cx: 0.5, cy: 0.51, rx: 0.32, ry: 0.27 };
 const inDead = (x, y) => {
   const dx = (x - DEAD.cx * innerWidth) / (DEAD.rx * innerWidth);
   const dy = (y + scrollY - DEAD.cy * innerHeight) / (DEAD.ry * innerHeight);
@@ -23,7 +23,9 @@ export const BGCARD_MODES = ["h", "d", "g"];
 // Zigzag grid: columns sit side by side, every other column is half a step lower, and the whole grid
 // slides along one lattice vector (a column right, one and a half steps down), so the pattern after
 // one loop is identical to the start and the loop has no seam.
-const GRID = { w: 260, h: 78, px: 380, py: 190 };
+// Rows also lean (skew px per half step) and every card sits a little off its slot, so it reads as hand-placed.
+const GRID = { px: 380, py: 190, skew: 28 };
+const jitter = (i) => [Math.round(Math.sin(i * 12.9898 + 1) * 38), Math.round(Math.sin(i * 78.233 + 2) * 26)];
 
 export function initBgCards(root, data, mode) {
   root.__bgcardsOff?.();
@@ -47,13 +49,20 @@ export function initBgCards(root, data, mode) {
   };
 
   const grid = () => {
-    const { px, py } = GRID;
-    const cols = Math.ceil(innerWidth / px) + 3;
+    const { px, py, skew } = GRID;
     const slots = Math.ceil(innerHeight / (py / 2)) + 8;
+    const cMin = -Math.ceil((skew * slots) / px) - 1;
+    const cMax = Math.ceil((innerWidth + px + 3 * skew) / px) + 2;
     let cells = "";
-    for (let c = 0; c < cols; c++)
-      for (let q = c % 2; q < slots; q += 2) cells += card((((3 * c - q) % n) + n) % n, false, `left:${c * px}px;top:${(q * py) / 2}px`);
-    return `<ul class="lp-bggrid" style="--px:${px}px;--py:${1.5 * py}px;--dur:70s">${cells}</ul>`;
+    for (let c = cMin; c < cMax; c++)
+      for (let q = ((c % 2) + 2) % 2; q < slots; q += 2) {
+        // Each card keeps its own small offset, a function of the item alone, so the pattern still repeats exactly.
+        const i = (((3 * c - q) % n) + n) % n;
+        const [jx, jy] = jitter(i);
+        cells += card(i, false, `left:${c * px + q * skew + jx}px;top:${(q * py) / 2 + jy}px`);
+      }
+    // The drift vector (a column right, three half-steps down) includes the skew, so it is still a lattice vector.
+    return `<ul class="lp-bggrid" style="--px:${px + 3 * skew}px;--py:${1.5 * py}px;--dur:70s">${cells}</ul>`;
   };
 
   let inner = "";
