@@ -544,8 +544,9 @@ function initPopovers(root) {
   );
 }
 
-// The commit chart's tooltip: one element that glides from bar to bar, above the bar's top. Hover,
-// focus and touch all drive it; the hovered bar stays bright while the others dim.
+// The commit chart's tooltip: one element that slides from bar to bar under the baseline. Its height
+// there never changes, so bars of different heights don't make it jump. Hover, focus and touch all
+// drive it; the hovered bar stays bright while the others dim.
 function initChartTip(root) {
   const card = root.querySelector(".lp-chart-card");
   const tip = card?.querySelector(".lp-tip");
@@ -561,16 +562,14 @@ function initChartTip(root) {
     hot?.classList.remove("is-hot");
     hot = bar;
     bar.classList.add("is-hot");
-    const above = (w, h) => {
+    const below = (w) => {
       const c = card.getBoundingClientRect();
       const b = bar.getBoundingClientRect();
-      const tall = Math.max(Number(bar.style.getPropertyValue("--h")), 0.015);
       const middle = clamp(b.left + b.width / 2 - c.left, w / 2 + 8, c.width - w / 2 - 8);
-      const foot = Math.max(8, b.bottom - tall * b.height - c.top - 12);
-      return { x: middle - w / 2, y: foot - h };
+      return { x: middle - w / 2, y: b.bottom - c.top + 6 };
     };
     const html = `<span class="lp-tip-when">${esc(bar.dataset.when)}</span><b class="lp-tip-count">${esc(bar.dataset.count)}</b>`;
-    glideTo(tip, html, above);
+    glideTo(tip, html, below);
     tip.classList.add("is-on");
   };
   card.addEventListener("pointerover", (e) => {
@@ -579,8 +578,11 @@ function initChartTip(root) {
   });
   // The gaps between bars keep the tooltip up, so it travels on to the next bar.
   card.addEventListener("pointerout", (e) => {
+    // A lifting finger fires this too: after a tap the tooltip stays until a tap lands elsewhere.
+    if (e.pointerType === "touch") return;
     if (e.target.closest(".lp-chart") && !e.relatedTarget?.closest?.(".lp-chart")) off();
   });
+  document.addEventListener("pointerdown", (e) => e.target.closest?.(".lp-bar") || off());
   card.addEventListener("focusin", (e) => e.target.matches(".lp-bar:focus-visible") && on(e.target));
   // Tabbing on to the next bar keeps it up, so the keyboard sees the same glide.
   card.addEventListener("focusout", (e) => e.relatedTarget?.closest?.(".lp-bar") || off());
