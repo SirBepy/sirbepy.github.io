@@ -20,15 +20,28 @@ const inDead = (x, y) => {
 
 export const BGCARD_MODES = ["h", "d", "g"];
 
-// Zigzag grid: columns sit side by side, every other column is half a step lower, and the whole grid
-// slides along one lattice vector (a column right, one and a half steps down), so the pattern after
-// one loop is identical to the start and the loop has no seam.
-// Rows also lean (skew px per half step) and every card sits a little off its slot, so it reads as hand-placed.
-const GRID = { px: 380, py: 190, skew: 28 };
-const jitter = (i) => [Math.round(Math.sin(i * 12.9898 + 1) * 38), Math.round(Math.sin(i * 78.233 + 2) * 26)];
+// Zigzag grid. Column c, row r sits at x = c*px + r*lean, y = r*py + (c odd ? zig*py : 0), nudged by a
+// per-item offset so it reads as hand-placed. The whole grid slides by one lattice vector
+// (two columns and `tilt` rows), so after one loop it is identical to the start and has no seam.
+// Item at (c, r) is (tilt*c - 2*r) mod n, which that same vector maps onto itself.
+export const GRID_DEFAULTS = {
+  colGap: 120, // px between a card and the next column (card is 260 wide)
+  rowGap: 112, // px between a card and the next row (card is 78 tall)
+  zig: 50, // % of the row pitch that odd columns sit lower
+  lean: 56, // px each row is pushed right
+  jitter: 38, // px of random-looking offset per card
+  speed: 8, // px per second
+  tilt: 3, // rows of drift per two columns: sets the drift angle
+  opacity: 20, // % idle card opacity
+  calm: 100, // % size of the empty zone around the headline
+};
+const jitter = (i, amp) => [Math.sin(i * 12.9898 + 1) * amp, Math.sin(i * 78.233 + 2) * amp * 0.7];
 
-export function initBgCards(root, data, mode) {
+export function initBgCards(root, data, mode, opts = {}) {
   root.__bgcardsOff?.();
+  const o = { ...GRID_DEFAULTS, ...opts };
+  DEAD.rx = 0.32 * (o.calm / 100);
+  DEAD.ry = 0.27 * (o.calm / 100);
   const items = data.marquee;
   if (!items?.length || !BGCARD_MODES.includes(mode)) return;
   root.classList.add("lp--bgcards");
@@ -49,20 +62,34 @@ export function initBgCards(root, data, mode) {
   };
 
   const grid = () => {
-    const { px, py, skew } = GRID;
-    const slots = Math.ceil(innerHeight / (py / 2)) + 8;
-    const cMin = -Math.ceil((skew * slots) / px) - 1;
-    const cMax = Math.ceil((innerWidth + px + 3 * skew) / px) + 2;
+    const px = 260 + o.colGap;
+    const py = 78 + o.rowGap;
+    const k = Math.round(o.tilt);
+    const vx = 2 * px + k * o.lean;
+    const vy = k * py;
+    const W = innerWidth;
+    const H = innerHeight;
+    // The grid-space window the viewport sweeps during one loop.
+    const x0 = Math.min(0, vx) - 300;
+    const x1 = W + Math.max(0, vx) + 60;
+    const y0 = Math.min(0, vy) - 120;
+    const y1 = H + Math.max(0, vy) + 60;
+    const half = o.jitter + 4;
     let cells = "";
-    for (let c = cMin; c < cMax; c++)
-      for (let q = ((c % 2) + 2) % 2; q < slots; q += 2) {
-        // Each card keeps its own small offset, a function of the item alone, so the pattern still repeats exactly.
-        const i = (((3 * c - q) % n) + n) % n;
-        const [jx, jy] = jitter(i);
-        cells += card(i, false, `left:${c * px + q * skew + jx}px;top:${(q * py) / 2 + jy}px`);
+    for (let r = Math.floor((y0 - half) / py) - 1; r <= Math.ceil((y1 + half) / py); r++) {
+      const cLo = Math.floor((x0 - r * o.lean - half) / px) - 1;
+      const cHi = Math.ceil((x1 - r * o.lean + half) / px);
+      for (let c = cLo; c <= cHi; c++) {
+        const y = r * py + (((c % 2) + 2) % 2) * (o.zig / 100) * py;
+        const i = (((k * c - 2 * r) % n) + n) % n;
+        const [jx, jy] = jitter(i, o.jitter);
+        const x = c * px + r * o.lean;
+        if (x + jx < x0 || x + jx > x1 || y + jy < y0 || y + jy > y1) continue;
+        cells += card(i, false, `left:${(x + jx).toFixed(1)}px;top:${(y + jy).toFixed(1)}px`);
       }
-    // The drift vector (a column right, three half-steps down) includes the skew, so it is still a lattice vector.
-    return `<ul class="lp-bggrid" style="--px:${px + 3 * skew}px;--py:${1.5 * py}px;--dur:70s">${cells}</ul>`;
+    }
+    const dur = Math.max(10, Math.hypot(vx, vy) / Math.max(0.5, o.speed));
+    return `<ul class="lp-bggrid" style="--px:${vx}px;--py:${vy}px;--dur:${dur.toFixed(1)}s">${cells}</ul>`;
   };
 
   let inner = "";
@@ -72,7 +99,8 @@ export function initBgCards(root, data, mode) {
 
   const layer = document.createElement("div");
   layer.className = `lp-bgcards lp-bgcards--${mode}`;
-  layer.style.setProperty("--dead-x", `${DEAD.rx * 100}vw`);
+  layer.style.setProperty("--card-o", String(o.opacity / 100));
+  layer.style.setProperty("--dead-x",`${DEAD.rx * 100}vw`);
   layer.style.setProperty("--dead-y", `${DEAD.ry * 100}vh`);
   layer.style.setProperty("--dead-cy", `${DEAD.cy * 100}%`);
   layer.innerHTML = `<div class="lp-bgrot">${inner}</div>`;

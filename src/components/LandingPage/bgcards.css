@@ -108,7 +108,7 @@
   user-select: none;
   background: color-mix(in srgb, var(--color-text) 5%, transparent);
   border: 1px solid var(--lp-line);
-  opacity: 0.2;
+  opacity: var(--card-o, 0.2);
   transition:
     opacity 0.35s ease,
     transform 0.4s var(--lp-ease-press),
