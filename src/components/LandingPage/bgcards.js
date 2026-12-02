@@ -160,6 +160,8 @@ export function initFeatureBackdrop(root, data) {
   };
   const key = (e) => e.key === "Escape" && close();
   addEventListener("scroll", fade, { passive: true });
+  // A resize too small to rebuild still moves the fade point, and can strand an opened card.
+  addEventListener("resize", fade);
   addEventListener("pointermove", move, { passive: true });
   addEventListener("click", click);
   addEventListener("keydown", key);
@@ -167,6 +169,7 @@ export function initFeatureBackdrop(root, data) {
   root.__backdropOff = () => {
     clearTimeout(timer);
     removeEventListener("scroll", fade);
+    removeEventListener("resize", fade);
     removeEventListener("pointermove", move);
     removeEventListener("click", click);
     removeEventListener("keydown", key);
