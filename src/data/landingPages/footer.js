@@ -1,6 +1,6 @@
-// One footer for every project landing page, so the pages read as a family.
+// The maker's links, the same footer line on every project landing page so the pages read as a family.
+// No real name on purpose: the page signs with links only.
 export const sharedFooter = {
-  name: "Josip Mužić",
   links: [
     { label: "GitHub", href: "https://github.com/SirBepy", icon: "ph-github-logo" },
     { label: "YouTube", href: "https://www.youtube.com/@sirbepy", icon: "ph-youtube-logo" },

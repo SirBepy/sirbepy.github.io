@@ -5,6 +5,7 @@ const phone = (file, alt) => ({ src: `/images/conductor/${file}.webp`, w: 780, h
 const REPO = "SirBepy/claude_conductor";
 const DOWNLOAD = "/conductor/download/";
 
+const busyChat = img("chat-dashboard-busy", "A chat opened as a dashboard with a feed of answers, a draft and a preview, a plan of features in progress, and the Dashboard open beside it with usage rings for two accounts and the skills table");
 const homeDashboard = img("home-dashboard", "The Conductor dashboard with usage rings for a Personal and a Work account, the skills table and the schedule");
 const chatDashboard = img("chat-dashboard", "Claude Conductor with a row of project icons on the left and a chat opened as a dashboard of answers and a plan");
 const chatDone = img("chat-dashboard-done", "Dashboard view of a finished chat: the newest answers in a feed and an empty plan");
@@ -22,12 +23,24 @@ export const conductor = {
   repo: REPO,
   branch: "master",
   githubUrl: `https://github.com/${REPO}`,
+  // The same bar on both pages: the home page's links point at its own sections and at the
+  // download page; the download page's point back (see downloadPage below).
   nav: [
     { label: "Features", href: "#usage" },
     { label: "Phone", href: "#phone" },
-    { label: "Activity", href: "#activity" },
+    { label: "Activity", href: `${DOWNLOAD}#activity` },
   ],
   cta: { label: "Download", href: DOWNLOAD },
+  downloadPage: {
+    nav: [
+      { label: "Features", href: "/conductor/#usage" },
+      { label: "Phone", href: "/conductor/#phone" },
+      { label: "Activity", href: "#activity" },
+    ],
+    cta: { label: "Download", href: "#get" },
+  },
+  // The activity section lives on the download page only.
+  activityOnHome: false,
 
   hero: {
     eyebrow: "Free and open source",
@@ -36,7 +49,6 @@ export const conductor = {
     primary: { label: "Download", href: DOWNLOAD, icon: "ph-download-simple" },
     secondary: { label: "View on GitHub", href: `https://github.com/${REPO}`, icon: "ph-github-logo" },
     meta: "Windows, macOS and Android",
-    desktop: chatDashboard,
   },
 
   // The conveyor under the hero: a short line on the card, the longer story in its popover.
@@ -53,6 +65,21 @@ export const conductor = {
     { icon: "ph-moon-stars", title: "Sleep when done", text: "After every chat idles", more: "Put the computer to sleep once every chat has gone idle." },
     { icon: "ph-game-controller", title: "Gaming mode", text: "Parks everything", more: "Parks every running chat while you play." },
     { icon: "ph-globe-hemisphere-west", title: "Claude's own browser", text: "Chats can drive it", more: "Chats can open and drive a browser that belongs to Claude." },
+    { icon: "ph-tree-structure", title: "Subchats", text: "A small main chat", more: "Turn on subchats and each job you name runs in a hidden child chat with its own context. Their questions still show up in the main chat, so you answer in one place." },
+    { icon: "ph-cloud-arrow-up", title: "Publish to claude.ai", text: "A private link", more: "Publish any preview from the panel's menu and get a claude.ai link. It stays private until you press Share on claude.ai." },
+    { icon: "ph-files", title: "Files window", text: "Open files in the app", more: "A todo, a file on the project dashboard or a file Claude mentions opens in a tabbed Files window with an editor, not in another program." },
+    { icon: "ph-lightning", title: "Quick actions", text: "Your slash commands", more: "Your pinned or most used slash commands sit above the message box. A click types one in so you can add arguments before sending." },
+    { icon: "ph-paint-brush-broad", title: "Cards Claude draws", text: "Ask for a pie chart", more: "A dashboard card can be HTML that Claude writes. Ask for a different look and the same card restyles itself, in a sandboxed frame that picks up the theme's colours." },
+    { icon: "ph-power", title: "Nightly sleep", text: "Or shutdown", more: "Arm sleep or shutdown for a set time every night. It waits until every chat is idle and the keyboard and mouse have been quiet for 15 minutes." },
+    { icon: "ph-bell-slash", title: "Mute notifications", text: "Timed or until you say", more: "Mute from the tray icon for an hour, three hours, a day or until you turn it back on." },
+    { icon: "ph-app-window", title: "Chats in their own window", text: "Pop any session out", more: "Pop a session into a window of its own and keep the list free." },
+    { icon: "ph-clock-counter-clockwise", title: "History", text: "Past sessions", more: "A read-only browser of every past Claude session on the machine." },
+    { icon: "ph-hand-grabbing", title: "Take over a terminal chat", text: "Resume it here", more: "Reach into a Claude process running in your terminal and resume it inside the app." },
+    { icon: "ph-circles-three", title: "Usage overlay", text: "Dials on screen", more: "A floating overlay shows every account's dials. With Taskbar Widgets installed, the same dials sit in the taskbar." },
+    { icon: "ph-notebook", title: "Decisions log", text: "Every answer remembered", more: "The app keeps a log per main chat of your card answers word for word and what each sub decided and ruled out, and starts every sub with it." },
+    { icon: "ph-folders", title: "Multi-repo projects", text: "One dashboard", more: "Group several repos into one project and a chat in any of them shows the same dashboard." },
+    { icon: "ph-lock-key", title: "App lock", text: "On the phone", more: "The phone app can ask for your screen lock before it opens." },
+    { icon: "ph-user-circle-gear", title: "Private profiles", text: "Your terminal stays yours", more: "Every account the app manages gets its own profile folder, so the account you use in a plain terminal is never touched." },
   ],
 
   features: [
@@ -60,9 +87,9 @@ export const conductor = {
       id: "usage",
       eyebrow: "Dashboard",
       title: "Know your limits before they know you.",
-      body: "Both accounts' 5-hour and weekly windows, what is scheduled next and what each skill costs.",
+      body: "The Dashboard opens beside any chat: both accounts' 5-hour and weekly windows, what each skill costs and what is scheduled next.",
       layout: "wide",
-      media: [homeDashboard],
+      media: [busyChat],
     },
     {
       id: "chats",
@@ -81,14 +108,6 @@ export const conductor = {
       extra: [chatDashboard, chatMessages],
     },
     {
-      id: "cards",
-      eyebrow: "Cards",
-      title: "Answers that read like answers.",
-      body: "A verdict, a table and what is left for you. Questions come as choices with the best pick marked.",
-      layout: "duo",
-      media: [reportCard, questionCard],
-    },
-    {
       id: "preview",
       eyebrow: "Preview panel",
       title: "See what Claude built, beside the chat.",
@@ -96,6 +115,15 @@ export const conductor = {
       layout: "split",
       flip: true,
       media: [previewPanel],
+    },
+    // Text left, two overlapping shots right, directly above the phone section.
+    {
+      id: "cards",
+      eyebrow: "Cards",
+      title: "Answers that read like answers.",
+      body: "A verdict, a table and what is left for you. Questions come as choices with the best pick marked.",
+      layout: "stack",
+      media: [reportCard, questionCard],
     },
     {
       id: "phone",
@@ -122,7 +150,7 @@ export const conductor = {
   // A snapshot taken on 2026-12-01 from the GitHub API and `git log origin/master`.
   // The page paints this first and swaps in live numbers when GitHub answers.
   activity: {
-    title: "Built in the open, every day.",
+    title: "Built in the open every day.",
     asOf: "2026-12-01",
     commits: 7114,
     lastCommit: "2026-11-29T20:56:14Z",

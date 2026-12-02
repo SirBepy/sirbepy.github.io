@@ -23,10 +23,10 @@ const extAttrs = (href) => (isExternal(href) ? ' target="_blank" rel="noopener n
 // Items with a longer description get a popover. The registry is read back by index when the
 // popover opens, so the markup only carries a number.
 let popStore = [];
+const popRegister = (item) => popStore.push(item) - 1;
 const popAttr = (item) => {
   if (!item?.more) return "";
-  popStore.push(item);
-  return ` data-pop="${popStore.length - 1}" tabindex="0" role="button" aria-haspopup="true"`;
+  return ` data-pop="${popRegister(item)}" tabindex="0" role="button" aria-haspopup="true"`;
 };
 
 function picture(media, { eager = false, sizes = "100vw", className = "" } = {}) {
@@ -36,7 +36,12 @@ function picture(media, { eager = false, sizes = "100vw", className = "" } = {})
 // A phone shot sits inside an Android frame with its own status bar and gesture bar, so the
 // app content clears the rounded corners instead of being clipped by them. Spans only, so the
 // frame is valid anywhere, including inside a button.
+const DEPTH_LAYERS = 12;
+// The phone's thickness is a stack of dark rounded plates behind the glass, each a few pixels
+// further back. Seen at an angle they read as a solid edge (CSS hides them where nothing tilts).
+const depthLayers = `<span class="lp-device-depth" aria-hidden="true">${Array.from({ length: DEPTH_LAYERS }, (_, k) => `<i style="--k:${k + 1}"></i>`).join("")}</span>`;
 const device = (media, sizes) => `<span class="lp-device">
+  ${depthLayers}
   <span class="lp-device-screen">
     <span class="lp-device-status" aria-hidden="true"><span>12:45</span><span class="lp-device-icons">${icon("ph-wifi-high")}${icon("ph-cell-signal-full")}${icon("ph-battery-full")}</span></span>
     ${picture(media, { sizes })}
@@ -68,22 +73,21 @@ const shot = (media, opts = {}) => {
 const extraShots = (list = []) =>
   list.map((m) => `<i hidden ${zoomData(m, m.kind === "phone" ? "phone" : "desktop")}></i>`).join("");
 
-const bullets = (list = []) =>
-  list.length
-    ? `<ul class="lp-bullets">${list
-        .map(
-          (b) =>
-            `<li${popAttr({ ...b, title: b.title ?? b.text })}${b.more ? ' class="lp-has-pop"' : ""}>${icon(b.icon)}<span>${esc(b.text)}</span>${b.more ? icon("ph-info", "lp-info") : ""}</li>`
-        )
-        .join("")}</ul>`
-    : "";
-
-const head = (eyebrow, title, body, center = false) => `
-  <div class="lp-head${center ? " lp-head--center" : ""}">
+// A section is a title and one small info button. Everything a section used to say in a
+// paragraph and a bullet list sits in the popover that button opens on hover, so the page stays
+// about the screenshots. The text also rides on the head (data-body) for the full screen viewer.
+const head = (eyebrow, title, { body = "", bullets = [], center = false } = {}) => {
+  const points = bullets.map((b) => ({ icon: b.icon, text: b.text, more: b.more }));
+  const hint =
+    body || points.length
+      ? `<button class="lp-hint" type="button" aria-label="More about ${esc(eyebrow || "this section")}" aria-haspopup="true" data-pop="${popRegister({ icon: "ph-info", title: eyebrow || "About this", more: body, points })}">${icon("ph-info")}</button>`
+      : "";
+  return `
+  <div class="lp-head${center ? " lp-head--center" : ""}" data-body="${esc(body)}">
     ${eyebrow ? `<p class="lp-eyebrow">${esc(eyebrow)}</p>` : ""}
-    <h2 class="lp-h2">${title}</h2>
-    ${body ? `<p class="lp-lede">${esc(body)}</p>` : ""}
+    <h2 class="lp-h2">${title}${hint ? `&nbsp;${hint}` : ""}</h2>
   </div>`;
+};
 
 function featureMedia(f) {
   const m = f.media;
@@ -92,6 +96,8 @@ function featureMedia(f) {
       return `<div class="lp-phones">${m.map((p, i) => `<div class="lp-phones-item" style="--i:${i}">${shot(p, { kind: "phone", sizes: "(min-width: 900px) 30vw, 80vw" })}</div>`).join("")}</div>`;
     case "duo":
       return `<div class="lp-duo">${m.map((p) => shot(p, { sizes: "(min-width: 900px) 55vw, 100vw" })).join("")}</div>`;
+    case "stack":
+      return `<div class="lp-stack">${shot(m[0], { sizes: "(min-width: 900px) 56vw, 100vw" })}<div class="lp-stack-b">${shot(m[1], { sizes: "(min-width: 900px) 38vw, 70vw" })}</div></div>`;
     case "pair":
       return `<div class="lp-pair">${shot(m[0], { sizes: "(min-width: 900px) 60vw, 100vw" })}<div class="lp-pair-phone">${shot(m[1], { kind: "phone", sizes: "(min-width: 900px) 14vw, 28vw" })}</div></div>`;
     default:
@@ -101,7 +107,7 @@ function featureMedia(f) {
 
 function featureSection(f) {
   const centered = f.layout === "wide" || f.layout === "duo" || f.layout === "phones";
-  const text = `${head(f.eyebrow, esc(f.title), f.body, centered)}${bullets(f.bullets)}`;
+  const text = head(f.eyebrow, esc(f.title), { body: f.body, bullets: f.bullets, center: centered });
   if (centered) {
     return `<section class="lp-section lp-feature lp-feature--${f.layout}" id="${f.id}" data-reveal>
       <div class="lp-wrap">${text}</div>
@@ -121,7 +127,7 @@ function featureSection(f) {
 function stepsSection(s) {
   return `<section class="lp-section lp-steps" id="${s.id}" data-reveal>
     <div class="lp-wrap">
-      ${head(s.eyebrow, esc(s.title), "", true)}
+      ${head(s.eyebrow, esc(s.title), { center: true })}
       <ol class="lp-steps-list">
         ${s.items.map((it, i) => `<li class="lp-spot" style="--i:${i}"><span class="lp-step-icon">${icon(it.icon)}</span><span class="lp-step-n">0${i + 1}</span><h3>${esc(it.title)}</h3><p>${esc(it.text)}</p></li>`).join("")}
       </ol>
@@ -132,10 +138,10 @@ function stepsSection(s) {
 
 // Every project that takes outside games shows what writing one looks like.
 function buildSection(b) {
-  return `<section class="lp-section lp-build" id="${b.id}" data-reveal>
+  return `<section class="lp-section lp-build${b.flip ? " is-flipped" : ""}" id="${b.id}" data-reveal>
     <div class="lp-wrap lp-split">
       <div class="lp-split-text">
-        ${head(b.eyebrow, esc(b.title), b.body)}
+        ${head(b.eyebrow, esc(b.title), { body: b.body })}
         <p class="lp-build-link"><a class="lp-btn lp-btn--ghost" href="${esc(b.link.href)}"${extAttrs(b.link.href)}>${icon("ph-book-open-text")}${esc(b.link.label)}</a></p>
       </div>
       <div class="lp-split-media">
@@ -174,26 +180,31 @@ function downloadCards(d) {
 const listItem = (it) =>
   `<li><a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer"><span class="lp-list-title">${esc(it.title)}</span><time datetime="${esc(it.date)}">${esc(formatDate(it.date))}</time></a></li>`;
 
-// The download page: the cards, then the latest releases (live from GitHub, snapshot as fallback).
+// The download page opens with the cards; the GitHub link sits under them, not in the top bar.
 function downloadPageSection(d, githubUrl) {
   return `<section class="lp-section lp-download-page" id="top">
     <div class="lp-wrap">
-      <div class="lp-head lp-head--center lp-rise" style="--i:0">
+      <div class="lp-head lp-head--center lp-rise" style="--i:0" id="get">
         <p class="lp-eyebrow">Download</p>
         <h1 class="lp-h1 lp-h1--page">${esc(d.title)}</h1>
         <p class="lp-lede">${esc(d.sub)}</p>
       </div>
       <div class="lp-rise" style="--i:2">${downloadCards(d)}</div>
-      <div class="lp-list-card lp-rise" style="--i:3">
-        <p class="lp-chart-title">${esc(d.releasesTitle)}</p>
-        <ul class="lp-list" data-activity="list">${d.releases.map(listItem).join("")}</ul>
-        <a class="lp-link" href="${esc(githubUrl)}/releases" target="_blank" rel="noopener noreferrer">All releases and older versions ${icon("ph-arrow-up-right")}</a>
-      </div>
+      <p class="lp-download-more lp-rise" style="--i:3"><a class="lp-btn lp-btn--ghost" href="${esc(githubUrl)}" target="_blank" rel="noopener noreferrer">${icon("ph-github-logo")}View on GitHub</a></p>
     </div>
   </section>`;
 }
 
-function activitySection(a) {
+// The latest releases sit under the activity numbers (live from GitHub, snapshot as fallback).
+function releasesCard(d, githubUrl) {
+  return `<div class="lp-list-card">
+    <p class="lp-chart-title">${esc(d.releasesTitle)}</p>
+    <ul class="lp-list" data-activity="list">${d.releases.map(listItem).join("")}</ul>
+    <a class="lp-link" href="${esc(githubUrl)}/releases" target="_blank" rel="noopener noreferrer">All releases and older versions ${icon("ph-arrow-up-right")}</a>
+  </div>`;
+}
+
+function activitySection(a, below = "") {
   const max = Math.max(...a.weekly, 1);
   const bars = a.weekly
     .map((n, i) => {
@@ -204,7 +215,7 @@ function activitySection(a) {
     .join("");
   return `<section class="lp-section lp-activity" id="activity" data-reveal>
     <div class="lp-wrap">
-      ${head("Activity", esc(a.title), "", true)}
+      ${head("Activity", esc(a.title), { center: true })}
       <div class="lp-activity-grid">
         <div class="lp-activity-numbers lp-spot">
           <div class="lp-big"><span class="lp-big-value" data-activity="commits">${formatNumber(a.commits)}</span><span class="lp-big-label">commits in total</span></div>
@@ -217,29 +228,18 @@ function activitySection(a) {
           <div class="lp-chart-axis"><span>${a.weekly.length} weeks ago</span><span>This week</span></div>
         </div>
       </div>
+      ${below}
     </div>
   </section>`;
 }
 
-// The footer has two halves: the project (its own links) and the maker (the same on every page),
-// under an oversized wordmark that fades into the page.
+// One bare line at the very bottom: the project's links on the left, the maker's on the right,
+// and the project's name once, huge and nearly invisible, cut off by the page's last edge.
 function footerHtml(d) {
-  const row = (l) =>
-    `<a class="lp-footer-row" href="${esc(l.href)}"${extAttrs(l.href)}>${l.icon ? icon(l.icon) : ""}<span>${esc(l.label)}</span>${icon("ph-arrow-up-right", "lp-footer-arrow")}</a>`;
-  const pill = (l) =>
-    `<a class="lp-footer-pill" href="${esc(l.href)}"${extAttrs(l.href)}>${l.icon ? icon(l.icon) : ""}<span>${esc(l.label)}</span></a>`;
+  const nav = (label, links) =>
+    `<nav aria-label="${esc(label)}">${links.map((l) => `<a href="${esc(l.href)}"${extAttrs(l.href)}>${esc(l.label)}</a>`).join("")}</nav>`;
   return `<footer class="lp-footer">
-    <div class="lp-wrap lp-footer-grid">
-      <div class="lp-footer-card lp-footer-project lp-spot">
-        <p class="lp-footer-kicker"><img src="${esc(d.icon)}" width="22" height="22" alt="" />${esc(d.name)}</p>
-        <nav aria-label="${esc(d.name)}">${d.footer.links.map(row).join("")}</nav>
-      </div>
-      <div class="lp-footer-maker">
-        <p class="lp-footer-kicker">Made by</p>
-        <p class="lp-footer-name">${esc(sharedFooter.name)}</p>
-        <nav aria-label="Creator">${sharedFooter.links.map(pill).join("")}</nav>
-      </div>
-    </div>
+    <div class="lp-wrap lp-footer-bar">${nav(d.name, d.footer.links)}${nav("Maker", sharedFooter.links)}</div>
     <p class="lp-footer-mark" aria-hidden="true">${esc(d.name)}</p>
   </footer>`;
 }
@@ -258,7 +258,7 @@ function shell(d, main) {
   </header>
   <main id="main">${main}</main>
   ${footerHtml(d)}
-  <div class="lp-pop" id="lp-pop" role="tooltip" hidden></div>
+  <div class="lp-pop" id="lp-pop" role="tooltip" aria-hidden="true"></div>
   <dialog class="lp-lightbox" aria-label="Screenshot viewer">
     <button class="lp-lb-close" type="button" aria-label="Close">${icon("ph-x")}</button>
     <div class="lp-lb-main">
@@ -280,7 +280,6 @@ function pageHtml(d) {
     d,
     `
     <section class="lp-hero" id="top">
-      <div class="lp-hero-media" aria-hidden="true">${picture({ ...d.hero.desktop, alt: "" }, { eager: true, sizes: "(min-width: 1200px) 1280px, 96vw" })}</div>
       <div class="lp-wrap lp-hero-copy">
         <p class="lp-eyebrow lp-rise" style="--i:0">${esc(d.hero.eyebrow)}</p>
         <h1 class="lp-h1">${d.hero.title.map((line, i) => `<span class="lp-rise" style="--i:${i + 1}">${esc(line)}</span>`).join("")}</h1>
@@ -295,15 +294,15 @@ function pageHtml(d) {
     </section>
 
     ${d.steps ? stepsSection(d.steps) : ""}
-    ${d.gamesIntro ? `<section class="lp-section lp-intro" id="${d.gamesIntro.id}" data-reveal><div class="lp-wrap">${head(d.gamesIntro.eyebrow, esc(d.gamesIntro.title), d.gamesIntro.body, true)}</div></section>` : ""}
+    ${d.gamesIntro ? `<section class="lp-section lp-intro" id="${d.gamesIntro.id}" data-reveal><div class="lp-wrap">${head(d.gamesIntro.eyebrow, esc(d.gamesIntro.title), { body: d.gamesIntro.body, center: true })}</div></section>` : ""}
     ${d.features.map(featureSection).join("")}
     ${d.build ? buildSection(d.build) : ""}
-    ${activitySection(d.activity)}`
+    ${d.activityOnHome === false ? "" : activitySection(d.activity)}`
   );
 }
 
 function downloadPageHtml(d) {
-  return shell(d, `${downloadPageSection(d.download, d.githubUrl)}${activitySection(d.activity)}`);
+  return shell(d, `${downloadPageSection(d.download, d.githubUrl)}${activitySection(d.activity, releasesCard(d.download, d.githubUrl))}`);
 }
 
 /* ------------------------------------------------------------------ behaviour */
@@ -615,49 +614,63 @@ function initMarquee(root) {
   }, true);
 }
 
-// One popover for every item with a longer description: opens on hover (after a short delay),
-// on keyboard focus and on click or tap, which pins it until the next click elsewhere.
+// One popover for every item with a longer description. A mouse sees it only while hovering:
+// it fades in after a short delay and fades out when the pointer leaves, and a click does not
+// pin it. Keyboard focus shows it too. A finger has no hover, so a tap toggles it there.
 function initPopovers(root) {
   const pop = root.querySelector(".lp-pop");
   if (!pop || !popStore.length) return;
   let anchor = null;
-  let pinned = false;
+  let touchOpen = false;
   let timer = 0;
   let raf = 0;
 
   const place = () => {
-    if (!anchor || pop.hidden) return;
+    if (!anchor) return;
     const a = anchor.getBoundingClientRect();
     const pw = pop.offsetWidth;
     const ph = pop.offsetHeight;
     const left = clamp(a.left + a.width / 2 - pw / 2, 12, window.innerWidth - pw - 12);
-    let top = a.bottom + 12;
-    if (top + ph > window.innerHeight - 12) top = Math.max(12, a.top - ph - 12);
-    pop.style.translate = `${left.toFixed(1)}px ${top.toFixed(1)}px`;
+    const above = a.bottom + 14 + ph > window.innerHeight - 12 && a.top - ph - 14 > 12;
+    const top = above ? a.top - ph - 14 : a.bottom + 14;
+    pop.dataset.side = above ? "above" : "below";
+    pop.style.translate = `${left.toFixed(1)}px ${Math.max(12, top).toFixed(1)}px`;
     raf = requestAnimationFrame(place);
   };
 
-  const show = (el, pin) => {
+  const fill = (it) => {
+    const points = (it.points ?? [])
+      .map((p) => `<span class="lp-pop-point">${p.icon ? icon(p.icon) : ""}<span><b>${esc(p.text)}</b>${p.more ? `<small>${esc(p.more)}</small>` : ""}</span></span>`)
+      .join("");
+    pop.innerHTML = `<span class="lp-pop-head">${it.icon ? icon(it.icon) : ""}<b>${esc(it.title)}</b></span>${it.more ? `<span class="lp-pop-text">${esc(it.more)}</span>` : ""}${points ? `<span class="lp-pop-points">${points}</span>` : ""}${it.shot ? `<img src="${esc(it.shot.src)}" width="${it.shot.w}" height="${it.shot.h}" alt="" loading="lazy" decoding="async" />` : ""}`;
+  };
+
+  const show = (el, touch) => {
     const it = popStore[Number(el.dataset.pop)];
     if (!it) return;
     // A pending hide from the previous item (Tab moves focusout before focusin) must not close this one.
     clearTimeout(timer);
+    const wasOpen = pop.classList.contains("is-open");
+    anchor?.removeAttribute("aria-describedby");
     anchor = el;
-    pinned = pin;
-    pop.innerHTML = `<span class="lp-pop-head">${it.icon ? icon(it.icon) : ""}<b>${esc(it.title)}</b></span><span class="lp-pop-text">${esc(it.more)}</span>${it.shot ? `<img src="${esc(it.shot.src)}" width="${it.shot.w}" height="${it.shot.h}" alt="" loading="lazy" decoding="async" />` : ""}`;
-    pop.hidden = false;
-    pop.classList.toggle("is-pinned", pin);
+    touchOpen = touch;
+    fill(it);
+    pop.setAttribute("aria-hidden", "false");
     el.setAttribute("aria-describedby", "lp-pop");
     cancelAnimationFrame(raf);
     place();
+    // Opening from closed: the box is measured and placed first, then the class change animates it in.
+    if (wasOpen) pop.classList.add("is-open");
+    else requestAnimationFrame(() => anchor === el && pop.classList.add("is-open"));
   };
   const hide = () => {
     clearTimeout(timer);
     cancelAnimationFrame(raf);
-    if (anchor) anchor.removeAttribute("aria-describedby");
+    anchor?.removeAttribute("aria-describedby");
     anchor = null;
-    pinned = false;
-    pop.hidden = true;
+    touchOpen = false;
+    pop.classList.remove("is-open");
+    pop.setAttribute("aria-hidden", "true");
   };
   const later = (fn, ms) => {
     clearTimeout(timer);
@@ -667,50 +680,48 @@ function initPopovers(root) {
   root.addEventListener("pointerover", (e) => {
     if (e.pointerType !== "mouse") return;
     const el = e.target.closest("[data-pop]");
-    if (el && el !== anchor && !pinned) later(() => show(el, false), 150);
-    else if (el === anchor) clearTimeout(timer);
+    if (!el) return;
+    if (el === anchor) clearTimeout(timer);
+    else later(() => show(el, false), anchor ? 60 : 140);
   });
   root.addEventListener("pointerout", (e) => {
-    if (e.pointerType !== "mouse" || pinned) return;
+    if (e.pointerType !== "mouse") return;
     const el = e.target.closest("[data-pop]");
     if (!el || el.contains(e.relatedTarget) || pop.contains(e.relatedTarget)) return;
-    later(hide, 160);
+    later(hide, 140);
   });
   pop.addEventListener("pointerenter", () => clearTimeout(timer));
   pop.addEventListener("pointerleave", () => {
-    if (!pinned) later(hide, 160);
+    if (!touchOpen) later(hide, 140);
   });
 
   root.addEventListener("click", (e) => {
     const el = e.target.closest("[data-pop]");
+    // A mouse click does nothing extra (hover already decides), and a keyboard activation has focus showing it.
+    if (e.pointerType === "mouse" || e.pointerType === "") return;
     if (el) {
-      if (anchor === el && pinned) hide();
+      if (anchor === el && touchOpen) hide();
       else show(el, true);
     } else if (!pop.contains(e.target)) hide();
   });
   root.addEventListener("focusin", (e) => {
     const el = e.target.closest("[data-pop]");
-    if (el && !pinned) show(el, false);
+    // A touch tap focuses its target too; the tap handler owns that case.
+    if (el && !touchOpen && e.target.matches(":focus-visible")) show(el, false);
   });
   root.addEventListener("focusout", (e) => {
-    if (e.target.closest("[data-pop]") && !pinned) later(hide, 80);
+    if (e.target.closest("[data-pop]") && !touchOpen) later(hide, 80);
   });
   root.addEventListener("keydown", (e) => {
     if (e.key === "Escape") hide();
-    const el = e.target.closest?.("[data-pop]");
-    if (el && (e.key === "Enter" || e.key === " ")) {
-      e.preventDefault();
-      if (anchor === el && pinned) hide();
-      else show(el, true);
-    }
   });
   root.addEventListener("lp-drag", hide);
-  // A pinned popover also closes once scrolling carries its anchor out of view.
+  // Scrolling carries the anchor away from the pointer, so the popover goes with it.
   window.addEventListener(
     "scroll",
     () => {
       if (!anchor) return;
-      if (!pinned) return hide();
+      if (!touchOpen) return hide();
       const r = anchor.getBoundingClientRect();
       if (r.bottom < 0 || r.top > window.innerHeight) hide();
     },
@@ -748,8 +759,8 @@ function initLightbox(root) {
     list = [...section.querySelectorAll("[data-zoom]")];
     cur = list.indexOf(el);
     dlg.querySelector(".lp-eyebrow").textContent = section.querySelector(".lp-eyebrow")?.textContent ?? "";
-    dlg.querySelector(".lp-lb-title").textContent = section.querySelector(".lp-h2")?.textContent ?? "";
-    dlg.querySelector(".lp-lb-body").textContent = section.querySelector(".lp-lede")?.textContent ?? "";
+    dlg.querySelector(".lp-lb-title").textContent = section.querySelector(".lp-h2")?.textContent.trim() ?? "";
+    dlg.querySelector(".lp-lb-body").textContent = section.querySelector(".lp-head")?.dataset.body ?? "";
     render();
     dlg.showModal();
     // The gutter stays so the page does not shift sideways when the scrollbar goes away.

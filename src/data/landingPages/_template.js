@@ -31,20 +31,29 @@ export const template = {
     primary: { label: "Download", href: "/__SLUG__/download/", icon: "ph-download-simple" },
     secondary: { label: "View on GitHub", href: `https://github.com/${REPO}`, icon: "ph-github-logo" },
     meta: "Windows, macOS and Android",
-    // Shown very faint behind the headline.
-    desktop: img("hero-shot", "What the shot shows"),
+    // Nothing sits behind the headline: no backdrop image, no logo. The hero fills the first screen.
   },
 
+  // A project with a download page keeps its activity there (activity, then the latest releases)
+  // and says so here; the home page then has no activity section and nav links to the download page.
+  // activityOnHome: false,
+  // downloadPage: { nav: [{ label: "Features", href: "/__SLUG__/#first-feature-id" }, { label: "Activity", href: "#activity" }], cta: { label: "Download", href: "#get" } },
+
   // The conveyor under the hero: `text` is a few words on the card, `more` the longer story in its
-  // popover (hover, focus or click). `shot` is optional and shows inside the popover.
+  // popover. A mouse sees it on hover only, the keyboard on focus, a touch screen on tap.
+  // `shot` is optional and shows inside the popover.
   marquee: [
     { icon: "ph-gauge", title: "Feature", text: "A few words", more: "One or two sentences.", shot: img("some-shot", "alt") },
   ],
 
+  // Every section is a title plus one small (i) icon after it; the icon's hint holds `body` and the
+  // bullets. There is no visible lede, so the section is a headline and a picture.
+  // Zigzag: alternate `flip` on text+picture layouts so the text switches sides down the page.
   // layout: wide (one big shot) | split (text + shot, `flip` swaps sides) | duo (two shots)
-  //         | pair (desktop + phone overlapped) | phones (a row of phone frames)
+  //         | pair (desktop + phone overlapped, `flip` swaps sides) | stack (text + two overlapping shots)
+  //         | phones (a row of phone frames)
   // `extra` shots are not shown but join this section's lightbox. `bullets` are optional, at most one,
-  // and `more` makes the bullet open the same popover as a marquee card.
+  // and `more` becomes a line in that hint.
   features: [
     {
       id: "first-feature-id",
@@ -60,7 +69,7 @@ export const template = {
   ],
 
   // Only for a project other people extend (an SDK, a plugin API).
-  // build: { id, eyebrow, title, body, link: { label, href }, code: { file, caption, text } },
+  // build: { id, flip, eyebrow, title, body, link: { label, href }, code: { file, caption, text } },
 
   // Only for a project whose features are a list of things to pick from (Hubbub's games).
   // gamesIntro: { id, eyebrow, title, body },

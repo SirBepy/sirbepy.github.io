@@ -4,6 +4,7 @@ const phone = (file, alt) => ({ src: `/images/hubbub/${file}.webp`, w: 780, h: 1
 
 const REPO = "SirBepy/hubbub";
 const LIVE = "https://hubbub.sirbepy.dev";
+const SDK = `https://github.com/${REPO}/blob/main/packages/sdk/src/types.ts`;
 
 export const hubbub = {
   slug: "hubbub",
@@ -28,17 +29,22 @@ export const hubbub = {
     primary: { label: "Play now", href: LIVE, icon: "ph-play-circle" },
     secondary: { label: "View on GitHub", href: `https://github.com/${REPO}`, icon: "ph-github-logo" },
     meta: "Runs in any browser",
-    desktop: tv("music-tv-answering", "Music Guesser on the TV: a cassette, four song choices and a live scoreboard"),
   },
 
   marquee: [
     { icon: "ph-device-mobile", title: "Phones as controllers", text: "Nothing to install", more: "The TV shows the game and every phone is a controller. It all runs in the browser, so there is nothing to install." },
     { icon: "ph-music-notes", title: "Music Guesser", text: "Name that tune", more: "A clip plays and four choices land on every phone. Pick the song before the next one starts.", shot: tv("music-tv-in-game", "Music Guesser on the TV") },
     { icon: "ph-flag-banner", title: "Split Opinions", text: "Rank it, as teams", more: "Pick a team, rank your top three of eight answers, then watch the board fill up.", shot: tv("split-tv-answering", "Split Opinions on the TV") },
-    { icon: "ph-users-three", title: "Up to 16 players", text: "Join mid-game", more: "A room holds up to 16 players, and a latecomer can join while a game is running." },
-    { icon: "ph-qr-code", title: "Scan to join", text: "Or type four letters", more: "Scan the code on the TV with a phone, or type the four-letter room code." },
-    { icon: "ph-wifi-high", title: "WiFi blips are fine", text: "Same seat on reconnect", more: "A phone that drops off the WiFi gets its seat back when it reconnects." },
-    { icon: "ph-house-line", title: "Self-host it", text: "Your network or the cloud", more: "Run Hubbub on your own network or in the cloud." },
+    { icon: "ph-grid-nine", title: "Tic-Tac-Toe", text: "Two players, one board", more: "The classic, played on the TV with two phones as the controllers." },
+    { icon: "ph-squares-four", title: "Ultimate Tic-Tac-Toe", text: "A board of boards", more: "Nine small boards make up one big one. Win three small boards in a row to win the game." },
+    { icon: "ph-users-three", title: "Player limits per game", text: "Each game sets its own", more: "A game declares its own minimum and maximum number of players, and the framework supplies a default." },
+    { icon: "ph-qr-code", title: "Scan to join", text: "Or type four letters", more: "Scan the code on the TV with a phone, or type the four-letter room code. There is no account to make." },
+    { icon: "ph-wifi-high", title: "WiFi blips are fine", text: "Same seat on reconnect", more: "Every player holds a reconnect token, so a phone that drops off the WiFi reclaims its seat instead of being kicked out." },
+    { icon: "ph-television-simple", title: "The screen is the game", text: "One source of truth", more: "The TV renders everything and is authoritative for every game. The server only relays messages, tracks who is in the room and handles reconnects." },
+    { icon: "ph-hand-pointing", title: "Phones send actions", text: "Not raw keys", more: "A controller sends logical actions like select, never raw keys, so a game binds to actions rather than to a device." },
+    { icon: "ph-browser", title: "Controllers are a web app", text: "No store, no install", more: "Phones run a web app (PWA), not a native one, so joining is a link away." },
+    { icon: "ph-plugs-connected", title: "Swappable transport", text: "WebSocket today", more: "Games only ever see a transport interface. WebSocket is the default; WebRTC is planned behind the same interface." },
+    { icon: "ph-house-line", title: "Self-host it", text: "Your network or the cloud", more: "Run it on your own network with a zero-cost host app, or in the cloud on a Cloudflare Worker with Durable Objects. Game code is identical in both." },
     { icon: "ph-puzzle-piece", title: "Add your own game", text: "Built on the SDK", more: "A game is its rules, a TV view and a phone controller, written against the SDK in its own repo." },
   ],
 
@@ -72,10 +78,12 @@ export const hubbub = {
   // Hubbub takes outside games, so the page shows what writing one looks like.
   build: {
     id: "build",
+    flip: true,
     eyebrow: "For developers",
     title: "Add your own game.",
     body: "A game is its rules, a TV view and a phone controller, written against @hubbub/sdk in its own repo.",
-    link: { label: "Read the SDK", href: `https://github.com/${REPO}/tree/main/packages/sdk` },
+    // The SDK folder has no README, so the link goes to the file that defines a game's rules.
+    link: { label: "Read the SDK", href: SDK },
     code: {
       file: "logic.ts",
       caption: "A shortened example of a game's rules written with the Hubbub SDK",
@@ -114,7 +122,7 @@ export const hubbub = {
     links: [
       { label: "Play", href: LIVE, icon: "ph-play-circle" },
       { label: "Source", href: `https://github.com/${REPO}`, icon: "ph-code" },
-      { label: "SDK", href: `https://github.com/${REPO}/tree/main/packages/sdk`, icon: "ph-puzzle-piece" },
+      { label: "SDK", href: SDK, icon: "ph-puzzle-piece" },
     ],
   },
 };
