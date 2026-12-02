@@ -4,6 +4,7 @@ import "./LandingPage.css";
 import { fetchRepoActivity, formatBytes, relativeTime } from "../../utils/githubActivity.js";
 import { sharedFooter } from "../../data/landingPages/footer.js";
 import { pickBackground, startBackground } from "./backgrounds.js";
+import { initBgCards } from "./bgcards.js";
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -861,6 +862,9 @@ function mount(root, data, build) {
   initPopovers(root);
   initHoldZoom(root);
   initChartTip(root);
+  // PROTOTYPE: ?cards=h|v|d previews the feature cards as a faint drifting background.
+  const cardsMode = new URLSearchParams(location.search).get("cards");
+  if (cardsMode) initBgCards(root, data, cardsMode);
 }
 
 export function renderLandingPage(root, data) {
