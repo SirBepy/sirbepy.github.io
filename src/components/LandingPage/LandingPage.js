@@ -698,7 +698,9 @@ function initPopovers(root) {
   root.addEventListener("click", (e) => {
     const el = e.target.closest("[data-pop]");
     // A mouse click does nothing extra (hover already decides), and a keyboard activation has focus showing it.
-    if (e.pointerType === "mouse" || e.pointerType === "") return;
+    // Only a real touch or pen tap pins; browsers whose click carries no pointerType fall on the safe side.
+    // Only a real touch or pen tap pins; browsers whose click carries no pointerType fall on the safe side.
+    if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
     if (el) {
       if (anchor === el && touchOpen) hide();
       else show(el, true);
@@ -716,14 +718,17 @@ function initPopovers(root) {
     if (e.key === "Escape") hide();
   });
   root.addEventListener("lp-drag", hide);
-  // Scrolling carries the anchor away from the pointer, so the popover goes with it.
+  // Scrolling carries the anchor away from the pointer, so a hover popover goes with it. A popover
+  // held by touch or keyboard focus stays (focusing an item scrolls it into view, and that scroll
+  // must not close what the focus just opened) and follows its anchor until it leaves the screen.
   window.addEventListener(
     "scroll",
     () => {
       if (!anchor) return;
-      if (!touchOpen) return hide();
+      if (!touchOpen && anchor !== document.activeElement) return hide();
       const r = anchor.getBoundingClientRect();
       if (r.bottom < 0 || r.top > window.innerHeight) hide();
+      else place();
     },
     { passive: true }
   );
