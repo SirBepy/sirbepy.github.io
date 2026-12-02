@@ -1440,8 +1440,8 @@ main > .lp-section:last-child {
 }
 /* The name, once, far too big to read and cut off by the bottom edge. */
 .lp-footer-mark {
-  /* The lift pulls the name up under the link row, so the links sink into its letters. */
-  margin: calc(var(--lp-foot-lift, 0.05em) * -1) 0 -0.2em;
+  /* Pulls the name up under the link row so the links sit on the middle of its letters. */
+  margin: -0.5em 0 -0.2em;
   text-align: center;
   font-size: clamp(2.5rem, 12vw, 10.5rem);
   font-weight: 800;

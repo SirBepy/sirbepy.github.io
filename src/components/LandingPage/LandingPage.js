@@ -286,9 +286,7 @@ function activitySection(a, releases = "") {
 function footerHtml(d) {
   const nav = (label, links) =>
     `<nav aria-label="${esc(label)}">${links.map((l) => `<a href="${esc(l.href)}"${extAttrs(l.href)}>${esc(l.label)}</a>`).join("")}</nav>`;
-  // TEMP: ?foot=<em> previews how far the links sink into the name; removed once one is chosen.
-  const lift = parseFloat(new URLSearchParams(location.search).get("foot"));
-  return `<footer class="lp-footer" id="site-footer"${Number.isFinite(lift) ? ` style="--lp-foot-lift:${lift}em"` : ""}>
+  return `<footer class="lp-footer">
     <div class="lp-wrap lp-footer-bar">${nav(d.name, d.footer.links)}${nav("Maker", sharedFooter.links)}</div>
     <p class="lp-footer-mark" aria-hidden="true">${esc(d.name)}</p>
   </footer>`;
