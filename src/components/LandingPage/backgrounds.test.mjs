@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BACKGROUNDS, easeToward, pickBackground, tuneFor } from "./backgrounds.js";
+import { BACKGROUNDS, DIRECTIONS, easeToward, pickBackground, tuneFor } from "./backgrounds.js";
 import { hubbub } from "../../data/landingPages/hubbub.js";
 import { conductor } from "../../data/landingPages/conductor.js";
 
@@ -14,7 +14,13 @@ test("an eased pointer reaction builds slowly and reaches about 95% after its ea
 
 test("bubbles react slowly, and every background has a full set of values", () => {
   assert.ok(tuneFor("bubbles").easeIn > 0.5);
-  for (const kind of BACKGROUNDS) assert.equal(Object.keys(tuneFor(kind)).length, 8);
+  for (const kind of BACKGROUNDS) {
+    const { direction, ...numbers } = tuneFor(kind);
+    assert.equal(Object.values(numbers).filter(Number.isFinite).length, 8, kind);
+    assert.equal(direction !== undefined, kind === "grid" || kind === "orbs", kind);
+    if (direction) assert.ok(direction in DIRECTIONS, kind);
+  }
+  assert.notEqual(tuneFor("orbs").direction, tuneFor("grid").direction, "the second dot grid runs the other way");
   assert.equal(pickBackground("bubbles", "?bg=waves", new Date(2026, 5, 1)), "waves");
 });
 

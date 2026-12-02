@@ -11,14 +11,21 @@ const hexToRgb = (hex) => {
 };
 const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
 
-export const BACKGROUNDS = ["constellation", "embers", "waves", "grid", "bubbles", "snow"];
+export const BACKGROUNDS = ["constellation", "embers", "waves", "grid", "orbs", "bubbles", "snow"];
+
+// Which way a dot lattice's swell travels, as the sign of its x and y motion.
+export const DIRECTIONS = { "down-right": [1, 1], "up-left": [-1, -1], "down-left": [-1, 1], "up-right": [1, -1] };
 
 // Everything but the two ease times is a multiplier on what the painter draws. `speed` is the idle
 // drift, `reach` and `strength` are how far and how hard the pointer is felt, and `easeIn` /
 // `easeOut` are the seconds that reaction takes to build up and to settle (0 is instant).
+// The per-kind values were picked by eye on the tuning page.
 const BASE_TUNE = { speed: 1, amount: 1, size: 1, bright: 1, reach: 1, strength: 1, easeIn: 0, easeOut: 0 };
 const TUNED = {
-  bubbles: { easeIn: 0.9, easeOut: 1.6 },
+  bubbles: { bright: 0.7, reach: 2.5, strength: 0.8, easeIn: 0.7, easeOut: 2.5 },
+  grid: { speed: 2.4, size: 0.8, bright: 0.5, strength: 2.55, easeIn: 0.5, easeOut: 3.6, direction: "down-right" },
+  orbs: { speed: 3, amount: 0.3, size: 2.5, bright: 0.3, strength: 0.55, easeIn: 0.1, easeOut: 3.1, direction: "up-left" },
+  waves: { speed: 0.45, amount: 0.95, size: 0.45, bright: 0.55, reach: 0.45, strength: 2.4, easeIn: 0.2, easeOut: 3 },
 };
 export const tuneFor = (kind) => ({ ...BASE_TUNE, ...TUNED[kind] });
 
@@ -205,7 +212,8 @@ const painters = {
           for (let i = 0; (i + 0.5) * gap < w; i++, n++) {
             const x = (i + 0.5) * gap;
             const y = (j + 0.5) * gap;
-            const swell = Math.sin(x * 0.011 + y * 0.009 - t * 0.0007) * 0.5 + 0.5;
+            const [sx, sy] = DIRECTIONS[s.tune.direction] ?? DIRECTIONS["down-right"];
+            const swell = Math.sin(x * 0.011 * sx + y * 0.009 * sy - t * 0.0007) * 0.5 + 0.5;
             lifted[n] = eased(s, lifted[n], nearness(s, x, y, 190));
             const k = lifted[n] * strength;
             ctx.fillStyle = paint(s, s.colors[(i + j + 1) % 2], 0.07 + 0.28 * swell * swell + 0.6 * k);
@@ -290,6 +298,9 @@ const painters = {
     };
   },
 };
+
+// The same lattice as `grid`, tuned into few, big, faint dots whose swell runs the other way.
+painters.orbs = painters.grid;
 
 // `tune` overrides the kind's own values. The returned handle lets a tuning page change them live:
 // edit `handle.tune`, and call `rebuild()` after changing `amount`.

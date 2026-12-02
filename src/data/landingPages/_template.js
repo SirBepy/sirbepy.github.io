@@ -40,7 +40,7 @@ export const template = {
   // downloadPage: { nav: [{ label: "Features", href: "/__SLUG__/#first-feature-id" }, { label: "Activity", href: "#activity" }], cta: { label: "Download", href: "#get" } },
 
   // Ambient canvas behind the page. Pick one the other projects do not use (see BACKGROUNDS in
-  // components/LandingPage/backgrounds.js: constellation | bubbles | embers | waves | grid | snow).
+  // components/LandingPage/backgrounds.js: constellation | bubbles | embers | waves | grid | orbs | snow).
   // Add ?bg=<name> to a page's URL to preview one. From Dec 11 to Jan 8 every page shows snow.
   background: "embers",
 
