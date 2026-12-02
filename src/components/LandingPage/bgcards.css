@@ -126,7 +126,9 @@
   display: grid;
   gap: 0.7rem;
   width: min(340px, calc(100vw - 24px));
-  padding: 1.1rem 1.2rem 1.2rem;
+  --pad-x: 1.2rem;
+  --pad-y: 1.1rem;
+  padding: var(--pad-y) var(--pad-x) 1.2rem;
   border-radius: 20px;
   background: color-mix(in srgb, var(--lp-bg-raised) 96%, transparent);
   backdrop-filter: blur(20px);

@@ -32,7 +32,6 @@ export const hubbub = {
   hero: {
     eyebrow: "Free and open source",
     title: ["The TV runs the game.", "Phones are the controllers."],
-    sub: "No install.",
     primary: { label: "Play now", href: LIVE, icon: "ph-play-circle" },
     secondary: { label: "View on GitHub", href: `https://github.com/${REPO}`, icon: "ph-github-logo" },
   },
@@ -107,8 +106,8 @@ export const hubbub = {
 
   footer: {
     links: [
-      { label: "Play", href: LIVE },
       { label: "Source", href: `https://github.com/${REPO}` },
+      { label: "Play", href: LIVE },
       { label: "SDK guide", href: SDK_PAGE },
     ],
   },

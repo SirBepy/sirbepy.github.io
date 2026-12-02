@@ -1017,7 +1017,9 @@ html:has(.lp) {
   display: grid;
   gap: 0.6rem;
   width: min(340px, calc(100vw - 24px));
-  padding: 1rem 1.1rem 1.1rem;
+  --pad-x: 1.1rem;
+  --pad-y: 1rem;
+  padding: var(--pad-y) var(--pad-x) 1.1rem;
   border-radius: 18px;
   text-align: left;
   background: color-mix(in srgb, var(--lp-bg-raised) 94%, transparent);
@@ -1311,7 +1313,9 @@ html:has(.lp) {
   z-index: 2;
   display: grid;
   gap: 0.1rem;
-  padding: 0.55rem 0.85rem;
+  --pad-x: 0.85rem;
+  --pad-y: 0.55rem;
+  padding: var(--pad-y) var(--pad-x);
   border-radius: 14px;
   white-space: nowrap;
   pointer-events: none;
@@ -1325,7 +1329,6 @@ html:has(.lp) {
   transform: translateY(6px) scale(0.94);
   transform-origin: 50% 100%;
   transition:
-    translate 0.28s var(--lp-ease),
     opacity 0.18s ease,
     transform 0.3s var(--lp-ease-press),
     visibility 0s linear 0.18s;
@@ -1336,9 +1339,25 @@ html:has(.lp) {
   transform: none;
   transition-delay: 0s;
 }
-/* Opening from closed: it appears at its bar instead of sliding in from the corner. */
-.lp-tip.is-snap {
-  transition-property: opacity, transform, visibility;
+/* The reused floating cards (see glide.js): the box resizes while it travels, so it clips, and the
+   outgoing content lies on top of the incoming one until it has faded. */
+.lp-pop,
+.lp-tip,
+.lp-cardopen {
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.lp-glide-layer,
+.lp-glide-old {
+  display: grid;
+  gap: inherit;
+  min-width: 0;
+}
+.lp-glide-old {
+  position: absolute;
+  left: var(--pad-x);
+  top: var(--pad-y);
+  pointer-events: none;
 }
 .lp-tip-when {
   font-size: 0.78rem;

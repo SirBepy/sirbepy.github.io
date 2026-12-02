@@ -27,7 +27,7 @@ export const template = {
   hero: {
     eyebrow: "Free and open source", // never repeats the headline
     title: ["Line one in white.", "Line two in the accent."],
-    sub: "One sentence that does not repeat the headline.",
+    sub: "One sentence that does not repeat the headline.", // optional: leave it out rather than pad
     primary: { label: "Download", href: "/__SLUG__/download/", icon: "ph-download-simple" },
     secondary: { label: "View on GitHub", href: `https://github.com/${REPO}`, icon: "ph-github-logo" },
     meta: "Windows, macOS and Android",
@@ -91,7 +91,8 @@ export const template = {
   // Only the download page (/<slug>/download/) reads this block.
   // download: { title, sub, items: [{ id, icon, label, detail, asset: "regex", fallback, os }], releasesTitle, releases: [{ title, date, url }] },
 
-  // Joined with the shared "Made by" block from footer.js.
+  // Joined with the shared "Made by" block from footer.js. Same order on every project: Source first,
+  // then Releases (or Play for a web app), then Privacy if there is one, then anything else.
   footer: {
     links: [
       { label: "Source", href: `https://github.com/${REPO}`, icon: "ph-code" },

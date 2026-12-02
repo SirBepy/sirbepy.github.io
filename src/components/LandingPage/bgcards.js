@@ -1,4 +1,5 @@
 import "./bgcards.css";
+import { glideTo } from "./glide.js";
 
 // The feature cards (data.marquee) drift behind the hero as a faint, slow background. It is part of the
 // hero: it scrolls away with the page and fades as it goes. The middle, where the headline sits, is dead
@@ -117,20 +118,20 @@ export function initFeatureBackdrop(root, data) {
   const show = (el) => {
     const it = items[Number(el.dataset.i)];
     anchor = el;
-    open.innerHTML = `<p class="lp-cardopen-head">${ico(it.icon)}<b>${esc(it.title)}</b></p>
+    const html = `<p class="lp-cardopen-head">${ico(it.icon)}<b>${esc(it.title)}</b></p>
       <p class="lp-cardopen-text">${esc(it.more ?? it.text)}</p>
       ${it.shot ? `<img src="${esc(it.shot.src)}" width="${it.shot.w}" height="${it.shot.h}" alt="" decoding="async" />` : ""}`;
     layer.classList.add("is-held");
     open.setAttribute("aria-hidden", "false");
-    // Placed before the class change so it opens at its spot, below the card or above when short of room.
-    const a = el.getBoundingClientRect();
-    const w = open.offsetWidth;
-    const h = open.offsetHeight;
-    const left = clamp(a.left + a.width / 2 - w / 2, 12, innerWidth - w - 12);
-    const below = a.bottom + 10 + h <= innerHeight - 12;
-    const top = below ? a.bottom + 10 : Math.max(12, a.top - 10 - h);
-    open.style.translate = `${left.toFixed(1)}px ${top.toFixed(1)}px`;
-    open.style.transformOrigin = `${(a.left + a.width / 2 - left).toFixed(0)}px ${below ? "0" : "100%"}`;
+    // Below the clicked card, or above it when short of room. Already open, it glides over.
+    const spot = (w, h) => {
+      const a = el.getBoundingClientRect();
+      const left = clamp(a.left + a.width / 2 - w / 2, 12, innerWidth - w - 12);
+      const below = a.bottom + 10 + h <= innerHeight - 12;
+      open.style.transformOrigin = `${(a.left + a.width / 2 - left).toFixed(0)}px ${below ? "0" : "100%"}`;
+      return { x: left, y: below ? a.bottom + 10 : Math.max(12, a.top - 10 - h) };
+    };
+    glideTo(open, html, spot, open.classList.contains("is-open"));
     open.classList.add("is-open");
   };
 

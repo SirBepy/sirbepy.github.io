@@ -13,6 +13,22 @@ const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
 
 export const BACKGROUNDS = ["constellation", "embers", "waves", "grid", "bubbles", "snow"];
 
+// Everything but the two ease times is a multiplier on what the painter draws. `speed` is the idle
+// drift, `reach` and `strength` are how far and how hard the pointer is felt, and `easeIn` /
+// `easeOut` are the seconds that reaction takes to build up and to settle (0 is instant).
+const BASE_TUNE = { speed: 1, amount: 1, size: 1, bright: 1, reach: 1, strength: 1, easeIn: 0, easeOut: 0 };
+const TUNED = {
+  bubbles: { easeIn: 0.9, easeOut: 1.6 },
+};
+export const tuneFor = (kind) => ({ ...BASE_TUNE, ...TUNED[kind] });
+
+// One frame of the pointer reaction moving toward `target`: about 95% of the way after the ease time.
+export function easeToward(prev, target, dt, easeIn, easeOut) {
+  const seconds = target > prev ? easeIn : easeOut;
+  if (!(seconds > 0.01)) return target;
+  return prev + (target - prev) * (1 - Math.exp((-3 * dt) / seconds));
+}
+
 // Two weeks either side of Christmas Day: 11 December to 8 January, local time.
 export function isWinterSeason(date = new Date()) {
   const month = date.getMonth();
@@ -27,9 +43,22 @@ export function pickBackground(preferred = "constellation", search = window.loca
 }
 
 // How many things fit on this screen: area divided by a per-style spacing, kept within sane bounds.
-const countFor = (s, per, lo, hi) => clamp(Math.round((s.w * s.h) / per), lo, hi);
-const nearness = (s, x, y, reach) => clamp(1 - Math.hypot(x - s.mouse.x, y - s.mouse.y) / reach, 0, 1);
+const countFor = (s, per, lo, hi) => Math.max(1, Math.round(clamp((s.w * s.h) / per, lo, hi) * s.tune.amount));
+const nearness = (s, x, y, reach) => {
+  const r = reach * s.tune.reach;
+  return r > 0 ? clamp(1 - Math.hypot(x - s.mouse.x, y - s.mouse.y) / r, 0, 1) : 0;
+};
+const eased = (s, prev, target) => easeToward(prev || 0, target, s.dt, s.tune.easeIn, s.tune.easeOut);
+const paint = (s, c, a) => rgba(c, clamp(a * s.tune.bright, 0, 1));
+// Sideways shove away from the pointer. The offset is capped at the reach because an eased reaction
+// outlives the pointer, which may by then be far away or off the page.
+const shove = (s, x, near, reach, force) => {
+  if (near <= 0.001 || s.mouse.x < -9000) return 0;
+  const r = reach * s.tune.reach;
+  return clamp(x - s.mouse.x, -r, r) * near * s.tune.strength * s.dt * force;
+};
 
+// Each painter's frame gets `dt` already scaled by the tuned speed; `s.dt` is real time.
 const painters = {
   // Drifting dots joined by hairlines that light up near the pointer.
   constellation(s) {
@@ -37,8 +66,8 @@ const painters = {
     const LINK = 135;
     let dots = [];
     return {
-      resize(widthChanged) {
-        if (dots.length && !widthChanged) return;
+      resize(rebuild) {
+        if (dots.length && !rebuild) return;
         dots = Array.from({ length: countFor(s, 17000, 34, 90) }, (_, i) => {
           const a = Math.random() * Math.PI * 2;
           const v = rand(9, 25);
@@ -47,6 +76,7 @@ const painters = {
       },
       frame(dt) {
         const { ctx, w, h } = s;
+        const { size, strength } = s.tune;
         for (const p of dots) {
           p.x += p.vx * dt;
           p.y += p.vy * dt;
@@ -54,7 +84,7 @@ const painters = {
           else if (p.x > w + 20) p.x = -20;
           if (p.y < -20) p.y = h + 20;
           else if (p.y > h + 20) p.y = -20;
-          p.near = nearness(s, p.x, p.y, REACH);
+          p.near = eased(s, p.near, nearness(s, p.x, p.y, REACH));
         }
         ctx.lineWidth = 1;
         for (let i = 0; i < dots.length; i++) {
@@ -63,7 +93,7 @@ const painters = {
             const q = dots[j];
             const d = Math.hypot(p.x - q.x, p.y - q.y);
             if (d > LINK) continue;
-            ctx.strokeStyle = rgba(p.c, (1 - d / LINK) * (0.11 + 0.55 * Math.max(p.near, q.near)));
+            ctx.strokeStyle = paint(s, p.c, (1 - d / LINK) * (0.11 + 0.55 * strength * Math.max(p.near, q.near)));
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(q.x, q.y);
@@ -71,9 +101,10 @@ const painters = {
           }
         }
         for (const p of dots) {
-          ctx.fillStyle = rgba(p.c, 0.3 + 0.65 * p.near);
+          const k = p.near * strength;
+          ctx.fillStyle = paint(s, p.c, 0.3 + 0.65 * k);
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r * (1 + 0.9 * p.near), 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, p.r * size * (1 + 0.9 * k), 0, Math.PI * 2);
           ctx.fill();
         }
       },
@@ -94,56 +125,63 @@ const painters = {
       c: Math.random() < 0.6 ? s.colors[0] : s.colors[1],
     });
     return {
-      resize(widthChanged) {
-        if (sparks.length && !widthChanged) return;
+      resize(rebuild) {
+        if (sparks.length && !rebuild) return;
         sparks = Array.from({ length: countFor(s, 24000, 26, 64) }, () => spawn(true));
       },
       frame(dt, t) {
         const { ctx } = s;
+        const { size, strength } = s.tune;
         sparks.forEach((p, i) => {
           p.y += p.vy * dt;
           p.x += Math.sin(t * 0.0006 + p.phase) * p.sway * dt;
-          const near = nearness(s, p.x, p.y, 160);
-          if (near > 0) p.x += (p.x - s.mouse.x) * near * dt * 1.4;
+          p.near = eased(s, p.near, nearness(s, p.x, p.y, 160));
+          p.x += shove(s, p.x, p.near, 160, 1.4);
           if (p.y < -20) sparks[i] = spawn(false);
-          const glow = 0.45 + 0.35 * Math.sin(t * 0.001 * p.flicker + p.phase) + near * 0.4;
-          ctx.fillStyle = rgba(p.c, 0.08 * glow);
+          const glow = 0.45 + 0.35 * Math.sin(t * 0.001 * p.flicker + p.phase) + p.near * strength * 0.4;
+          ctx.fillStyle = paint(s, p.c, 0.08 * glow);
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r * 5, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, p.r * size * 5, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = rgba(p.c, clamp(glow, 0.1, 1));
+          ctx.fillStyle = paint(s, p.c, clamp(glow, 0.1, 1));
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, p.r * size, 0, Math.PI * 2);
           ctx.fill();
         });
       },
     };
   },
 
-  // Slow layered ribbons that swell where the pointer passes.
+  // Slow layered ribbons that swell where the pointer passes. Size is the height of the ribbons.
   waves(s) {
-    const lines = Array.from({ length: 6 }, (_, i) => ({
-      base: 0.2 + i * 0.13,
-      amp: rand(16, 34),
-      k: rand(0.004, 0.009),
-      speed: rand(0.00018, 0.0004) * (i % 2 ? -1 : 1),
-      phase: Math.random() * 6.28,
-      c: s.colors[i % 2],
-      alpha: 0.1 + (i % 3) * 0.05,
-    }));
+    let lines = [];
     return {
-      resize() {},
+      resize() {
+        const count = Math.max(1, Math.round(6 * s.tune.amount));
+        if (lines.length === count) return;
+        lines = Array.from({ length: count }, (_, i) => ({
+          base: 0.2 + i * (0.65 / Math.max(1, count - 1)),
+          amp: rand(16, 34),
+          k: rand(0.004, 0.009),
+          speed: rand(0.00018, 0.0004) * (i % 2 ? -1 : 1),
+          phase: Math.random() * 6.28,
+          c: s.colors[i % 2],
+          alpha: 0.1 + (i % 3) * 0.05,
+          near: [],
+        }));
+      },
       frame(dt, t) {
         const { ctx, w, h } = s;
+        const { size, strength } = s.tune;
         ctx.lineWidth = 1.4;
         for (const l of lines) {
-          ctx.strokeStyle = rgba(l.c, l.alpha);
+          ctx.strokeStyle = paint(s, l.c, l.alpha);
           ctx.beginPath();
-          for (let x = -10; x <= w + 10; x += 10) {
-            const y0 = h * l.base + Math.sin(x * l.k + t * l.speed * 6 + l.phase) * l.amp;
-            const near = nearness(s, x, y0, 200);
-            const y = y0 + Math.sin(x * 0.02 + t * 0.002) * 14 * near;
-            if (x === -10) ctx.moveTo(x, y);
+          for (let x = -10, n = 0; x <= w + 10; x += 10, n++) {
+            const y0 = h * l.base + Math.sin(x * l.k + t * l.speed * 6 + l.phase) * l.amp * size;
+            l.near[n] = eased(s, l.near[n], nearness(s, x, y0, 200));
+            const y = y0 + Math.sin(x * 0.02 + t * 0.002) * 14 * strength * l.near[n];
+            if (n === 0) ctx.moveTo(x, y);
             else ctx.lineTo(x, y);
           }
           ctx.stroke();
@@ -154,18 +192,25 @@ const painters = {
 
   // A calm lattice of dots; a travelling swell passes through it and the pointer lifts the dots.
   grid(s) {
-    const GAP = 38;
+    let lifted = [];
     return {
-      resize() {},
+      resize(rebuild) {
+        if (rebuild) lifted = [];
+      },
       frame(dt, t) {
         const { ctx, w, h } = s;
-        for (let y = GAP / 2; y < h; y += GAP) {
-          for (let x = GAP / 2; x < w; x += GAP) {
+        const { size, strength, amount } = s.tune;
+        const gap = 38 / Math.sqrt(amount);
+        for (let j = 0, n = 0; (j + 0.5) * gap < h; j++) {
+          for (let i = 0; (i + 0.5) * gap < w; i++, n++) {
+            const x = (i + 0.5) * gap;
+            const y = (j + 0.5) * gap;
             const swell = Math.sin(x * 0.011 + y * 0.009 - t * 0.0007) * 0.5 + 0.5;
-            const near = nearness(s, x, y, 190);
-            ctx.fillStyle = rgba(s.colors[(x / GAP + y / GAP) % 2 < 1 ? 0 : 1], 0.07 + 0.28 * swell * swell + 0.6 * near);
+            lifted[n] = eased(s, lifted[n], nearness(s, x, y, 190));
+            const k = lifted[n] * strength;
+            ctx.fillStyle = paint(s, s.colors[(i + j + 1) % 2], 0.07 + 0.28 * swell * swell + 0.6 * k);
             ctx.beginPath();
-            ctx.arc(x, y, 0.8 + 1.3 * swell + 1.9 * near, 0, Math.PI * 2);
+            ctx.arc(x, y, (0.8 + 1.3 * swell + 1.9 * k) * size, 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -178,7 +223,7 @@ const painters = {
     let items = [];
     const make = (anywhere) => ({
       x: Math.random() * s.w,
-      y: anywhere ? Math.random() * s.h : s.h + 60,
+      y: anywhere ? Math.random() * s.h : s.h + 60 * s.tune.size,
       r: rand(8, 48),
       vy: -rand(8, 26),
       phase: Math.random() * 6.28,
@@ -187,28 +232,28 @@ const painters = {
       c: Math.random() < 0.5 ? s.colors[0] : s.colors[1],
     });
     return {
-      resize(widthChanged) {
-        if (items.length && !widthChanged) return;
+      resize(rebuild) {
+        if (items.length && !rebuild) return;
         items = Array.from({ length: countFor(s, 30000, 14, 40) }, () => make(true));
       },
       frame(dt, t) {
         const { ctx } = s;
+        const { size, strength } = s.tune;
         items.forEach((b, i) => {
           b.y += b.vy * dt;
           b.x += Math.sin(t * 0.0005 + b.phase) * b.drift * dt;
-          if (b.y < -b.r * 2) items[i] = make(false);
-          const near = nearness(s, b.x, b.y, 220);
-          const r = b.r * (1 + near * 0.45);
+          if (b.y < -b.r * size * 2) items[i] = make(false);
+          b.near = eased(s, b.near, nearness(s, b.x, b.y, 220));
+          const k = b.near * strength;
+          const r = b.r * size * (1 + k * 0.45);
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
           if (b.ring) {
-            ctx.strokeStyle = rgba(b.c, 0.16 + near * 0.4);
+            ctx.strokeStyle = paint(s, b.c, 0.16 + k * 0.4);
             ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
             ctx.stroke();
           } else {
-            ctx.fillStyle = rgba(b.c, 0.05 + near * 0.18);
-            ctx.beginPath();
-            ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
+            ctx.fillStyle = paint(s, b.c, 0.05 + k * 0.18);
             ctx.fill();
           }
         });
@@ -224,8 +269,8 @@ const painters = {
       return { x: Math.random() * s.w, y: anywhere ? Math.random() * s.h : -10, r, vy: 14 + r * 11, phase: Math.random() * 6.28, sway: rand(8, 26), a: 0.35 + (r / 3.4) * 0.5 };
     };
     return {
-      resize(widthChanged) {
-        if (flakes.length && !widthChanged) return;
+      resize(rebuild) {
+        if (flakes.length && !rebuild) return;
         flakes = Array.from({ length: countFor(s, 9000, 60, 190) }, () => make(true));
       },
       frame(dt, t) {
@@ -233,12 +278,12 @@ const painters = {
         flakes.forEach((f, i) => {
           f.y += f.vy * dt;
           f.x += Math.sin(t * 0.0007 + f.phase) * f.sway * dt;
-          const near = nearness(s, f.x, f.y, 150);
-          if (near > 0) f.x += (f.x - s.mouse.x) * near * dt * 2;
+          f.near = eased(s, f.near, nearness(s, f.x, f.y, 150));
+          f.x += shove(s, f.x, f.near, 150, 2);
           if (f.y > h + 10) flakes[i] = make(false);
-          ctx.fillStyle = `rgba(240,246,255,${f.a.toFixed(3)})`;
+          ctx.fillStyle = paint(s, [240, 246, 255], f.a);
           ctx.beginPath();
-          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.arc(f.x, f.y, f.r * s.tune.size, 0, Math.PI * 2);
           ctx.fill();
         });
       },
@@ -246,14 +291,19 @@ const painters = {
   },
 };
 
-export function startBackground(canvas, theme, kind) {
-  if (!canvas || !painters[kind]) return;
+// `tune` overrides the kind's own values. The returned handle lets a tuning page change them live:
+// edit `handle.tune`, and call `rebuild()` after changing `amount`.
+export function startBackground(canvas, theme, kind, tune = {}) {
+  if (!canvas || !painters[kind]) return null;
   const ctx = canvas.getContext("2d");
-  const s = { ctx, colors: [hexToRgb(theme.accent), hexToRgb(theme.accent2)], mouse: { x: -9999, y: -9999 }, w: 0, h: 0 };
+  const s = { ctx, colors: [hexToRgb(theme.accent), hexToRgb(theme.accent2)], mouse: { x: -9999, y: -9999 }, w: 0, h: 0, dt: 0, tune: { ...tuneFor(kind), ...tune } };
   const painter = painters[kind](s);
+  const listeners = new AbortController();
+  const { signal } = listeners;
   let lastW = 0;
   let raf = 0;
   let last = 0;
+  let clock = 0; // runs at the tuned speed, so changing the speed never makes a painter jump
 
   const resize = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -268,10 +318,12 @@ export function startBackground(canvas, theme, kind) {
   };
 
   const frame = (t) => {
-    const dt = Math.min((t - last) / 1000 || 0.016, 0.05);
+    s.dt = clamp((t - last) / 1000 || 0.016, 0, 0.05);
     last = t;
+    const dt = s.dt * s.tune.speed;
+    clock += dt * 1000;
     ctx.clearRect(0, 0, s.w, s.h);
-    painter.frame(dt, t);
+    painter.frame(dt, clock);
     raf = requestAnimationFrame(frame);
   };
   const start = () => {
@@ -287,21 +339,40 @@ export function startBackground(canvas, theme, kind) {
 
   resize();
   let resizeTimer = 0;
-  window.addEventListener("resize", () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(resize, 150);
-  });
+  window.addEventListener(
+    "resize",
+    () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(resize, 150);
+    },
+    { signal }
+  );
   window.addEventListener(
     "pointermove",
     (e) => {
       s.mouse.x = e.clientX;
       s.mouse.y = e.clientY;
     },
-    { passive: true }
+    { passive: true, signal }
   );
-  document.documentElement.addEventListener("pointerleave", () => {
-    s.mouse.x = s.mouse.y = -9999;
-  });
-  document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+  document.documentElement.addEventListener(
+    "pointerleave",
+    () => {
+      s.mouse.x = s.mouse.y = -9999;
+    },
+    { signal }
+  );
+  document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()), { signal });
   start();
+
+  return {
+    tune: s.tune,
+    rebuild: () => painter.resize(true),
+    destroy() {
+      stop();
+      clearTimeout(resizeTimer);
+      listeners.abort();
+      ctx.clearRect(0, 0, s.w, s.h);
+    },
+  };
 }

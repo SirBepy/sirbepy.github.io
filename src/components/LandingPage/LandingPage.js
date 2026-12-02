@@ -5,6 +5,7 @@ import { fetchRepoActivity, formatBytes, relativeTime } from "../../utils/github
 import { sharedFooter } from "../../data/landingPages/footer.js";
 import { pickBackground, startBackground } from "./backgrounds.js";
 import { initFeatureBackdrop } from "./bgcards.js";
+import { glideTo, sizeOf } from "./glide.js";
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -251,7 +252,7 @@ function activitySection(a, releases = "") {
   const chart = `<div class="lp-chart-card lp-spot">
           <p class="lp-chart-title">Commits per week, last ${a.weekly.length} weeks</p>
           <ol class="lp-chart" aria-label="Commits per week">${bars}</ol>
-          <div class="lp-tip" aria-hidden="true"><span class="lp-tip-when"></span><b class="lp-tip-count"></b></div>
+          <div class="lp-tip" aria-hidden="true"></div>
           <div class="lp-chart-axis"><span>${a.weekly.length} weeks ago</span><span>This week</span></div>
         </div>`;
   return `<section class="lp-section lp-activity" id="activity" data-reveal>
@@ -306,7 +307,7 @@ function pageHtml(d) {
       <div class="lp-wrap lp-hero-copy">
         <p class="lp-eyebrow lp-rise" style="--i:0">${esc(d.hero.eyebrow)}</p>
         <h1 class="lp-h1">${d.hero.title.map((line, i) => `<span class="lp-rise" style="--i:${i + 1}">${esc(line)}</span>`).join("")}</h1>
-        <p class="lp-sub lp-rise" style="--i:3">${esc(d.hero.sub)}</p>
+        ${d.hero.sub ? `<p class="lp-sub lp-rise" style="--i:3">${esc(d.hero.sub)}</p>` : ""}
         <div class="lp-actions lp-rise" style="--i:4">
           <a class="lp-btn" href="${esc(d.hero.primary.href)}"${extAttrs(d.hero.primary.href)}>${icon(d.hero.primary.icon)}${esc(d.hero.primary.label)}</a>
           <a class="lp-btn lp-btn--ghost" href="${esc(d.hero.secondary.href)}" target="_blank" rel="noopener noreferrer">${icon(d.hero.secondary.icon)}${esc(d.hero.secondary.label)}</a>
@@ -411,11 +412,9 @@ function initPopovers(root) {
   let timer = 0;
   let raf = 0;
 
-  const place = () => {
-    if (!anchor) return;
+  // Where a pw x ph popover sits beside the current anchor.
+  const spot = (pw, ph) => {
     const a = anchor.getBoundingClientRect();
-    const pw = pop.offsetWidth;
-    const ph = pop.offsetHeight;
     // A stacked icon row opens beside itself, so the rows under it stay hoverable; it falls back to
     // the other side, then to above/below, where there is no room. Rows laid side by side (centred
     // heads, a phone-width wrap) and everything else open above/below, since a side popover would
@@ -435,20 +434,26 @@ function initPopovers(root) {
       const x = side === "right" ? a.right + 14 : a.left - 14 - pw;
       const y = clamp(a.top + a.height / 2 - ph / 2, 12, window.innerHeight - ph - 12);
       pop.dataset.side = side;
-      pop.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
-    } else {
-      const left = clamp(a.left + a.width / 2 - pw / 2, 12, window.innerWidth - pw - 12);
-      const above = a.bottom + 14 + ph > window.innerHeight - 12 && a.top - ph - 14 > 12;
-      const top = above ? a.top - ph - 14 : a.bottom + 14;
-      pop.dataset.side = above ? "above" : "below";
-      pop.style.translate = `${left.toFixed(1)}px ${Math.max(12, top).toFixed(1)}px`;
+      return { x, y };
     }
-    raf = requestAnimationFrame(place);
+    const left = clamp(a.left + a.width / 2 - pw / 2, 12, window.innerWidth - pw - 12);
+    const above = a.bottom + 14 + ph > window.innerHeight - 12 && a.top - ph - 14 > 12;
+    const top = above ? a.top - ph - 14 : a.bottom + 14;
+    pop.dataset.side = above ? "above" : "below";
+    return { x: left, y: Math.max(12, top) };
+  };
+  // Follows the anchor every frame while open.
+  const follow = () => {
+    if (!anchor) return;
+    const { w, h } = sizeOf(pop);
+    const { x, y } = spot(w, h);
+    pop.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(follow);
   };
 
-  const fill = (it) => {
-    pop.innerHTML = `<span class="lp-pop-head">${it.icon ? icon(it.icon) : ""}<b>${esc(it.title)}</b></span>${it.more ? `<span class="lp-pop-text">${esc(it.more)}</span>` : ""}${it.shot ? `<img src="${esc(it.shot.src)}" width="${it.shot.w}" height="${it.shot.h}" alt="" loading="lazy" decoding="async" />` : ""}`;
-  };
+  const content = (it) =>
+    `<span class="lp-pop-head">${it.icon ? icon(it.icon) : ""}<b>${esc(it.title)}</b></span>${it.more ? `<span class="lp-pop-text">${esc(it.more)}</span>` : ""}${it.shot ? `<img src="${esc(it.shot.src)}" width="${it.shot.w}" height="${it.shot.h}" alt="" decoding="async" />` : ""}`;
 
   const show = (el, touch) => {
     const it = popStore[Number(el.dataset.pop)];
@@ -456,14 +461,15 @@ function initPopovers(root) {
     // A pending hide from the previous item (Tab moves focusout before focusin) must not close this one.
     clearTimeout(timer);
     const wasOpen = pop.classList.contains("is-open");
+    const same = wasOpen && anchor === el;
     anchor?.removeAttribute("aria-describedby");
     anchor = el;
     touchOpen = touch;
-    fill(it);
     pop.setAttribute("aria-hidden", "false");
     el.setAttribute("aria-describedby", "lp-pop");
     cancelAnimationFrame(raf);
-    place();
+    if (!same) glideTo(pop, content(it), spot, wasOpen);
+    follow();
     // Opening from closed: the box is measured and placed first, then the class change animates it in.
     if (wasOpen) pop.classList.add("is-open");
     else requestAnimationFrame(() => anchor === el && pop.classList.add("is-open"));
@@ -493,7 +499,8 @@ function initPopovers(root) {
     if (e.pointerType !== "mouse") return;
     const el = e.target.closest("[data-pop]");
     if (!el || el.contains(e.relatedTarget) || pop.contains(e.relatedTarget)) return;
-    later(hide, 140);
+    // Long enough to cross the gap to the next item, so the card travels there instead of reopening.
+    later(hide, 220);
   });
   pop.addEventListener("pointerenter", () => clearTimeout(timer));
   pop.addEventListener("pointerleave", () => {
@@ -531,19 +538,18 @@ function initPopovers(root) {
       if (!touchOpen && anchor !== document.activeElement) return hide();
       const r = anchor.getBoundingClientRect();
       if (r.bottom < 0 || r.top > window.innerHeight) hide();
-      else place();
+      else follow();
     },
     { passive: true }
   );
 }
 
-// The commit chart's tooltip: one element that slides from bar to bar, above the bar's top. Hover,
+// The commit chart's tooltip: one element that glides from bar to bar, above the bar's top. Hover,
 // focus and touch all drive it; the hovered bar stays bright while the others dim.
 function initChartTip(root) {
   const card = root.querySelector(".lp-chart-card");
   const tip = card?.querySelector(".lp-tip");
   if (!tip) return;
-  const [when, count] = [tip.querySelector(".lp-tip-when"), tip.querySelector(".lp-tip-count")];
   let hot = null;
   const off = () => {
     hot?.classList.remove("is-hot");
@@ -555,25 +561,25 @@ function initChartTip(root) {
     hot?.classList.remove("is-hot");
     hot = bar;
     bar.classList.add("is-hot");
-    when.textContent = bar.dataset.when;
-    count.textContent = bar.dataset.count;
-    const c = card.getBoundingClientRect();
-    const b = bar.getBoundingClientRect();
-    const h = Math.max(Number(bar.style.getPropertyValue("--h")), 0.015);
-    const x = clamp(b.left + b.width / 2 - c.left, tip.offsetWidth / 2 + 8, c.width - tip.offsetWidth / 2 - 8);
-    const y = Math.max(8, b.bottom - h * b.height - c.top - 12);
-    const wasOn = tip.classList.contains("is-on");
-    if (!wasOn) tip.classList.add("is-snap");
-    tip.style.translate = `${(x - tip.offsetWidth / 2).toFixed(1)}px ${(y - tip.offsetHeight).toFixed(1)}px`;
+    const above = (w, h) => {
+      const c = card.getBoundingClientRect();
+      const b = bar.getBoundingClientRect();
+      const tall = Math.max(Number(bar.style.getPropertyValue("--h")), 0.015);
+      const middle = clamp(b.left + b.width / 2 - c.left, w / 2 + 8, c.width - w / 2 - 8);
+      const foot = Math.max(8, b.bottom - tall * b.height - c.top - 12);
+      return { x: middle - w / 2, y: foot - h };
+    };
+    const html = `<span class="lp-tip-when">${esc(bar.dataset.when)}</span><b class="lp-tip-count">${esc(bar.dataset.count)}</b>`;
+    glideTo(tip, html, above, tip.classList.contains("is-on"));
     tip.classList.add("is-on");
-    if (!wasOn) requestAnimationFrame(() => requestAnimationFrame(() => tip.classList.remove("is-snap")));
   };
   card.addEventListener("pointerover", (e) => {
     const bar = e.target.closest(".lp-bar");
     if (bar) on(bar);
   });
+  // The gaps between bars keep the tooltip up, so it travels on to the next bar.
   card.addEventListener("pointerout", (e) => {
-    if (e.target.closest(".lp-bar") && !e.relatedTarget?.closest?.(".lp-bar")) off();
+    if (e.target.closest(".lp-chart") && !e.relatedTarget?.closest?.(".lp-chart")) off();
   });
   card.addEventListener("focusin", (e) => e.target.matches(".lp-bar:focus-visible") && on(e.target));
   card.addEventListener("focusout", off);
