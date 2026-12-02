@@ -22,6 +22,7 @@ const SPEED = 7; // px per second
 const OPACITY = 0.14;
 const CARD_W = 260;
 const CARD_H = 78;
+const MIN_WIDTH = 900; // a phone is too narrow to leave the words clear, so it keeps the plain hero
 
 // The dead zone is an ellipse around the headline; CSS draws the fade from the same numbers.
 // Its centre is measured from the top of the page, so scrolling carries it away with the layer.
@@ -33,10 +34,11 @@ const inDead = (x, y) => {
 };
 
 export function initFeatureBackdrop(root, data) {
+  root.__backdropOff?.();
   const items = data.marquee;
   const bg = root.querySelector(".lp-bg");
-  // A phone is too narrow to leave the words clear, so it keeps the plain hero.
-  if (!items?.length || !bg || innerWidth < 900) return;
+  // Only a page with a hero has the empty middle this is tuned for.
+  if (!items?.length || !bg || !root.querySelector(".lp-hero") || innerWidth < MIN_WIDTH) return;
   root.classList.add("lp--bgcards");
   const n = items.length;
 
@@ -76,17 +78,6 @@ export function initFeatureBackdrop(root, data) {
   layer.innerHTML = `<ul class="lp-bggrid" style="--px:${vx}px;--py:${vy}px;--dur:${(Math.hypot(vx, vy) / SPEED).toFixed(1)}s">${cells}</ul>`;
   bg.after(layer);
 
-  // The layer scrolls away with the hero it belongs to, fading as it goes, and stops moving once it is gone.
-  const fade = () => {
-    const p = clamp(1 - scrollY / (innerHeight * 0.75), 0, 1);
-    layer.style.opacity = p.toFixed(3);
-    layer.classList.toggle("is-off", p < 0.02);
-  };
-  fade();
-  addEventListener("scroll", fade, { passive: true });
-  // Over the dead zone the cards ignore the pointer, so the headline area is never hover-lit.
-  addEventListener("pointermove", (e) => layer.classList.toggle("is-dead", inDead(e.clientX, e.clientY)), { passive: true });
-
   // The opened card: small, floating beside the card that was clicked, no scrim.
   const open = document.createElement("div");
   open.className = "lp-cardopen";
@@ -119,12 +110,54 @@ export function initFeatureBackdrop(root, data) {
     open.style.transformOrigin = `${(a.left + a.width / 2 - left).toFixed(0)}px ${below ? "0" : "100%"}`;
     open.classList.add("is-open");
   };
-  addEventListener("click", (e) => {
+
+  // Over the dead zone the cards ignore the pointer, so the headline area is never hover-lit.
+  let pointer = null;
+  const syncDead = () => pointer && layer.classList.toggle("is-dead", inDead(pointer.x, pointer.y));
+  const move = (e) => {
+    pointer = { x: e.clientX, y: e.clientY };
+    syncDead();
+  };
+  // The layer scrolls away with the hero it belongs to, fading as it goes, and stops moving once it is gone.
+  // The opened card is fixed to the window, so it closes rather than hang there while its card moves off.
+  const fade = () => {
+    const p = clamp(1 - scrollY / (innerHeight * 0.75), 0, 1);
+    layer.style.opacity = p.toFixed(3);
+    layer.classList.toggle("is-off", p < 0.02);
+    if (anchor) close();
+    syncDead();
+  };
+  fade();
+  const click = (e) => {
     const el = e.target.closest?.(".lp-bgcard");
     if (el && !inDead(e.clientX, e.clientY) && !layer.classList.contains("is-off")) {
       if (anchor === el) close();
       else show(el);
     } else if (anchor && !open.contains(e.target)) close();
-  });
-  addEventListener("keydown", (e) => e.key === "Escape" && close());
+  };
+  const key = (e) => e.key === "Escape" && close();
+  // The grid is built for the window it was mounted in, so a resize builds it again.
+  let timer = 0;
+  const resize = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => initFeatureBackdrop(root, data), 250);
+  };
+  addEventListener("scroll", fade, { passive: true });
+  addEventListener("pointermove", move, { passive: true });
+  addEventListener("click", click);
+  addEventListener("keydown", key);
+  addEventListener("resize", resize);
+
+  root.__backdropOff = () => {
+    clearTimeout(timer);
+    removeEventListener("scroll", fade);
+    removeEventListener("pointermove", move);
+    removeEventListener("click", click);
+    removeEventListener("keydown", key);
+    removeEventListener("resize", resize);
+    layer.remove();
+    open.remove();
+    root.classList.remove("lp--bgcards");
+    root.__backdropOff = null;
+  };
 }

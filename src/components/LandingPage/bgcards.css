@@ -105,10 +105,15 @@
 
 /* Empty page space lets the pointer through to the cards: only real content (links, pictures, cards,
    the words themselves) takes it. */
-.lp--bgcards main {
+.lp--bgcards main,
+.lp--bgcards .lp-hero {
   pointer-events: none;
 }
-.lp--bgcards main :is(a, button, span, b, small, i, img, figure, pre, .lp-bullets li, .lp-spot, .lp-tilt, .lp-chart-card, .lp-bar) {
+/* Everything below the hero is ordinary page again (text stays selectable). */
+.lp--bgcards main > :not(.lp-hero) {
+  pointer-events: auto;
+}
+.lp--bgcards .lp-hero :is(a, button, span, b, small, i, img, figure, pre, .lp-bullets li, .lp-spot, .lp-tilt, .lp-chart-card, .lp-bar) {
   pointer-events: auto;
 }
 
