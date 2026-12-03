@@ -928,6 +928,59 @@ html:has(.lp) {
   cursor: grabbing;
 }
 
+.lp-live.is-dragging iframe {
+  pointer-events: none;
+}
+
+.lp-live.is-dragging {
+  user-select: none;
+}
+
+/* A Windows-style taskbar so the stage reads as a desktop; it is decoration, windows sit above it. */
+.lp-live-taskbar {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 5;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  background: rgba(24, 26, 36, 0.82);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 12px;
+}
+
+.lp-live-start {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  border-radius: 6px;
+  font-size: 17px;
+  color: #6cb6ff;
+  margin-left: calc(50% - 150px);
+}
+
+.lp-live-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.lp-live-tray {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
 .lp-live-note {
   margin: 0.9rem 0 0;
   text-align: center;

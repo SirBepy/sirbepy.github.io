@@ -45,6 +45,7 @@ export const pomodoroOverlay = {
         {
           w: 560,
           h: 340,
+          taskbar: true,
           note: "Press START, point at it, hold Alt to drag it.",
           windows: [{ src: "/demos/pomodoro-overlay/index.html", label: "The Pomodoro Overlay timer", w: 260, h: 180, x: 24, y: 24, bare: true }],
         },

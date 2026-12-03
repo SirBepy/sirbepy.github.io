@@ -64,9 +64,9 @@
         return;
       }
       var x = e.screenX, y = e.screenY;
-      top.postMessage({ lpDrag: "front" }, "*");
-      function move(m) { top.postMessage({ lpDrag: "move", dx: m.screenX - x, dy: m.screenY - y }, "*"); x = m.screenX; y = m.screenY; }
-      function up() { document.removeEventListener("mousemove", move, true); document.removeEventListener("mouseup", up, true); }
+      top.postMessage({ lpDrag: "start" }, "*");
+      function move(m) { top.postMessage({ lpDrag: "move", dx: m.screenX - x, dy: m.screenY - y }, "*"); }
+      function up() { top.postMessage({ lpDrag: "end" }, "*"); document.removeEventListener("mousemove", move, true); document.removeEventListener("mouseup", up, true); }
       document.addEventListener("mousemove", move, true);
       document.addEventListener("mouseup", up, true);
     });

@@ -93,6 +93,13 @@ const head = (eyebrow, title, { lede = "", bullets: list = [], center = false } 
 // A live demo: the project's real UI, running in iframes on a faux desktop. The stage is drawn at
 // a fixed design size (w x h) and scaled down to fit by initLive, so window positions are plain
 // design pixels. A window with `bare: true` has no title bar (an undecorated overlay).
+const TASKBAR = 40;
+const taskbar = () => `<div class="lp-live-taskbar" aria-hidden="true">
+  <span class="lp-live-start">${icon("ph-windows-logo")}</span>
+  <span class="lp-live-search">${icon("ph-magnifying-glass")}Search</span>
+  <span class="lp-live-tray">${icon("ph-wifi-high")}${icon("ph-speaker-high")}<time>9:41</time></span>
+</div>`;
+
 function liveStage(s) {
   const wins = s.windows
     .map((win) => {
@@ -106,7 +113,7 @@ function liveStage(s) {
     })
     .join("");
   return `<div class="lp-live-wrap"><div class="lp-live" data-w="${s.w}" data-h="${s.h}" style="--w:${s.w};--h:${s.h}">
-    <div class="lp-live-inner" style="width:${s.w}px;height:${s.h}px">${wins}</div>
+    <div class="lp-live-inner" style="width:${s.w}px;height:${s.h}px"${s.taskbar ? ` data-floor="${TASKBAR}"` : ""}>${wins}${s.taskbar ? taskbar() : ""}</div>
   </div>${s.note ? `<p class="lp-live-note">${esc(s.note)}</p>` : ""}</div>`;
 }
 
@@ -810,11 +817,11 @@ function mount(root, data, build) {
   initLive(root);
 }
 
-// Scales each live stage from its design size to the width it has, never above 1:1.
+// Scales each live stage from its design size to exactly the width it has, so the taskbar and desktop fill it.
 function initLive(root) {
   for (const stage of root.querySelectorAll(".lp-live")) {
     const w = Number(stage.dataset.w);
-    const fit = () => stage.style.setProperty("--s", Math.min(1, stage.clientWidth / w).toFixed(4));
+    const fit = () => stage.style.setProperty("--s", (stage.clientWidth / w).toFixed(4));
     new ResizeObserver(fit).observe(stage);
     fit();
   }
@@ -823,32 +830,42 @@ function initLive(root) {
     for (const w of root.querySelectorAll(".lp-live-win")) w.style.zIndex = w === win ? "2" : "1";
   };
 
-  // Moves a window by a pointer delta in screen pixels, kept inside its stage.
-  const nudge = (win, dx, dy) => {
+  // A drag is the pointer's TOTAL travel since the press, applied to where the window started. Adding
+  // per-event deltas to offsetLeft (an integer) drifted and lagged behind a fast pointer.
+  let drag = null;
+  // `shield` turns the frames' own pointer handling off for a title-bar drag (the bar has pointer
+  // capture); an app window dragged from inside its frame needs the frame to keep receiving moves.
+  const startDrag = (win, shield = false) => {
+    front(win);
+    drag = { win, x: win.offsetLeft, y: win.offsetTop };
+    if (shield) win.closest(".lp-live").classList.add("is-dragging");
+  };
+  const dragTo = (dx, dy) => {
+    if (!drag) return;
+    const { win } = drag;
     const stage = win.closest(".lp-live");
     const s = Number(getComputedStyle(stage).getPropertyValue("--s")) || 1;
     const inner = win.parentElement;
-    const maxX = inner.offsetWidth - win.offsetWidth;
-    const maxY = inner.offsetHeight - win.offsetHeight;
-    win.style.left = `${clamp(win.offsetLeft + dx / s, 0, maxX)}px`;
-    win.style.top = `${clamp(win.offsetTop + dy / s, 0, maxY)}px`;
+    const floor = Number(inner.dataset.floor) || 0; // the taskbar's height: windows stay above it
+    win.style.left = `${clamp(drag.x + dx / s, 0, inner.offsetWidth - win.offsetWidth)}px`;
+    win.style.top = `${clamp(drag.y + dy / s, 0, inner.offsetHeight - floor - win.offsetHeight)}px`;
+  };
+  const endDrag = () => {
+    drag?.win.closest(".lp-live").classList.remove("is-dragging");
+    drag = null;
   };
 
   // Title bars drag their window.
   root.addEventListener("pointerdown", (e) => {
     const bar = e.target.closest?.(".lp-live-bar");
     if (!bar) return;
-    const win = bar.parentElement;
-    front(win);
+    startDrag(bar.parentElement, true);
     bar.setPointerCapture(e.pointerId);
-    let x = e.clientX;
-    let y = e.clientY;
-    const move = (m) => {
-      nudge(win, m.clientX - x, m.clientY - y);
-      x = m.clientX;
-      y = m.clientY;
-    };
+    const x = e.clientX;
+    const y = e.clientY;
+    const move = (m) => dragTo(m.clientX - x, m.clientY - y);
     const up = () => {
+      endDrag();
       bar.removeEventListener("pointermove", move);
       bar.removeEventListener("pointerup", up);
       bar.removeEventListener("pointercancel", up);
@@ -858,14 +875,17 @@ function initLive(root) {
     bar.addEventListener("pointercancel", up);
   });
 
-  // An undecorated app window has no bar: its own page drags it by posting pointer deltas up
+  // An undecorated app window has no bar: its own page drags it by posting the pointer's travel up
   // (the demo's stand-in for the OS drag region), and a press anywhere in it brings it forward.
   window.addEventListener("message", (e) => {
     if (e.data?.lpDrag === undefined) return;
     const frame = [...root.querySelectorAll(".lp-live-win iframe")].find((f) => f.contentWindow === e.source);
     if (!frame) return;
-    front(frame.parentElement);
-    if (e.data.lpDrag === "move") nudge(frame.parentElement, e.data.dx, e.data.dy);
+    const win = frame.parentElement;
+    if (e.data.lpDrag === "front") front(win);
+    else if (e.data.lpDrag === "start") startDrag(win);
+    else if (e.data.lpDrag === "move") dragTo(e.data.dx, e.data.dy);
+    else if (e.data.lpDrag === "end") endDrag();
   });
 }
 
