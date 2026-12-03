@@ -42,12 +42,12 @@ export const hubbub = {
       eyebrow: "Music Guesser",
       title: "Name that tune, loud and fast.",
       bullets: [
-        { icon: "ph-music-notes", text: "Four choices on every phone", more: "A clip plays and four choices land on every phone. Name the song or the artist before time runs out." },
+        { icon: "ph-music-notes", text: "Four choices on every phone", more: "A clip plays and four choices land on every phone. Pick the song before the next one starts." },
         { icon: "ph-wifi-high", text: "A dropped phone keeps its seat", more: "Every player holds a reconnect token, so a phone that drops off the WiFi reclaims its seat instead of being kicked out." },
       ],
       layout: "pair",
       flip: true,
-      media: [tv("desktop-16-who-sang", "Music Guesser on the TV: name the artist, with a cassette, a countdown and the scoreboard"), phone("phone-16-who-sang", "Music Guesser on a phone: who sang this, with four artist choices")],
+      media: [tv("music-tv-in-game", "Music Guesser on the TV: a red cassette and the scoreboard"), phone("music-phone-answering", "Music Guesser on a phone with four song choices")],
     },
     {
       id: "split-opinions",
