@@ -18,8 +18,8 @@ export const conductor = {
   slug: "conductor",
   name: "Claude Conductor",
   icon: "/images/conductor/favicon.png",
-  // Taken from the app icon and the app's Gruvbox theme, which every screenshot is shot in.
-  theme: { accent: "#fe8019", accent2: "#e0704f" },
+  // The app's Void theme, which every screenshot is shot in.
+  theme: { accent: "#9d7dfc", accent2: "#6e8fff" },
   // A drifting star map: Conductor's own look. Hubbub has its own, so no two pages repeat one.
   background: "constellation",
   repo: REPO,
