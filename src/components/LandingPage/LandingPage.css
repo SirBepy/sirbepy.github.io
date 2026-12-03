@@ -853,6 +853,71 @@ html:has(.lp) {
   grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
 }
 
+/* live demo: the real UI in iframes on a faux desktop, drawn at design size and scaled by initLive */
+.lp-live {
+  --s: 1;
+  position: relative;
+  height: calc(var(--h) * 1px * var(--s));
+  border-radius: 20px;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 80% at 15% 10%, color-mix(in srgb, var(--lp-accent) 38%, transparent), transparent 70%),
+    radial-gradient(70% 90% at 90% 95%, color-mix(in srgb, var(--lp-accent-2) 42%, transparent), transparent 70%),
+    #10121a;
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.lp-live-inner {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform: scale(var(--s));
+  transform-origin: top left;
+}
+
+.lp-live-win {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.lp-live-win.is-bare {
+  border-radius: 14px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.lp-live-win iframe {
+  display: block;
+  border: 0;
+  background: transparent;
+  /* The page is dark and the demo documents are light; a scheme mismatch makes a frame paint an opaque white canvas. */
+  color-scheme: light;
+}
+
+.lp-live-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px;
+  background: #1c1e27;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 12px;
+}
+
+.lp-live-bar i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.lp-live-bar span {
+  margin-left: 6px;
+}
+
 /* duo */
 .lp-duo {
   display: grid;

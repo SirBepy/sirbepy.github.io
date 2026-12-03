@@ -1,6 +1,3 @@
-// The site has two image formats: desktop (16:9, 2400x1350) and phone (780x1688). This app has no phone UI.
-const img = (file, alt) => ({ src: `/images/pomodoro-overlay/${file}.webp`, w: 2400, h: 1350, alt });
-
 const REPO = "SirBepy/pomodoro-overlay";
 const DOWNLOAD = "/pomodoro-overlay/download/";
 
@@ -16,17 +13,13 @@ export const pomodoroOverlay = {
   branch: "main",
   githubUrl: `https://github.com/${REPO}`,
   nav: [
-    { label: "Overlay", href: "#overlay" },
-    { label: "Stats", href: "#stats" },
-    { label: "Modes", href: "#modes" },
+    { label: "Try it", href: "#try" },
     { label: "Activity", href: `${DOWNLOAD}#activity` },
   ],
   cta: { label: "Download", href: DOWNLOAD },
   downloadPage: {
     nav: [
-      { label: "Overlay", href: "/pomodoro-overlay/#overlay" },
-      { label: "Stats", href: "/pomodoro-overlay/#stats" },
-      { label: "Modes", href: "/pomodoro-overlay/#modes" },
+      { label: "Try it", href: "/pomodoro-overlay/#try" },
       { label: "Activity", href: "#activity" },
     ],
     cta: { label: "Download", href: "#get" },
@@ -43,41 +36,27 @@ export const pomodoroOverlay = {
 
   features: [
     {
-      id: "overlay",
-      eyebrow: "Overlay",
-      title: "Always in view, never in the way.",
+      id: "try",
+      eyebrow: "Try it",
+      title: "Small enough to forget it is there.",
       bullets: [
-        { icon: "ph-push-pin", text: "Always on top", more: "A small overlay you can drag and resize. It snaps to a corner of the screen." },
-        { icon: "ph-brain", text: "Focus, break, stopwatch", more: "Focus, Short Break and Long Break phases, with a stopwatch tab when you do not want a countdown." },
-        { icon: "ph-fast-forward", text: "Starts the next phase for you", more: "Auto-start work and break phases, or turn it off and press START yourself." },
+        { icon: "ph-push-pin", text: "Always on top, tucked in a corner", more: "A small overlay you can drag and resize. It snaps to a corner of the screen and stays above your work." },
+        { icon: "ph-chart-bar", text: "Where the day went", more: "A week of focus time as bars, the rhythm of today and every session listed with how long it ran." },
+        { icon: "ph-moon-stars", text: "Work, Sleep, Gaming", more: "Switch from the tray or Settings. Each mode sets Windows Do Not Disturb on its own, and Sleep can run on a daily schedule." },
       ],
-      layout: "wide",
-      media: [img("overlay", "The overlay at full size on a red focus phase: phase tabs, a 25:00 countdown and a START button")],
-    },
-    {
-      id: "stats",
-      eyebrow: "Stats",
-      title: "See where the day went.",
-      bullets: [
-        { icon: "ph-chart-bar", text: "Focus per day", more: "A week of focus time as bars, with the total and the daily average." },
-        { icon: "ph-waveform", text: "The rhythm of a day", more: "Focus and breaks laid out along the day, so gaps and long runs stand out." },
-        { icon: "ph-list-bullets", text: "Every session listed", more: "Latest sessions with start and end times and how long each ran." },
+      layout: "live",
+      // This is the real app running in the page with invented data: press START, switch tabs, open the
+      // dashboard's gear for Settings and Modes.
+      media: [
+        {
+          w: 1000,
+          h: 620,
+          windows: [
+            { src: "/demos/pomodoro-overlay/index.html", label: "The Pomodoro Overlay timer", w: 260, h: 180, x: 28, y: 28, bare: true },
+            { src: "/demos/pomodoro-overlay/settings.html#dashboard", label: "The Pomodoro Overlay dashboard and settings", title: "Pomodoro Overlay", w: 620, h: 520, x: 340, y: 44 },
+          ],
+        },
       ],
-      layout: "split",
-      media: [img("dashboard", "The dashboard with a week of focus bars, 1h 40m focused today, breaks and idle time, a day rhythm strip and the latest sessions")],
-    },
-    {
-      id: "modes",
-      eyebrow: "Modes",
-      title: "One switch for the whole mood.",
-      bullets: [
-        { icon: "ph-moon-stars", text: "Work, Sleep, Gaming", more: "Switch from the tray or Settings. Sleep can run on a daily schedule." },
-        { icon: "ph-bell-slash", text: "Do Not Disturb per mode", more: "Each mode sets Windows Do Not Disturb on its own, and Sleep and Gaming can close a list of apps." },
-        { icon: "ph-coffee", text: "A break screen with snooze", more: "Breaks can take over the screen, with a snooze when you need five more minutes." },
-      ],
-      layout: "split",
-      flip: true,
-      media: [img("settings-modes", "The Modes settings page with the current mode, sleep schedule and per-mode Do Not Disturb toggles")],
     },
   ],
 

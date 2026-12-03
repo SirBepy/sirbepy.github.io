@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <script src="./mock-tauri.js"></script>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self' 'unsafe-inline' data:; img-src 'self' data: asset: https://asset.localhost; media-src 'self' data: asset: https://asset.localhost; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' http://ipc.localhost https://ipc.localhost" />
+  <title>Pomodoro Overlay</title>
+  <meta name="description" content="A lightweight desktop overlay timer that stays on top of your work, built with Tauri." />
+  <meta property="og:title" content="Pomodoro Overlay" />
+  <meta property="og:description" content="A lightweight desktop overlay timer that stays on top of your work, built with Tauri." />
+  <meta property="og:image" content="/favicon.png" />
+  <meta property="og:url" content="https://github.com/SirBepy/pomodoro-overlay" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" type="image/x-icon" href="./assets/favicon-DCXx5Pw-.ico" />
+  <link rel="icon" type="image/png" href="./assets/favicon-BzF4e1hU.png" />
+  <script type="module" crossorigin src="./assets/main-CNxkzlnz.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/stats-B5QOWc3P.js">
+  <link rel="modulepreload" crossorigin href="./assets/index-Dy2GOvfB.js">
+  <link rel="stylesheet" crossorigin href="./assets/stats-C2cAdgOS.css">
+  <link rel="stylesheet" crossorigin href="./assets/main-DleRXaPp.css">
+</head>
+
+<body>
+  <div id="app" class="phase-work">
+    <div class="button-wrapper">
+      <div class="top-bar hoverable">
+        <div class="phase-tabs">
+          <button class="tab-btn active" data-phase="work" title="Focus" aria-label="Focus"><i class="ph ph-brain"></i></button>
+          <button class="tab-btn" data-phase="short" title="Break" aria-label="Break"><i class="ph ph-coffee"></i></button>
+          <button class="tab-btn" data-phase="other" title="Stopwatch" aria-label="Stopwatch"><i class="ph ph-timer"></i></button>
+        </div>
+      </div>
+
+
+      <div class="bottom-bar hoverable">
+        <span></span>
+        <span></span>
+        <button id="play" class="start-btn"><i id="play-icon" class="play-icon ph-fill ph-play"></i><span id="play-label">START</span></button>
+        <button id="skip" class="start-btn hidden" title="Skip">
+          <i class="ph-fill ph-skip-forward"></i>
+        </button>
+        <button id="snooze" class="start-btn hidden">SNOOZE</button>
+      </div>
+    </div>
+    <div class="timer">25:00</div>
+    <!-- Bar form only: the Stopwatch's day total beside the time (empty otherwise);
+         see body.is-bar in base.css. -->
+    <span class="bar-label"></span>
+    <!-- Stopwatch hover: .timer-total (digits swapped in small windows) and
+         .elapsed-line (run + total under the digits); see base.css. -->
+    <div class="timer-total"></div>
+    <div class="elapsed-line hoverable">
+      <span class="elapsed-run"></span>
+      <span class="elapsed-sep"> · </span>
+      <span class="elapsed-total"></span>
+    </div>
+  </div>
+
+  <div class="resize-handle resize-nw" data-dir="NorthWest"></div>
+  <div class="resize-handle resize-ne" data-dir="NorthEast"></div>
+  <div class="resize-handle resize-sw" data-dir="SouthWest"></div>
+  <div class="resize-handle resize-se" data-dir="SouthEast"></div>
+
+</body>
+
+</html>

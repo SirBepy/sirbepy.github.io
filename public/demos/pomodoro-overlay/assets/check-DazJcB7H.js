@@ -1,0 +1,1 @@
+import"./stats-B5QOWc3P.js";async function i(n,l){let a=0,d=null;await n.downloadAndInstall(t=>{t.event==="Started"?d=t.data.contentLength??null:t.event==="Progress"&&(a+=t.data.chunkLength),l==null||l({downloaded:a,total:d})})}export{i as downloadAndInstallWithProgress};

@@ -6,6 +6,7 @@ import { sharedFooter } from "../../data/landingPages/footer.js";
 import { pickBackground, startBackground } from "./backgrounds.js";
 import { initFeatureBackdrop } from "./bgcards.js";
 import { glideTo, moveTo, sizeOf } from "./glide.js";
+import { showCommitChart } from "./chart-rule.js";
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -89,9 +90,31 @@ const head = (eyebrow, title, { lede = "", bullets: list = [], center = false } 
     ${bullets(list)}
   </div>`;
 
+// A live demo: the project's real UI, running in iframes on a faux desktop. The stage is drawn at
+// a fixed design size (w x h) and scaled down to fit by initLive, so window positions are plain
+// design pixels. A window with `bare: true` has no title bar (an undecorated overlay).
+function liveStage(s) {
+  const wins = s.windows
+    .map((win) => {
+      const bar = win.bare
+        ? ""
+        : `<div class="lp-live-bar"><i></i><i></i><i></i><span>${esc(win.title ?? "")}</span></div>`;
+      return `<div class="lp-live-win${win.bare ? " is-bare" : ""}" style="left:${win.x}px;top:${win.y}px;width:${win.w}px">
+        ${bar}
+        <iframe src="${esc(win.src)}" title="${esc(win.label)}" loading="lazy" style="width:${win.w}px;height:${win.h}px" allow="clipboard-write"></iframe>
+      </div>`;
+    })
+    .join("");
+  return `<div class="lp-live" data-w="${s.w}" data-h="${s.h}" style="--w:${s.w};--h:${s.h}">
+    <div class="lp-live-inner" style="width:${s.w}px;height:${s.h}px">${wins}</div>
+  </div>`;
+}
+
 function featureMedia(f) {
   const m = f.media;
   switch (f.layout) {
+    case "live":
+      return liveStage(m[0]);
     case "phones":
       return `<div class="lp-phones">${m.map((p, i) => `<div class="lp-phones-item" style="--i:${i}">${shot(p, { kind: "phone", sizes: "(min-width: 900px) 30vw, 80vw" })}</div>`).join("")}</div>`;
     case "duo":
@@ -106,7 +129,7 @@ function featureMedia(f) {
 }
 
 function featureSection(f) {
-  const centered = f.layout === "wide" || f.layout === "duo" || f.layout === "phones";
+  const centered = f.layout === "wide" || f.layout === "duo" || f.layout === "phones" || f.layout === "live";
   const text = head(f.eyebrow, esc(f.title), { bullets: f.bullets, center: centered });
   if (centered) {
     return `<section class="lp-section lp-feature lp-feature--${f.layout}" id="${f.id}" data-reveal>
@@ -250,7 +273,7 @@ function activitySection(a, releases = "") {
       return `<li class="lp-bar${n === 0 ? " is-empty" : ""}" style="--h:${(n / max).toFixed(3)};--i:${i}" data-when="${when}" data-count="${count}" tabindex="0" aria-label="${when}: ${count}"></li>`;
     })
     .join("");
-  const chart = `<div class="lp-chart-card lp-spot">
+  const chart = !showCommitChart(a.weekly) ? "" : `<div class="lp-chart-card lp-spot">
           <p class="lp-chart-title">Commits per week, last ${a.weekly.length} weeks</p>
           <ol class="lp-chart" aria-label="Commits per week">${bars}</ol>
           <div class="lp-tip" aria-hidden="true"></div>
@@ -772,6 +795,17 @@ function mount(root, data, build) {
   initChartTip(root);
   initCopy(root);
   initFeatureBackdrop(root, data);
+  initLive(root);
+}
+
+// Scales each live stage from its design size to the width it has, never above 1:1.
+function initLive(root) {
+  for (const stage of root.querySelectorAll(".lp-live")) {
+    const w = Number(stage.dataset.w);
+    const fit = () => stage.style.setProperty("--s", Math.min(1, stage.clientWidth / w).toFixed(4));
+    new ResizeObserver(fit).observe(stage);
+    fit();
+  }
 }
 
 export function renderLandingPage(root, data) {
