@@ -1,5 +1,4 @@
 const REPO = "SirBepy/pomodoro-overlay";
-const DOWNLOAD = "/pomodoro-overlay/download/";
 
 export const pomodoroOverlay = {
   slug: "pomodoro-overlay",
@@ -13,48 +12,61 @@ export const pomodoroOverlay = {
   branch: "main",
   githubUrl: `https://github.com/${REPO}`,
   nav: [
-    { label: "Try it", href: "#try" },
-    { label: "Activity", href: `${DOWNLOAD}#activity` },
+    { label: "Overlay", href: "#overlay" },
+    { label: "Dashboard", href: "#dashboard" },
+    { label: "Download", href: "#get" },
+    { label: "Activity", href: "#activity" },
   ],
-  cta: { label: "Download", href: DOWNLOAD },
-  downloadPage: {
-    nav: [
-      { label: "Try it", href: "/pomodoro-overlay/#try" },
-      { label: "Activity", href: "#activity" },
-    ],
-    cta: { label: "Download", href: "#get" },
-  },
-  activityOnHome: false,
+  cta: { label: "Download", href: "#get" },
+  // A small app: the download cards and the activity sit on this page, there is no second page.
+  onePage: true,
 
   hero: {
     eyebrow: "A Pomodoro timer for Windows",
     title: ["A timer that stays on top.", "And out of your way."],
-    primary: { label: "Download", href: DOWNLOAD, icon: "ph-download-simple" },
+    primary: { label: "Download", href: "#get", icon: "ph-download-simple" },
     secondary: { label: "View on GitHub", href: `https://github.com/${REPO}`, icon: "ph-github-logo" },
     meta: "Windows",
   },
 
   features: [
     {
-      id: "try",
-      eyebrow: "Try it",
+      id: "overlay",
+      eyebrow: "Overlay",
       title: "Small enough to forget it is there.",
       bullets: [
         { icon: "ph-push-pin", text: "Always on top, tucked in a corner", more: "A small overlay you can drag and resize. It snaps to a corner of the screen and stays above your work." },
-        { icon: "ph-chart-bar", text: "Where the day went", more: "A week of focus time as bars, the rhythm of today and every session listed with how long it ran." },
-        { icon: "ph-moon-stars", text: "Work, Sleep, Gaming", more: "Switch from the tray or Settings. Each mode sets Windows Do Not Disturb on its own, and Sleep can run on a daily schedule." },
+        { icon: "ph-eye-slash", text: "Vanishes when you point at it", more: "While a timer runs it fades back and disappears under the pointer, so it never blocks what is behind it. Hold Alt to grab it." },
+        { icon: "ph-brain", text: "Focus, break, stopwatch", more: "Focus, Short Break and Long Break phases, plus a stopwatch tab for when you do not want a countdown." },
       ],
       layout: "live",
-      // This is the real app running in the page with invented data: press START, switch tabs, open the
-      // dashboard's gear for Settings and Modes.
+      // The real app running in the page with invented data. Press START, then point at it, then hold Alt.
       media: [
         {
-          w: 1000,
-          h: 620,
-          windows: [
-            { src: "/demos/pomodoro-overlay/index.html", label: "The Pomodoro Overlay timer", w: 260, h: 180, x: 28, y: 28, bare: true },
-            { src: "/demos/pomodoro-overlay/settings.html#dashboard", label: "The Pomodoro Overlay dashboard and settings", title: "Pomodoro Overlay", w: 620, h: 520, x: 340, y: 44 },
-          ],
+          w: 560,
+          h: 340,
+          note: "Press START, point at it, hold Alt to drag it.",
+          windows: [{ src: "/demos/pomodoro-overlay/index.html", label: "The Pomodoro Overlay timer", w: 260, h: 180, x: 24, y: 24, bare: true }],
+        },
+      ],
+    },
+    {
+      id: "dashboard",
+      eyebrow: "Dashboard",
+      title: "See where the day went.",
+      bullets: [
+        { icon: "ph-chart-bar", text: "Focus per day", more: "A week of focus time as bars, with the total and the daily average." },
+        { icon: "ph-moon-stars", text: "Work, Sleep, Gaming modes", more: "Switch from the tray or Settings. Each mode sets Windows Do Not Disturb on its own, and Sleep can run on a daily schedule." },
+        { icon: "ph-list-bullets", text: "Every session listed", more: "The rhythm of today and every session with when it started and how long it ran." },
+      ],
+      layout: "live",
+      flip: true,
+      media: [
+        {
+          w: 560,
+          h: 600,
+          note: "Open the gear for Settings and Modes.",
+          windows: [{ src: "/demos/pomodoro-overlay/settings.html#dashboard", label: "The Pomodoro Overlay dashboard and settings", title: "Pomodoro Overlay", w: 500, h: 520, x: 30, y: 24 }],
         },
       ],
     },

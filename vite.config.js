@@ -18,7 +18,6 @@ export default defineConfig({
         conductor: page('conductor/index.html'),
         conductorDownload: page('conductor/download/index.html'),
         pomodoroOverlay: page('pomodoro-overlay/index.html'),
-        pomodoroOverlayDownload: page('pomodoro-overlay/download/index.html'),
         hubbub: page('hubbub/index.html'),
         hubbubSdk: page('hubbub/sdk/index.html'),
       },

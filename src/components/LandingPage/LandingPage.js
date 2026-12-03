@@ -105,9 +105,9 @@ function liveStage(s) {
       </div>`;
     })
     .join("");
-  return `<div class="lp-live" data-w="${s.w}" data-h="${s.h}" style="--w:${s.w};--h:${s.h}">
+  return `<div class="lp-live-wrap"><div class="lp-live" data-w="${s.w}" data-h="${s.h}" style="--w:${s.w};--h:${s.h}">
     <div class="lp-live-inner" style="width:${s.w}px;height:${s.h}px">${wins}</div>
-  </div>`;
+  </div>${s.note ? `<p class="lp-live-note">${esc(s.note)}</p>` : ""}</div>`;
 }
 
 function featureMedia(f) {
@@ -129,7 +129,7 @@ function featureMedia(f) {
 }
 
 function featureSection(f) {
-  const centered = f.layout === "wide" || f.layout === "duo" || f.layout === "phones" || f.layout === "live";
+  const centered = f.layout === "wide" || f.layout === "duo" || f.layout === "phones";
   const text = head(f.eyebrow, esc(f.title), { bullets: f.bullets, center: centered });
   if (centered) {
     return `<section class="lp-section lp-feature lp-feature--${f.layout}" id="${f.id}" data-reveal>
@@ -247,6 +247,17 @@ function downloadPageSection(d, githubUrl) {
   </section>`;
 }
 
+// A one-page project (`onePage: true`) puts the same cards in a section of the home page.
+function downloadHomeSection(d, githubUrl) {
+  return `<section class="lp-section lp-download-page" id="get" data-reveal>
+    <div class="lp-wrap">
+      ${head("Download", esc(d.title), { lede: d.sub, center: true })}
+      ${downloadCards(d)}
+      <p class="lp-download-more"><a class="lp-btn lp-btn--ghost" href="${esc(githubUrl)}" target="_blank" rel="noopener noreferrer">${icon("ph-github-logo")}View on GitHub</a></p>
+    </div>
+  </section>`;
+}
+
 // The latest releases sit under the activity numbers (live from GitHub, snapshot as fallback).
 function releasesCard(d, githubUrl) {
   return `<div class="lp-list-card lp-spot">
@@ -346,7 +357,8 @@ function pageHtml(d) {
     ${d.steps ? stepsSection(d.steps) : ""}
     ${d.features.map(featureSection).join("")}
     ${d.build ? buildSection(d.build) : ""}
-    ${d.activityOnHome === false ? "" : activitySection(d.activity)}`
+    ${d.onePage ? downloadHomeSection(d.download, d.githubUrl) : ""}
+    ${d.onePage ? activitySection(d.activity, releasesCard(d.download, d.githubUrl)) : d.activityOnHome === false ? "" : activitySection(d.activity)}`
   );
 }
 
@@ -806,6 +818,55 @@ function initLive(root) {
     new ResizeObserver(fit).observe(stage);
     fit();
   }
+
+  const front = (win) => {
+    for (const w of root.querySelectorAll(".lp-live-win")) w.style.zIndex = w === win ? "2" : "1";
+  };
+
+  // Moves a window by a pointer delta in screen pixels, kept inside its stage.
+  const nudge = (win, dx, dy) => {
+    const stage = win.closest(".lp-live");
+    const s = Number(getComputedStyle(stage).getPropertyValue("--s")) || 1;
+    const inner = win.parentElement;
+    const maxX = inner.offsetWidth - win.offsetWidth;
+    const maxY = inner.offsetHeight - win.offsetHeight;
+    win.style.left = `${clamp(win.offsetLeft + dx / s, 0, maxX)}px`;
+    win.style.top = `${clamp(win.offsetTop + dy / s, 0, maxY)}px`;
+  };
+
+  // Title bars drag their window.
+  root.addEventListener("pointerdown", (e) => {
+    const bar = e.target.closest?.(".lp-live-bar");
+    if (!bar) return;
+    const win = bar.parentElement;
+    front(win);
+    bar.setPointerCapture(e.pointerId);
+    let x = e.clientX;
+    let y = e.clientY;
+    const move = (m) => {
+      nudge(win, m.clientX - x, m.clientY - y);
+      x = m.clientX;
+      y = m.clientY;
+    };
+    const up = () => {
+      bar.removeEventListener("pointermove", move);
+      bar.removeEventListener("pointerup", up);
+      bar.removeEventListener("pointercancel", up);
+    };
+    bar.addEventListener("pointermove", move);
+    bar.addEventListener("pointerup", up);
+    bar.addEventListener("pointercancel", up);
+  });
+
+  // An undecorated app window has no bar: its own page drags it by posting pointer deltas up
+  // (the demo's stand-in for the OS drag region), and a press anywhere in it brings it forward.
+  window.addEventListener("message", (e) => {
+    if (e.data?.lpDrag === undefined) return;
+    const frame = [...root.querySelectorAll(".lp-live-win iframe")].find((f) => f.contentWindow === e.source);
+    if (!frame) return;
+    front(frame.parentElement);
+    if (e.data.lpDrag === "move") nudge(frame.parentElement, e.data.dx, e.data.dy);
+  });
 }
 
 export function renderLandingPage(root, data) {

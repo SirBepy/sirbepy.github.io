@@ -36,12 +36,41 @@
     return out;
   }
 
-  var settings = { work_minutes: 25, short_break_minutes: 5, long_break_minutes: 15, sessions_before_long_break: 4, corner: "tl", width: 260, height: 180, idle_opacity: 0.3, sound_enabled: false, sound_path: null, volume: 0, autostart: false, always_on_top: true, auto_start_work: true, auto_start_break: true, return_to_corner_seconds: 3, fade_when: "running", reset_on_restart: false, editable_when_paused: false, ltr_time_entry: true, fullscreen_on_break: false, keep_awake_during_fullscreen: true, pause_music: "break", dnd_on_focus: true, click_through_modifier: "none", keybind_pause: "Alt+Shift+2", keybind_skip: "Alt+Shift+1", keybind_show_hide: "Alt+Shift+4", keybind_snooze: "Alt+Shift+3", idle_gap_cap_minutes: 240, stats_retention_days: 30, meeting_detection_enabled: true, hide_from_capture: true, meeting_apps: "zoom, teams, slack", meeting_browsers: "chrome, edge", keybind_meeting_toggle: null, meeting_end_action: "break", meeting_break_fullscreen: false, overlay_form: "box", bar_monitor: "secondary", bar_edge: "top", bar_size: "medium", bar_thickness: 0, hide_when_widget_hosted: true, sleep_flags: "dnd", sleep_close_apps: "", sleep_dnd: true, sleep_schedule_enabled: true, sleep_start: "01:00", sleep_end: "09:00", gaming_flags: "dnd", gaming_close_apps: "", gaming_dnd: true, work_dnd: true, theme: "dark" };
+  var settings = { work_minutes: 25, short_break_minutes: 5, long_break_minutes: 15, sessions_before_long_break: 4, corner: "tl", width: 260, height: 180, idle_opacity: 0.3, sound_enabled: false, sound_path: null, volume: 0, autostart: false, always_on_top: true, auto_start_work: true, auto_start_break: true, return_to_corner_seconds: 3, fade_when: "running", reset_on_restart: false, editable_when_paused: false, ltr_time_entry: true, fullscreen_on_break: false, keep_awake_during_fullscreen: true, pause_music: "break", dnd_on_focus: true, click_through_modifier: "alt", keybind_pause: "Alt+Shift+2", keybind_skip: "Alt+Shift+1", keybind_show_hide: "Alt+Shift+4", keybind_snooze: "Alt+Shift+3", idle_gap_cap_minutes: 240, stats_retention_days: 30, meeting_detection_enabled: true, hide_from_capture: true, meeting_apps: "zoom, teams, slack", meeting_browsers: "chrome, edge", keybind_meeting_toggle: null, meeting_end_action: "break", meeting_break_fullscreen: false, overlay_form: "box", bar_monitor: "secondary", bar_edge: "top", bar_size: "medium", bar_thickness: 0, hide_when_widget_hosted: true, sleep_flags: "dnd", sleep_close_apps: "", sleep_dnd: true, sleep_schedule_enabled: true, sleep_start: "01:00", sleep_end: "09:00", gaming_flags: "dnd", gaming_close_apps: "", gaming_dnd: true, work_dnd: true, theme: "dark" };
   var mode = "work";
-  // The real app asks the OS where the cursor is; a page only knows its own pointer.
-  var over = false;
-  document.documentElement.addEventListener("mouseenter", function () { over = true; });
-  document.documentElement.addEventListener("mouseleave", function () { over = false; });
+  // The real app asks the OS where the cursor is and whether Alt is down; a page only knows its own
+  // pointer and the keys it sees, so both are tracked from events (Alt is also read from the top
+  // page, because focus is usually outside the demo frame).
+  var over = false, altHeld = false;
+  var root = document.documentElement;
+  root.addEventListener("mouseenter", function (e) { over = true; altHeld = e.altKey; });
+  root.addEventListener("mouseleave", function () { over = false; });
+  root.addEventListener("mousemove", function (e) { altHeld = e.altKey; });
+  [window, top].forEach(function (w) {
+    try {
+      w.addEventListener("keydown", function (e) { if (e.key === "Alt") altHeld = true; });
+      w.addEventListener("keyup", function (e) { if (e.key === "Alt") altHeld = false; });
+      w.addEventListener("blur", function () { altHeld = false; });
+    } catch (e) {}
+  });
+
+  // Dragging the page moves the demo window: the real app has an OS drag region, so every press that
+  // is not on a control starts one, and the deltas go up to the landing page.
+  if (top !== window) {
+    root.addEventListener("mousedown", function (e) {
+      var isOverlay = /index\.html$|\/$/.test(location.pathname);
+      if (!isOverlay || e.button !== 0 || e.target.closest("button, input, select, textarea, a, .resize-handle, .timer-edit")) {
+        top.postMessage({ lpDrag: "front" }, "*");
+        return;
+      }
+      var x = e.screenX, y = e.screenY;
+      top.postMessage({ lpDrag: "front" }, "*");
+      function move(m) { top.postMessage({ lpDrag: "move", dx: m.screenX - x, dy: m.screenY - y }, "*"); x = m.screenX; y = m.screenY; }
+      function up() { document.removeEventListener("mousemove", move, true); document.removeEventListener("mouseup", up, true); }
+      document.addEventListener("mousemove", move, true);
+      document.addEventListener("mouseup", up, true);
+    });
+  }
 
   function emit(name, payload) {
     (shared.bus[name] || []).slice().forEach(function (fn) { try { fn({ event: name, payload: payload }); } catch (e) {} });
@@ -62,7 +91,7 @@
       case "get_corner_position": return Promise.resolve([0, 0]);
       case "get_version_info": return Promise.resolve({ version: "0.3.36", name: "Pomodoro Overlay" });
       case "is_cursor_over_window": return Promise.resolve(over);
-      case "is_modifier_held": return Promise.resolve(false);
+      case "is_modifier_held": return Promise.resolve(altHeld);
       case "media_pause_if_playing": return Promise.resolve(false);
       default: return Promise.resolve(null);
     }

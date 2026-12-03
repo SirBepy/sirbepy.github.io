@@ -918,6 +918,23 @@ html:has(.lp) {
   margin-left: 6px;
 }
 
+.lp-live-bar {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.lp-live-bar:active {
+  cursor: grabbing;
+}
+
+.lp-live-note {
+  margin: 0.9rem 0 0;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--lp-muted, rgba(255, 255, 255, 0.55));
+}
+
 /* duo */
 .lp-duo {
   display: grid;
