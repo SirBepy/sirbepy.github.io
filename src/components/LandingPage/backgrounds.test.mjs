@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { BACKGROUNDS, DIRECTIONS, easeToward, pickBackground, tuneFor } from "./backgrounds.js";
 import { hubbub } from "../../data/landingPages/hubbub.js";
 import { conductor } from "../../data/landingPages/conductor.js";
+import { pomodoroOverlay } from "../../data/landingPages/pomodoro-overlay.js";
 
 test("an eased pointer reaction builds slowly and reaches about 95% after its ease time", () => {
   assert.equal(easeToward(0, 1, 0.016, 0, 0), 1);
@@ -27,7 +28,7 @@ test("bubbles react slowly, and every background has a full set of values", () =
 
 test("every footer starts with Source, then Releases or Play, then Privacy", () => {
   const rank = { Source: 0, Releases: 1, Play: 1, Privacy: 2 };
-  for (const page of [conductor, hubbub]) {
+  for (const page of [conductor, hubbub, pomodoroOverlay]) {
     const ranks = page.footer.links.map((l) => rank[l.label] ?? 3);
     assert.equal(ranks[0], 0, page.slug);
     assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b), page.slug);
