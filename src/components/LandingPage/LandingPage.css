@@ -283,7 +283,11 @@ html:has(.lp) {
 .lp-h1 span {
   display: block;
 }
+/* background-clip: text paints only inside the line box, so the tight line-height shaves the
+   descenders of p, y and g; the padding gives them room and the margin keeps the layout. */
 .lp-h1 span:last-child {
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
   background: linear-gradient(100deg, var(--lp-accent), var(--lp-accent-2));
   -webkit-background-clip: text;
   background-clip: text;

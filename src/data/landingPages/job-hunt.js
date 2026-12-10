@@ -28,7 +28,7 @@ export const jobHunt = {
 
   hero: {
     eyebrow: "Free and open source",
-    title: ["Your AI interviews you.", "Then it applies for you."],
+    title: ["Stop searching for jobs.", "Let your AI do it."],
     primary: { label: "Get it on GitHub", href: `https://github.com/${REPO}`, icon: "ph-github-logo" },
     secondary: { label: "See how it works", href: "#interview", icon: "ph-arrow-down" },
     meta: "Runs on your own computer, with your own AI assistant",
