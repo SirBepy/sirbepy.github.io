@@ -1,14 +1,14 @@
 // Every shot is the real board running on made-up data (a pretend person, Sam Rivera). Desktop only:
 // the board is a local desktop app, so there are no phone frames.
-const img = (file, alt) => ({ src: `/images/job-hunt/${file}.webp`, w: 2400, h: 1350, alt });
+const img = (file, alt) => ({ src: `/images/sirjobsalot/${file}.webp`, w: 2400, h: 1350, alt });
 
 // The public copy of the project. Links go live once that repo is published.
-const REPO = "SirBepy/job-hunt";
+const REPO = "SirBepy/sirjobsalot";
 
-export const jobHunt = {
-  slug: "job-hunt",
-  name: "Job Hunt",
-  icon: "/images/job-hunt/favicon.png",
+export const sirjobsalot = {
+  slug: "sirjobsalot",
+  name: "sirjobsalot",
+  icon: "/images/sirjobsalot/favicon.png",
   // The amber and emerald of the app icon.
   theme: { accent: "#f59e0b", accent2: "#34d399" },
   // Slow rising sparks; Conductor has constellation, Hubbub bubbles, Pomodoro waves.

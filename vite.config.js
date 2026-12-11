@@ -18,7 +18,7 @@ export default defineConfig({
         conductor: page('conductor/index.html'),
         conductorDownload: page('conductor/download/index.html'),
         pomodoroOverlay: page('pomodoro-overlay/index.html'),
-        jobHunt: page('job-hunt/index.html'),
+        sirjobsalot: page('sirjobsalot/index.html'),
         hubbub: page('hubbub/index.html'),
         hubbubSdk: page('hubbub/sdk/index.html'),
       },

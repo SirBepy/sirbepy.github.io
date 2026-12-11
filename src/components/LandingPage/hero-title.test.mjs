@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 // The gradient line is clipped to its own text box, so without bottom padding the descenders of
-// p, y and g are shaved flat (seen on the Job Hunt hero).
+// p, y and g are shaved flat (seen on the sirjobsalot hero).
 test("the gradient hero line leaves room for descenders", () => {
   const css = readFileSync(new URL("./LandingPage.css", import.meta.url), "utf8");
   const rule = css.match(/\.lp-h1 span:last-child\s*\{([^}]*)\}/);
