@@ -17,6 +17,7 @@ export const sirjobsalot = {
   branch: "main",
   githubUrl: `https://github.com/${REPO}`,
   nav: [
+    { label: "Start", href: "#start" },
     { label: "Interview", href: "#interview" },
     { label: "Notes", href: "#notes" },
     { label: "Apply", href: "#apply" },
@@ -99,6 +100,29 @@ export const sirjobsalot = {
       media: [img("board-home", "The Opportunities board: a Needs you list, applications sent per day, and the applied jobs with their reply status")],
     },
   ],
+
+  // The same prompt sits in the repo README ("Start here"); change both together.
+  build: {
+    id: "start",
+    eyebrow: "Start here",
+    title: "Paste this into your AI assistant.",
+    body: "Works with Claude Code or any assistant that can run commands on your computer.",
+    flip: true,
+    link: { label: "Read the setup guide", href: `https://github.com/${REPO}/blob/main/ONBOARDING.md` },
+    code: {
+      file: "prompt",
+      caption: "The prompt that starts the setup",
+      text: [
+        "I want to set up sirjobsalot, a job-hunt tool that runs on my computer.",
+        "",
+        `1. Clone https://github.com/${REPO} and open it.`,
+        "2. Read ONBOARDING.md and CLAUDE.md in the checkout, then interview me, one question at a time.",
+        "3. Create my home folder: run uv sync, then uv run python -m job_hunt.home init --activate",
+        "4. Follow FRIEND-APPLY.md: fill forms only. I click Submit myself, until I tell you in my own words that you may submit.",
+        "5. Use only my own data, from my home folder. Never invent a fact (mark it [CONFIRM] and ask), never log in for me, type my credentials or solve a CAPTCHA, and never use anyone else's data or permissions.",
+      ].join("\n"),
+    },
+  },
 
   footer: {
     links: [{ label: "Source", href: `https://github.com/${REPO}`, icon: "ph-code" }],
