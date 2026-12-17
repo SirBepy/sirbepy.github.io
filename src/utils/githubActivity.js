@@ -80,6 +80,15 @@ export async function fetchRepoActivity(repo, branch) {
   return out;
 }
 
+// Releases of several repos as one newest-first list. A label turns "v1.1.4" and "v0.11.1" into
+// "SirSay for Android v1.1.4" and "SirSay for Windows v0.11.1", which say which app they belong to.
+export function mergeReleases(groups, limit = 4) {
+  return groups
+    .flatMap(({ label, releases = [] }) => releases.map((r) => ({ ...r, name: label ? `${label} ${r.tag}` : r.name })))
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
+    .slice(0, limit);
+}
+
 export function relativeTime(iso, now = Date.now()) {
   const seconds = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
   const steps = [

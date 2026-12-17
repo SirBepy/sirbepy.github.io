@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BACKGROUNDS, DIRECTIONS, easeToward, pickBackground, tuneFor } from "./backgrounds.js";
+import { BACKGROUNDS, DIRECTIONS, VOICE_PATHS, easeToward, pickBackground, tuneFor } from "./backgrounds.js";
 import { hubbub } from "../../data/landingPages/hubbub.js";
 import { conductor } from "../../data/landingPages/conductor.js";
 import { pomodoroOverlay } from "../../data/landingPages/pomodoro-overlay.js";
 import { sirjobsalot } from "../../data/landingPages/sirjobsalot.js";
+import { sirsay } from "../../data/landingPages/sirsay.js";
 
 test("an eased pointer reaction builds slowly and reaches about 95% after its ease time", () => {
   assert.equal(easeToward(0, 1, 0.016, 0, 0), 1);
@@ -17,8 +18,10 @@ test("an eased pointer reaction builds slowly and reaches about 95% after its ea
 test("bubbles react slowly, and every background has a full set of values", () => {
   assert.ok(tuneFor("bubbles").easeIn > 0.5);
   for (const kind of BACKGROUNDS) {
-    const { direction, ...numbers } = tuneFor(kind);
+    const { direction, path, ...numbers } = tuneFor(kind);
     assert.equal(Object.keys(numbers).length, 8, kind);
+    assert.equal(path !== undefined, kind === "voice", kind);
+    if (path) assert.ok(path in VOICE_PATHS, kind);
     assert.ok(Object.values(numbers).every(Number.isFinite), kind);
     assert.equal(direction !== undefined, kind === "grid" || kind === "orbs", kind);
     if (direction) assert.ok(direction in DIRECTIONS, kind);
@@ -29,7 +32,7 @@ test("bubbles react slowly, and every background has a full set of values", () =
 
 test("every footer starts with Source, then Releases or Play, then Privacy", () => {
   const rank = { Source: 0, Releases: 1, Play: 1, Privacy: 2 };
-  for (const page of [conductor, hubbub, pomodoroOverlay, sirjobsalot]) {
+  for (const page of [conductor, hubbub, pomodoroOverlay, sirjobsalot, sirsay]) {
     const ranks = page.footer.links.map((l) => rank[l.label] ?? 3);
     assert.equal(ranks[0], 0, page.slug);
     assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b), page.slug);
@@ -37,7 +40,8 @@ test("every footer starts with Source, then Releases or Play, then Privacy", () 
 });
 
 test("no two landing pages share an ambient background", () => {
-  const kinds = [conductor, hubbub, pomodoroOverlay, sirjobsalot].map((p) => p.background);
+  const kinds = [conductor, hubbub, pomodoroOverlay, sirjobsalot, sirsay].map((p) => p.background);
   assert.equal(new Set(kinds).size, kinds.length, kinds.join(", "));
   assert.ok(BACKGROUNDS.includes(sirjobsalot.background));
+  assert.ok(BACKGROUNDS.includes(sirsay.background));
 });

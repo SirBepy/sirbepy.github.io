@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fetchRepoActivity, formatBytes, relativeTime } from "./githubActivity.js";
+import { fetchRepoActivity, formatBytes, mergeReleases, relativeTime } from "./githubActivity.js";
 
 const NOW = Date.parse("2026-12-01T12:00:00Z");
 
@@ -59,4 +59,17 @@ test("fetchRepoActivity does not cache a result when one request failed", async 
 test("fetchRepoActivity returns an empty object when GitHub refuses every request", async () => {
   stubFetch(() => ({ ok: false, status: 403, headers: { get: () => null } }));
   assert.deepEqual(await fetchRepoActivity("o/r", "master"), {});
+});
+
+test("mergeReleases lists several repos newest first and labels each release with its app", () => {
+  const rel = (tag, date) => ({ tag, name: tag, date });
+  const out = mergeReleases(
+    [
+      { label: "App A", releases: [rel("v1.1.4", "2026-12-16T00:00:00Z"), rel("v1.1.3", "2026-12-15T00:00:00Z")] },
+      { label: "App B", releases: [rel("v0.11.1", "2026-12-15T12:00:00Z")] },
+      { label: "App C" },
+    ],
+    2
+  );
+  assert.deepEqual(out.map((r) => r.name), ["App A v1.1.4", "App B v0.11.1"]);
 });

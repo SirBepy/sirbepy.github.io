@@ -1,7 +1,7 @@
 import "@phosphor-icons/web/regular";
 import "@phosphor-icons/web/fill";
 import "./LandingPage.css";
-import { fetchRepoActivity, formatBytes, relativeTime } from "../../utils/githubActivity.js";
+import { fetchRepoActivity, formatBytes, mergeReleases, relativeTime } from "../../utils/githubActivity.js";
 import { sharedFooter } from "../../data/landingPages/footer.js";
 import { pickBackground, startBackground } from "./backgrounds.js";
 import { initFeatureBackdrop } from "./bgcards.js";
@@ -180,6 +180,34 @@ function buildSection(b) {
         <p class="lp-build-link"><a class="lp-btn lp-btn--ghost" href="${esc(b.link.href)}"${extAttrs(b.link.href)}>${icon("ph-book-open-text")}${esc(b.link.label)}</a></p>
       </div>
       <div class="lp-split-media">${codeFigure(b.code)}</div>
+    </div>
+  </section>`;
+}
+
+// A ledger of what the project stands on. Each row is a native <details>, so it opens from the
+// keyboard with no script, and `name` keeps one row open at a time.
+function creditsSection(c) {
+  const row = (r) => `<details class="lp-credit" name="credits">
+    <summary>
+      <span class="lp-credit-icon">${icon(r.icon)}</span>
+      <span class="lp-credit-main">
+        <span class="lp-credit-name">${esc(r.name)}<small>by ${esc(r.by)}</small></span>
+        <span class="lp-credit-line">${esc(r.line)}</span>
+      </span>
+      <span class="lp-credit-tags"><span class="lp-credit-tag">${esc(r.tag)}</span>${r.license ? `<span class="lp-credit-lic">${esc(r.license)}</span>` : ""}</span>
+      ${icon("ph-caret-down", "lp-credit-caret")}
+    </summary>
+    <div class="lp-credit-body">
+      <p class="lp-credit-label">${r.license ? "What SirSay did" : "How SirSay uses it"}</p>
+      <ul>${r.did.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+      ${r.note ? `<p class="lp-credit-note">${esc(r.note)}</p>` : ""}
+      <p class="lp-credit-links">${r.links.map((l) => `<a class="lp-link" href="${esc(l.href)}"${extAttrs(l.href)}>${esc(l.label)}${icon("ph-arrow-up-right")}</a>`).join("")}</p>
+    </div>
+  </details>`;
+  return `<section class="lp-section lp-credits" id="${c.id}" data-reveal>
+    <div class="lp-wrap lp-credits-grid">
+      ${head(c.eyebrow, esc(c.title), { lede: c.lede })}
+      <div class="lp-credit-list">${c.items.map(row).join("")}</div>
     </div>
   </section>`;
 }
@@ -364,6 +392,7 @@ function pageHtml(d) {
     ${d.steps ? stepsSection(d.steps) : ""}
     ${d.features.map(featureSection).join("")}
     ${d.build ? buildSection(d.build) : ""}
+    ${d.credits ? creditsSection(d.credits) : ""}
     ${d.onePage ? downloadHomeSection(d.download, d.githubUrl) : ""}
     ${d.onePage ? activitySection(d.activity, releasesCard(d.download, d.githubUrl)) : d.activityOnHome === false ? "" : activitySection(d.activity)}`
   );
@@ -712,13 +741,14 @@ function markCurrentOs(root) {
 // Network URLs only become links when they point at GitHub over https.
 const safeUrl = (u) => (/^https:\/\/(github\.com|objects\.githubusercontent\.com)\//.test(u ?? "") ? u : null);
 
-function applyDownloads(root, data, live) {
+// `byRepo` holds the live numbers of every extra repo a project ships from (see `download.releaseRepos`).
+function applyDownloads(root, data, live, byRepo = {}) {
   for (const item of data.download?.items ?? []) {
     if (!item.asset) continue;
     const card = root.querySelector(`[data-download="${item.id}"]`);
     if (!card) continue;
     const re = new RegExp(item.asset);
-    for (const release of live.releases ?? []) {
+    for (const release of (item.repo && byRepo[item.repo]?.releases) || live.releases || []) {
       const asset = release.assets.find((a) => re.test(a.name));
       const url = asset && safeUrl(asset.url);
       if (!url) continue;
@@ -731,10 +761,13 @@ function applyDownloads(root, data, live) {
   }
 }
 
-function applyReleases(root, data, live) {
+function applyReleases(root, data, live, byRepo = {}) {
   const list = root.querySelector('[data-activity="list"]');
   if (!list) return;
-  const releases = (live.releases ?? []).slice(0, 4).map((r) => ({ title: r.name, date: r.date, url: safeUrl(r.url) }));
+  // Apps that ship from separate repos list their releases together, newest first, each labelled.
+  const groups = data.download?.releaseRepos;
+  const all = groups ? mergeReleases(groups.map((g) => ({ label: g.label, releases: (g.repo === data.repo ? live : byRepo[g.repo])?.releases }))) : (live.releases ?? []).slice(0, 4);
+  const releases = all.map((r) => ({ title: r.name, date: r.date, url: safeUrl(r.url) }));
   if (releases.length && releases.every((it) => it.url)) list.innerHTML = releases.map(listItem).join("");
 }
 
@@ -756,10 +789,19 @@ async function initLiveData(root, data) {
   try {
     const live = await fetchRepoActivity(data.repo, data.branch);
     if (!Object.keys(live).length) return;
+    // A project that ships from more than one repo names the others in `download.releaseRepos`.
+    const byRepo = {};
+    await Promise.all(
+      (data.download?.releaseRepos ?? [])
+        .filter((g) => g.repo !== data.repo)
+        .map(async (g) => {
+          byRepo[g.repo] = await fetchRepoActivity(g.repo, g.branch ?? "main").catch(() => ({}));
+        })
+    );
     // Independent guards: a failure in one block must not cost the other its live data.
     for (const apply of [applyDownloads, applyReleases, applyActivity]) {
       try {
-        apply(root, data, live);
+        apply(root, data, live, byRepo);
       } catch {
         /* the snapshot already on the page stays */
       }

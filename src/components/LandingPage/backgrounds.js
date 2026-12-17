@@ -11,7 +11,7 @@ const hexToRgb = (hex) => {
 };
 const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
 
-export const BACKGROUNDS = ["constellation", "embers", "waves", "grid", "orbs", "bubbles", "snow"];
+export const BACKGROUNDS = ["constellation", "embers", "waves", "grid", "orbs", "bubbles", "voice", "snow"];
 
 // Which way a dot lattice's swell travels, as the sign of its x and y motion.
 export const DIRECTIONS = { "down-right": [1, 1], "up-left": [-1, -1], "down-left": [-1, 1], "up-right": [1, -1] };
@@ -26,7 +26,15 @@ const TUNED = {
   bubbles: { bright: 0.7, reach: 2.5, strength: 0.8, easeIn: 0.7, easeOut: 2.5 },
   grid: { speed: 2.4, size: 0.8, bright: 0.5, strength: 2.55, easeIn: 0.5, easeOut: 3.6, direction: "down-right" },
   orbs: { speed: 3, amount: 0.3, size: 2.5, bright: 0.3, strength: 0.55, easeIn: 0.1, easeOut: 3.1, direction: "up-left" },
+  voice: { speed: 0.4, bright: 1, reach: 0.55, strength: 0.6, easeIn: 0.4, easeOut: 2.4, path: "center-top" },
   waves: { speed: 0.45, amount: 0.95, size: 0.45, bright: 0.55, reach: 0.45, strength: 2.4, easeIn: 0.2, easeOut: 3 },
+};
+// Where the voice line's centre sits at the top and at the bottom of the page: the bottom edge of
+// the nav bar, the middle of the screen, or the bottom edge of the screen. `loops` adds whole
+// screens of drift in the same direction. Either way the line reaches the top edge as the page
+// ends, and the next one is entering from the bottom edge at that moment.
+export const VOICE_PATHS = {
+  "center-top": { from: "center", to: "top", loops: 0 },
 };
 export const tuneFor = (kind) => ({ ...BASE_TUNE, ...TUNED[kind] });
 
@@ -270,6 +278,100 @@ const painters = {
     };
   },
 
+  // A row of rounded bars along the lower edge that rise and fall like a voice on a level meter,
+  // the shape of the SirSay icon's mustache. A slow swell travels through it and the pointer lifts the bars.
+  voice(s) {
+    let lifted = [];
+    let ripples = [];
+    let hold = null;
+    let gapNow = 24;
+    let current = []; // the lines on screen this frame: { id, cy }
+    const halves = new Map(); // line id -> each bar's current half height, so a press can tell whether it landed on a line
+    return {
+      resize(rebuild) {
+        if (rebuild) lifted = [];
+      },
+      // Pressing on a line starts charging it under the pointer; letting go sends a ring along
+      // that line, stronger and faster the longer it was held. A press anywhere else does nothing.
+      press(x, y) {
+        const i = Math.floor(x / gapNow);
+        const hit = current.find((l) => Math.abs(y - l.cy) <= (halves.get(l.id)?.[i] || 0) + 14);
+        if (hit) hold = { x, held: 0, id: hit.id };
+      },
+      release() {
+        if (!hold) return;
+        const c = Math.min(1, hold.held / 1.4);
+        ripples.push({ x: hold.x, id: hold.id, age: 0, c, speed: 520 + 560 * c, life: 2 + 1.6 * c });
+        hold = null;
+      },
+      frame(dt, t) {
+        const { ctx, w, h } = s;
+        const { size, strength, amount } = s.tune;
+        const gap = 24 / Math.sqrt(amount);
+        gapNow = gap;
+        const reach = h * 0.2;
+        // The line trails the page: `scroll` is how far down the page the reader is (0 to 1), read
+        // as it is with no easing, so the line never lags the content. The top of the page is the
+        // bottom edge of the nav bar, which would otherwise cover the line.
+        const path = VOICE_PATHS[s.tune.path] || VOICE_PATHS["center-top"];
+        const at = { top: s.navH, center: h / 2, bottom: h };
+        const yFrom = at[path.from];
+        const yTo = at[path.to];
+        current = [];
+        if (path.loops !== undefined) {
+          // The next line enters from the bottom edge as this one reaches the top, so the page ends
+          // half on the top edge and half on the bottom edge; `loops` adds whole screens of drift.
+          const period = h - s.navH;
+          const start = yFrom - (yFrom - yTo + path.loops * period) * s.scroll;
+          const lo = Math.ceil((-reach * 1.5 - start) / period);
+          const hi = Math.floor((h + reach * 1.5 - start) / period);
+          for (let k = lo; k <= hi; k++) current.push({ id: k, cy: start + k * period });
+        } else {
+          current.push({ id: 0, cy: yFrom + (yTo - yFrom) * s.scroll });
+        }
+        ripples = ripples.filter((r) => (r.age += s.dt) < r.life);
+        const charge = hold ? Math.min(1, (hold.held += s.dt) / 1.4) : 0;
+        ctx.lineWidth = 6 * size;
+        ctx.lineCap = "round";
+        for (const line of current) {
+        const lineHalves = halves.get(line.id) || [];
+        halves.set(line.id, lineHalves);
+        for (let i = 0; (i + 0.5) * gap < w; i++) {
+          const x = (i + 0.5) * gap;
+          const xw = x + line.id * 410; // each line has its own wave
+          const swell = 0.5 + 0.5 * Math.sin(xw * 0.004 - t * 0.0004);
+          const talk = 0.5 + 0.5 * Math.sin(xw * 0.05 + t * 0.0016) * Math.sin(xw * 0.021 - t * 0.001);
+          // The pointer is felt along the whole row, whatever its height: moving across the page
+          // makes the bars under it jump like a voice, and they settle back after it passes.
+          const along = s.mouse.x < -9000 ? 0 : clamp(1 - Math.abs(x - s.mouse.x) / (190 * s.tune.reach), 0, 1);
+          lifted[i] = eased(s, lifted[i], along * along);
+          let ring = 0;
+          for (const r of ripples) {
+            if (r.id !== line.id) continue;
+            const d = Math.abs(x - r.x) - r.speed * r.age;
+            ring = Math.max(ring, Math.exp(-(d * d) / (3600 * (1 + r.c))) * (1 - r.age / r.life) * (0.55 + 0.45 * r.c));
+          }
+          // While held, a swell grows under the pointer and glows brighter at its centre.
+          const near = hold?.id === line.id ? Math.exp(-(((x - hold.x) / (110 + 130 * charge)) ** 2)) : 0;
+          const swellUp = near * (0.25 + 0.75 * charge);
+          const kn = Math.max(lifted[i], ring, swellUp);
+          const k = kn * strength + ring * 0.6 + swellUp * 0.5;
+          const chatter = 0.55 + 0.45 * Math.sin(xw * 0.13 + t * 0.011) * Math.sin(xw * 0.07 - t * 0.007);
+          const half = (4 + reach * swell * talk * (0.35 + 0.65 * swell) + reach * 0.9 * k * chatter) * size;
+          // Hovering brings a bar up to the brightest an idle bar gets, then a little past it.
+          const glow = Math.max(swell * talk, Math.min(1, k));
+          lineHalves[i] = half;
+          ctx.strokeStyle = paint(s, s.colors[i % 2], (0.05 + 0.15 * glow) * (1 + 0.6 * kn + 1.2 * near * charge));
+          ctx.beginPath();
+          ctx.moveTo(x, line.cy - half);
+          ctx.lineTo(x, line.cy + half);
+          ctx.stroke();
+        }
+        }
+      },
+    };
+  },
+
   // Falling snow: bigger flakes fall faster and sit nearer, and the pointer blows them aside.
   snow(s) {
     let flakes = [];
@@ -308,7 +410,7 @@ painters.orbs = painters.grid;
 export function startBackground(canvas, theme, kind, tune = {}) {
   if (!canvas || !painters[kind]) return null;
   const ctx = canvas.getContext("2d");
-  const s = { ctx, colors: [hexToRgb(theme.accent), hexToRgb(theme.accent2)], mouse: { x: -9999, y: -9999 }, w: 0, h: 0, dt: 0, tune: { ...tuneFor(kind), ...tune } };
+  const s = { ctx, colors: [hexToRgb(theme.accent), hexToRgb(theme.accent2)], mouse: { x: -9999, y: -9999 }, w: 0, h: 0, dt: 0, scroll: 0, tune: { ...tuneFor(kind), ...tune } };
   const painter = painters[kind](s);
   const listeners = new AbortController();
   const { signal } = listeners;
@@ -321,6 +423,7 @@ export function startBackground(canvas, theme, kind, tune = {}) {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     s.w = window.innerWidth;
     s.h = window.innerHeight;
+    s.navH = document.querySelector(".lp-nav")?.offsetHeight || 64;
     canvas.width = Math.round(s.w * dpr);
     canvas.height = Math.round(s.h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -335,6 +438,7 @@ export function startBackground(canvas, theme, kind, tune = {}) {
     const dt = s.dt * s.tune.speed;
     clock += dt * 1000;
     ctx.clearRect(0, 0, s.w, s.h);
+    readScroll();
     painter.frame(dt, clock);
     raf = requestAnimationFrame(frame);
   };
@@ -367,6 +471,16 @@ export function startBackground(canvas, theme, kind, tune = {}) {
     },
     { passive: true, signal }
   );
+  const readScroll = () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    s.scroll = max > 0 ? clamp(window.scrollY / max, 0, 1) : 0;
+  };
+  window.addEventListener("scroll", readScroll, { passive: true, signal });
+  window.addEventListener("resize", readScroll, { passive: true, signal });
+  readScroll();
+  window.addEventListener("pointerdown", (e) => painter.press?.(e.clientX, e.clientY), { passive: true, signal });
+  window.addEventListener("pointerup", () => painter.release?.(), { passive: true, signal });
+  window.addEventListener("pointercancel", () => painter.release?.(), { passive: true, signal });
   document.documentElement.addEventListener(
     "pointerleave",
     () => {
