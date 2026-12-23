@@ -3872,6 +3872,667 @@ kbd{font:700 14px/1 "Alegreya Sans";color:var(--dim);margin-inline-start:auto}.l
     g2.restore();
   }
 
+  // src/view.ts
+  var OWNER = ["#4f8fe0", "#e8a23c", "#b36fd6", "#4fb58a", "#e0647a", "#8fc6d8", "#c9c04f", "#d98757"];
+  var canvas = document.createElement("canvas");
+  var g = canvas.getContext("2d");
+  var cam = { x: 0, y: 0, z: 1 };
+  var over = { sel: null, path: [], eta: "", range: null, marks: [], glow: [], hot: false };
+  var s = null;
+  var land = null;
+  var landFor = null;
+  var landK = 1;
+  var inset = { l: 0, r: 0, t: 0, b: 0 };
+  var figures = false;
+  var dirty = true;
+  var bob = 0;
+  var plain = false;
+  var handlers = { tap: (_, _x, _d) => {
+  }, order: (_n, _add) => {
+  } };
+  function mount2(host, on2) {
+    Object.assign(handlers, on2);
+    canvas.id = "map";
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", "Map. Every place and army on it is also listed in the Places and Armies screens.");
+    host.append(canvas);
+    new ResizeObserver(() => {
+      size();
+      dirty = true;
+    }).observe(host);
+    size();
+    input();
+    const loop = () => {
+      if (dirty) {
+        dirty = false;
+        draw();
+      }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+  var dpr = () => Math.min(2, devicePixelRatio || 1);
+  function size() {
+    const r = canvas.parentElement.getBoundingClientRect();
+    canvas.width = Math.max(1, r.width * dpr());
+    canvas.height = Math.max(1, r.height * dpr());
+    canvas.style.width = r.width + "px";
+    canvas.style.height = r.height + "px";
+    if (s) clamp();
+  }
+  var redraw = () => {
+    dirty = true;
+  };
+  var march = (n) => {
+    bob = n;
+    dirty = true;
+  };
+  function setInset(i) {
+    inset = i;
+    if (s) clamp();
+  }
+  function show(state, lowDetail = false, asFigures = figures) {
+    figures = asFigures;
+    s = state;
+    plain = lowDetail;
+    dirty = true;
+    if (s && landFor !== s.world) {
+      const [w, h] = worldSize(s.world);
+      landK = Math.min(plain ? 0.9 : 1.6, Math.sqrt((plain ? 5e6 : 14e6) / (w * h)));
+      land = paintLand(s.world, s.sites, landK);
+      landFor = s.world;
+    }
+  }
+  var vw = () => canvas.width / dpr();
+  var vh = () => canvas.height / dpr();
+  function fit() {
+    if (!s) return;
+    const [w, h] = worldSize(s.world);
+    cam.z = Math.max(0.35, Math.min(1.1, Math.max((vw() - inset.l - inset.r) / w, (vh() - inset.t - inset.b) / h)));
+  }
+  function focus(node, zoom2) {
+    if (!s || node < 0) return;
+    if (zoom2) cam.z = zoom2;
+    const [x, y] = centre(s.world, node);
+    cam.x = x - (inset.l + (vw() - inset.l - inset.r) / 2) / cam.z;
+    cam.y = y - (inset.t + (vh() - inset.t - inset.b) / 2) / cam.z;
+    clamp();
+    dirty = true;
+  }
+  function clamp() {
+    const [w, h] = worldSize(s.world), W2 = vw() / cam.z, H2 = vh() / cam.z;
+    const keep = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v));
+    cam.x = keep(cam.x, -inset.l / cam.z, w - W2 + inset.r / cam.z);
+    cam.y = keep(cam.y, -inset.t / cam.z, h - H2 + inset.b / cam.z);
+  }
+  function pan(dx, dy) {
+    cam.x += dx / cam.z;
+    cam.y += dy / cam.z;
+    if (s) clamp();
+    dirty = true;
+  }
+  function zoom(k, px = vw() / 2, py = vh() / 2) {
+    const z = Math.max(0.3, Math.min(2.2, cam.z * k)), wx = cam.x + px / cam.z, wy = cam.y + py / cam.z;
+    cam.z = z;
+    cam.x = wx - px / z;
+    cam.y = wy - py / z;
+    if (s) clamp();
+    dirty = true;
+  }
+  var sprites = /* @__PURE__ */ new Map();
+  var SP = 2.4;
+  function sprite(card2, race, undead, n) {
+    const key2 = `${card2}|${race}|${undead}|${n}`;
+    let c2 = sprites.get(key2);
+    if (c2) return c2;
+    c2 = document.createElement("canvas");
+    c2.width = 150 * SP;
+    c2.height = 130 * SP;
+    const q = c2.getContext("2d"), look2 = LOOKS[card2] ?? {};
+    q.scale(SP, SP);
+    q.translate(75, 112);
+    const boss2 = card2.startsWith("z-"), beast2 = card2.startsWith("m-");
+    const k = boss2 ? 0.52 : beast2 ? 0.5 : n > 1 ? 0.33 : 0.46;
+    const spots = n === 1 ? [[0, 0]] : n === 2 ? [[-12, -3], [12, 2]] : n <= 4 ? [[-1, -14], [-18, -2], [15, -3], [-2, 7]] : [[-14, -17], [10, -18], [-28, -6], [-3, -7], [22, -7], [-16, 5], [9, 6]];
+    for (const [x, y] of spots.slice(0, n)) {
+      q.fillStyle = "rgba(28,10,42,.34)";
+      q.beginPath();
+      q.ellipse(x + 1, y + 1, 34 * k, 11 * k, 0, 0, 7);
+      q.fill();
+      q.save();
+      q.translate(x, y);
+      q.scale(k, k);
+      figure(q, race, look2, undead);
+      q.restore();
+    }
+    sprites.set(key2, c2);
+    return c2;
+  }
+  var heads = (u) => {
+    const L = LOOKS[u.card];
+    return u.card === "dead" ? u.pop < 4 ? u.pop : u.pop < 25 ? 3 : u.pop < 90 ? 4 : 7 : L?.crowd && u.pop > 1 ? u.pop < 12 ? 2 : u.pop < 35 ? 4 : 7 : 1;
+  };
+  var mask = null;
+  var maskFor = "";
+  function spoil(m, w, h) {
+    const st = s, wet = (n) => m.terrain[n] === "water";
+    const levels = /* @__PURE__ */ new Map();
+    for (const n of [...Object.keys(st.foul ?? {}).map(Number), ...st.sites.filter((q) => q.blighted).map((q) => q.node)]) if (!levels.has(n)) levels.set(n, foulness(st, n));
+    const stamp = `${st.world.w}|${st.seed}|${st.time}|${levels.size}|${st.sites.filter((q) => q.blighted).length}`;
+    if (stamp !== maskFor) {
+      mask = spoilMask(m, (n) => levels.get(n) ?? 0);
+      maskFor = stamp;
+    }
+    g.save();
+    g.globalCompositeOperation = "saturation";
+    g.drawImage(mask, 0, 0, w, h);
+    g.globalCompositeOperation = "multiply";
+    g.drawImage(mask, 0, 0, w, h);
+    g.restore();
+    for (const [e, when] of Object.entries(st.trod ?? {})) {
+      const f = spoiled(st, when);
+      if (f <= 0) continue;
+      const [a, b2] = e.split("-").map(Number);
+      g.globalAlpha = 0.25 + f * 0.75;
+      drawTrod(g, ...centre(m, a), ...centre(m, b2));
+    }
+    for (const u of st.units) if (u.owner === BLIGHT && u.next >= 0) {
+      g.globalAlpha = 1;
+      drawTrod(g, ...centre(m, u.node), ...where(u));
+    }
+    for (const [n, f] of levels) {
+      if (f < 0.12 || wet(n)) continue;
+      const [x, y] = centre(m, n);
+      g.save();
+      g.globalAlpha = Math.min(1, f * 1.4);
+      g.translate(x, y);
+      drawSpoil(g, (n * 7 + Math.floor(n / m.w) * 3) % 4, st.sites.some((q) => q.node === n));
+      g.restore();
+    }
+    g.globalAlpha = 1;
+    for (const u of st.units) if (u.owner === BLIGHT) {
+      const [x, y] = where(u), r2 = isBoss(u) ? 150 : 74 + Math.min(50, Math.sqrt(u.pop) * 4), b2 = g.createRadialGradient(x, y, 8, x, y, r2);
+      b2.addColorStop(0, "rgba(176,235,70,.62)");
+      b2.addColorStop(0.5, "rgba(140,200,50,.3)");
+      b2.addColorStop(1, "rgba(120,180,40,0)");
+      g.fillStyle = b2;
+      g.beginPath();
+      g.ellipse(x, y, r2, r2 * 0.72, 0, 0, 7);
+      g.fill();
+    }
+  }
+  function where(p) {
+    const [ax, ay] = centre(s.world, p.node);
+    if (p.next < 0) return [ax, ay];
+    const [bx, by] = centre(s.world, p.next);
+    return [ax + (bx - ax) * p.t, ay + (by - ay) * p.t];
+  }
+  var onScreen = (node) => {
+    const [x, y] = centre(s.world, node);
+    return [(x - cam.x) * cam.z, (y - cam.y) * cam.z];
+  };
+  function stacks() {
+    const by = /* @__PURE__ */ new Map();
+    for (const u of s.units) {
+      if (u.leader) continue;
+      const [x, y] = where(u), key2 = u.next < 0 ? "n" + u.node : `${Math.round(x / 14)},${Math.round(y / 14)}`;
+      const a = by.get(key2) ?? [];
+      a.push({ u, party: u.owner === BLIGHT ? [u] : group(s, u), x, y });
+      by.set(key2, a);
+    }
+    const out = [];
+    for (const a of by.values()) {
+      a.sort((p, q) => (p.u.owner === BLIGHT ? 1 : 0) - (q.u.owner === BLIGHT ? 1 : 0) || p.u.id - q.u.id);
+      const site = a[0].u.next < 0 && s.sites.some((q) => q.node === a[0].u.node), gap = Math.min(46, 130 / a.length);
+      a.forEach((k, i) => {
+        k.x += (i - (a.length - 1) / 2) * gap;
+        if (site) k.y += figures ? 34 : -8;
+        out.push(k);
+      });
+    }
+    return out.sort((a, b2) => a.y - b2.y);
+  }
+  var short = (n) => n >= 1e4 ? Math.round(n / 1e3) + "k" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(".0", "") + "k" : String(Math.round(n));
+  function pill(text2, x, y, bg, fg, px = 12, ring = INK) {
+    g.font = `700 ${px}px "Alegreya Sans", system-ui, sans-serif`;
+    const w = g.measureText(text2).width + px * 0.9, h = px + 5;
+    g.beginPath();
+    g.roundRect(x - w / 2, y - h / 2, w, h, h / 2);
+    g.fillStyle = bg;
+    g.fill();
+    g.strokeStyle = ring;
+    g.lineWidth = 1.8;
+    g.stroke();
+    g.fillStyle = fg;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(text2, x, y + 0.8);
+    return w;
+  }
+  function caption(text2, x, y, px, fg) {
+    g.font = `800 ${px}px Grenze, Georgia, serif`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.lineJoin = "round";
+    g.lineWidth = px * 0.32;
+    g.strokeStyle = "rgba(35,23,41,.9)";
+    g.strokeText(text2, x, y);
+    g.fillStyle = fg;
+    g.fillText(text2, x, y);
+  }
+  var label = () => Math.max(1, Math.min(2.1, 0.86 / cam.z));
+  var faces = /* @__PURE__ */ new Map();
+  function face(card2, race, undead) {
+    const key2 = `${card2}|${race}|${undead}`;
+    let c2 = faces.get(key2);
+    if (!c2) {
+      c2 = document.createElement("canvas");
+      c2.width = c2.height = 132;
+      const q = c2.getContext("2d");
+      q.scale(3, 3);
+      paintPortrait(q, card2, race, undead, 44, 44, 1.45);
+      faces.set(key2, c2);
+    }
+    return c2;
+  }
+  function marker(u, party, x, y, k, text2, chosen) {
+    const undead = u.owner === BLIGHT;
+    g.save();
+    g.translate(x, y);
+    g.scale(k, k);
+    if (isBoss(u)) {
+      g.fillStyle = "#e8812c";
+      shape(g, "M-27 -20Q-34 -48 -20 -62Q-20 -76 -8 -92Q-4 -80 4 -84Q8 -94 6 -104Q22 -90 22 -70Q34 -54 27 -20z", "#e8812c");
+      shape(g, "M-20 -40Q-22 -62 -8 -74Q0 -66 6 -78Q20 -66 21 -40z", "#ffd05a", 0);
+    }
+    const box = (dx, dy, bar) => {
+      g.beginPath();
+      g.moveTo(dx - 7, dy - 8);
+      g.lineTo(dx, dy);
+      g.lineTo(dx + 7, dy - 8);
+      g.fillStyle = INK;
+      g.fill();
+      g.beginPath();
+      g.roundRect(dx - 23, dy - 68, 46, 62, 7);
+      g.fillStyle = INK;
+      g.fill();
+      g.beginPath();
+      g.roundRect(dx - 20.5, dy - 24, 41, 15.5, 4);
+      g.fillStyle = bar;
+      g.fill();
+    };
+    if (party.length > 1) box(6, -5, INK);
+    box(0, 0, undead ? INK : u.owner === NEUTRAL ? "#77707f" : OWNER[u.owner]);
+    g.save();
+    g.beginPath();
+    g.roundRect(-20.5, -65.5, 41, 40, 5);
+    g.clip();
+    g.drawImage(face(u.card, u.race, undead), -20.5, -65.5, 41, 41);
+    g.restore();
+    if (chosen) {
+      g.beginPath();
+      g.roundRect(-24, -69, 48, 64, 8);
+      g.strokeStyle = "#fff1c9";
+      g.lineWidth = 3;
+      g.stroke();
+    }
+    g.font = '800 14px "Alegreya Sans", system-ui, sans-serif';
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillStyle = undead ? "#d6ff7a" : "#fff";
+    g.fillText(text2, 0, -15.8);
+    if (party.length > 1) pill("×" + party.length, 22, -64, "#fff1c9", INK, 10);
+    g.restore();
+  }
+  function draw() {
+    const k = dpr();
+    g.setTransform(k, 0, 0, k, 0, 0);
+    g.fillStyle = "#5f589a";
+    g.fillRect(0, 0, vw(), vh());
+    if (!s || !land) return;
+    const m = s.world, z = cam.z;
+    g.scale(z, z);
+    g.translate(-cam.x, -cam.y);
+    g.imageSmoothingQuality = "high";
+    const [w, h] = worldSize(m);
+    g.drawImage(land, 0, 0, w, h);
+    spoil(m, w, h);
+    const lab = label();
+    if (over.range) {
+      const { node, r } = over.range;
+      for (let n = 0; n < m.w * m.h; n++) if (leagues(m, n, node) <= r) {
+        hexPath(g, ...centre(m, n), 0.97);
+        g.fillStyle = "rgba(255,214,92,.2)";
+        g.fill();
+        g.strokeStyle = "rgba(255,214,92,.6)";
+        g.lineWidth = 2;
+        g.stroke();
+      }
+    }
+    for (const n of over.glow) {
+      hexPath(g, ...centre(m, n), 0.95);
+      g.strokeStyle = "#ffd65c";
+      g.lineWidth = 5;
+      g.stroke();
+      g.fillStyle = "rgba(255,214,92,.22)";
+      g.fill();
+    }
+    const own2 = /* @__PURE__ */ new Map();
+    for (const q of [...s.sites].sort((a, b2) => a.node - b2.node)) {
+      own2.set(q.node, q);
+      const [x, y] = centre(m, q.node);
+      if (q.owner >= 0) {
+        hexPath(g, x, y, 0.93);
+        g.strokeStyle = INK;
+        g.lineWidth = 8;
+        g.stroke();
+        g.strokeStyle = OWNER[q.owner];
+        g.lineWidth = 4.4;
+        g.stroke();
+      }
+      if (over.sel?.kind === "site" && over.sel.id === q.id) {
+        hexPath(g, x, y, 1);
+        g.strokeStyle = "#fff1c9";
+        g.lineWidth = 4;
+        g.stroke();
+      }
+      g.save();
+      g.translate(x, y - 4);
+      g.scale(1.12, 1.12);
+      drawSite(g, q);
+      g.restore();
+    }
+    for (const v of s.graves) {
+      const [x, y] = where(v);
+      g.save();
+      g.translate(x, y + (own2.has(v.node) && v.next < 0 ? 22 : 6));
+      g.scale(1.1, 1.1);
+      if (over.sel?.kind === "grave" && over.sel.id === v.id) {
+        g.strokeStyle = "#fff1c9";
+        g.lineWidth = 3;
+        g.beginPath();
+        g.ellipse(0, 0, 42, 20, 0, 0, 7);
+        g.stroke();
+      }
+      if (!own2.get(v.node)?.blighted) drawGrave(g, v.pop > 30);
+      g.restore();
+    }
+    const trail = (from, path, col, width) => {
+      if (!path.length) return;
+      for (const [c2, w2] of [[INK, width + 3.5], [col, width]]) {
+        g.strokeStyle = c2;
+        g.lineWidth = w2;
+        g.lineCap = "round";
+        g.lineJoin = "round";
+        g.setLineDash([1, width * 2.3]);
+        g.beginPath();
+        g.moveTo(...from);
+        for (const n of path) g.lineTo(...centre(m, n));
+        g.stroke();
+      }
+      g.setLineDash([]);
+    };
+    for (const u of s.units) if (!u.leader && u.owner >= 0 && (u.path.length || u.next >= 0) && !(over.path.length && over.sel?.id === u.id)) trail(where(u), u.next >= 0 ? [u.next, ...u.path] : u.path, OWNER[u.owner], over.sel?.id === u.id ? 5 : 3);
+    if (over.path.length) {
+      const u = over.sel && s.units.find((q) => q.id === over.sel.id);
+      if (u) trail(where(u), over.path, over.hot ? "#d6ff7a" : "#ffd65c", 6);
+      const [x, y] = centre(m, over.path[over.path.length - 1]);
+      hexPath(g, x, y, 0.9);
+      g.strokeStyle = over.hot ? "#d6ff7a" : "#ffd65c";
+      g.lineWidth = 5;
+      g.stroke();
+      if (over.eta) pill(over.eta, x, y - 46, "#ffd65c", INK, 14 * lab);
+    }
+    const all = stacks();
+    if (z > 0.42) for (const q of s.sites) {
+      const [x, y] = centre(m, q.node), up = q.kind === "pool" ? 48 : q.kind === "lair" ? 78 : q.kind === "city" ? 88 : 62, col = q.owner >= 0 ? "#fff1c9" : q.blighted ? "#c6d8a0" : "#e6dbe8";
+      if (!figures) {
+        const gold = q.pop * RACE[q.race].goldPerHead, busy = q.training?.length ? " ⟳" : "";
+        if (q.blighted) pill("☠", x, y + 24, INK, "#fff", 12 * lab);
+        else if (q.pop) pill(`${Math.round(gold)}${q.fort ? " ▲" + q.fort : ""}${busy}`, x, y + 24, INK, "#ffd05a", 11 * lab);
+        else if (q.kind === "pool") pill("20", x, y + 24, INK, "#7fe3e6", 11 * lab);
+        caption(q.name, x, y + 24 + 17 * lab, (q.kind === "city" ? 16 : 14.5) * lab, col);
+        if (q.pop && z > 0.55) caption(`${q.pop} ${RACE[q.race].name}`, x, y + 24 + 30 * lab, 11 * lab, "#e6dbe8");
+        continue;
+      }
+      caption(q.name, x, y - up, (q.kind === "city" ? 16 : 14) * lab, col);
+      if (q.pop && z > 0.6) pill(`${q.pop}${q.fort ? " ▲" + q.fort : ""}${q.training?.length ? " ⟳" : ""}`, x, y - up + 15 * lab, "rgba(42,27,51,.86)", "#f3e7cf", 10.5 * lab);
+    }
+    for (const { u, party, x, y } of all) {
+      const undead = u.owner === BLIGHT, n = heads(u), chosen = over.sel?.kind === "unit" && party.some((p) => p.id === over.sel.id);
+      if (!figures) {
+        marker(u, party, x, y, lab, short(undead ? might(s, u) : total(s, party)), chosen);
+        if (pinned(u)) pill("zz", x + 20 * lab, y - 62 * lab, "#8f8a9a", INK, 9 * lab);
+        continue;
+      }
+      if (chosen) {
+        g.strokeStyle = INK;
+        g.lineWidth = 7;
+        g.beginPath();
+        g.ellipse(x, y, 32, 14, 0, 0, 7);
+        g.stroke();
+        g.strokeStyle = "#fff1c9";
+        g.lineWidth = 3.6;
+        g.stroke();
+      } else if (u.owner >= 0) {
+        g.fillStyle = OWNER[u.owner];
+        g.globalAlpha = 0.55;
+        g.beginPath();
+        g.ellipse(x, y, 27, 11, 0, 0, 7);
+        g.fill();
+        g.globalAlpha = 1;
+      } else if (undead) {
+        g.fillStyle = "rgba(24,8,34,.5)";
+        g.beginPath();
+        g.ellipse(x, y, 30, 12, 0, 0, 7);
+        g.fill();
+      }
+      const moving = u.next >= 0 && !u.battle && bob, dy = moving ? -Math.abs(Math.sin(bob * 0.9 + u.id)) * 4 : 0;
+      const back = party.filter((p) => p !== u).sort((a, b2) => b2.pop * b2.str - a.pop * a.str).slice(0, 2);
+      const face2 = u.next >= 0 && centre(m, u.next)[0] < centre(m, u.node)[0];
+      const put2 = (p, px, py, k2) => {
+        const c2 = sprite(p.card, p.race, undead, heads(p));
+        g.save();
+        g.translate(px, py);
+        if (face2 || undead && u.battle) g.scale(-1, 1);
+        g.scale(k2, k2);
+        g.drawImage(c2, -75, -112, 150, 130);
+        g.restore();
+      };
+      back.forEach((p, i) => put2(p, x + (i ? 17 : -17), y - 11 + dy, 0.86));
+      put2(u, x, y + dy, 1);
+      const f = undead ? might(s, u) : total(s, party);
+      const tw = pill(short(f), x, y + 13 * lab, undead ? "#2a2038" : u.owner === NEUTRAL ? "#c9c3cf" : "#fff1c9", undead ? "#d6ff7a" : INK, 12.5 * lab, u.owner >= 0 ? OWNER[u.owner] : INK);
+      if (party.length > 1) pill("×" + party.length, x + tw / 2 + 9 * lab, y + 13 * lab, OWNER[u.owner] ?? "#888", "#fff", 9.5 * lab);
+      if (pinned(u)) {
+        g.save();
+        g.translate(x, y);
+        line(g, "M-24 -2Q-12 -14 0 -3Q12 -14 24 -2M-20 5Q-8 -6 4 4Q12 -4 22 4", u.buffs.some((b2) => b2.by === "waking") ? "#8f8a9a" : "#5fc98a", 3.4);
+        g.restore();
+      }
+      if (isBoss(u)) caption(boss_(u.card), x, y - 82, 13 * lab, "#d6ff7a");
+    }
+    for (const b2 of s.battles) {
+      const [x, y] = where(b2);
+      const q = own2.has(b2.node) && b2.next < 0 ? 30 : 0;
+      g.save();
+      g.translate(x, figures ? y + q - 58 : y - 100 * lab);
+      g.scale(lab, lab);
+      swords(g);
+      pill(Math.max(0, b2.at - s.time).toFixed(1) + "h", 0, 20, "#d24a3c", "#fff", 11);
+      g.restore();
+    }
+    for (const p of over.marks) {
+      const [x, y] = where(p);
+      const t2 = own2.has(p.node) && p.next < 0 ? 34 : 0;
+      g.strokeStyle = INK;
+      g.lineWidth = 8;
+      g.beginPath();
+      g.ellipse(x, y + t2, 40, 20, 0, 0, 7);
+      g.stroke();
+      g.strokeStyle = "#ff8a4a";
+      g.lineWidth = 4.4;
+      g.stroke();
+    }
+  }
+  var names = {};
+  var boss_ = (id) => names[id] ?? id;
+  var setNames = (n) => {
+    names = n;
+  };
+  function swords(q) {
+    q.save();
+    q.scale(0.62, 0.62);
+    for (const d of [-1, 1]) {
+      q.save();
+      q.scale(d, 1);
+      q.rotate(0.7);
+      shape(q, "M-4 16L-4 -24L0 -33L4 -24L4 16z", "#d9deea", 3);
+      line(q, "M-11 16L11 16", INK, 8);
+      line(q, "M-11 16L11 16", "#eab543", 4);
+      line(q, "M0 18L0 28", INK, 8);
+      q.restore();
+    }
+    q.restore();
+  }
+  function portrait(c2) {
+    const id = c2.dataset.art, race = c2.dataset.race, w = c2.clientWidth, h = c2.clientHeight;
+    if (!w || !h) return;
+    c2.width = w * dpr();
+    c2.height = h * dpr();
+    const q = c2.getContext("2d");
+    q.scale(dpr(), dpr());
+    if (id.startsWith("site:")) {
+      const site = s?.sites.find((x) => x.id === +id.slice(5));
+      if (!site) return;
+      scene(q, w, h, site.race, s.world.terrain[site.node]);
+      q.translate(w / 2, h * 0.7);
+      q.scale(h / 118, h / 118);
+      drawSite(q, site);
+      return;
+    }
+    paintPortrait(q, id, race, c2.dataset.undead === "1", w, h);
+  }
+  function paintPortrait(q, id, race, undead, w, h, near = 1) {
+    const home = undead ? "dead" : id.startsWith("m-") ? Object.values(LAIRS).find((l) => l.card.id === id).terrain : RACE[race].home[0];
+    scene(q, w, h, race, home);
+    const L = LOOKS[id] ?? {}, wide = L.mount && L.mount !== "cannon" || L.beast;
+    const k = h / (id.startsWith("z-") ? 205 : L.beast === "giant" ? 200 : wide ? 176 : race === "troll" ? 150 + (["wizard", "antlers", "skull"].includes(L.hat ?? "") ? 14 : 0) : ["wizard", "antlers", "top", "ice", "chef"].includes(L.hat ?? "") ? 152 : L.hand === "banner" ? 142 : 132);
+    if (near > 1) {
+      q.translate(w / 2, h * 0.14);
+      q.scale(near, near);
+      q.translate(-w / 2, -h * 0.14);
+    }
+    q.translate(w / 2 - (L.hand === "banner" ? 9 * k : 0), h * 0.93);
+    q.scale(k, k);
+    q.fillStyle = "rgba(28,10,42,.35)";
+    q.beginPath();
+    q.ellipse(0, 1, 40, 8, 0, 0, 7);
+    q.fill();
+    figure(q, race, L, undead);
+  }
+  function scene(q, w, h, race, t) {
+    const sky = {
+      plains: ["#f0b46a", "#e58a5a", "#8d8a4c", "#6c7048"],
+      forest: ["#8fb7a0", "#4f8a7c", "#2f6257", "#3f5340"],
+      desert: ["#f3c27a", "#dc7f52", "#b86f45", "#c78a50"],
+      mountain: ["#b7a5cf", "#8a78ab", "#6a5b80", "#6f6478"],
+      swamp: ["#9fb18a", "#5f8576", "#3d5a50", "#46604f"],
+      dead: ["#7b8f5f", "#4a4a60", "#332a44", "#3a3346"]
+    };
+    void race;
+    const c2 = sky[t] ?? sky.plains, gr = q.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, c2[1]);
+    gr.addColorStop(0.75, c2[0]);
+    q.fillStyle = gr;
+    q.fillRect(0, 0, w, h);
+    q.fillStyle = t === "dead" ? "rgba(214,255,122,.35)" : "rgba(255,240,200,.5)";
+    q.beginPath();
+    q.arc(w * 0.76, h * 0.3, h * 0.13, 0, 7);
+    q.fill();
+    q.fillStyle = c2[2];
+    q.beginPath();
+    q.moveTo(0, h);
+    for (let i = 0; i <= 8; i++) {
+      const x = w * i / 8;
+      q.lineTo(x, h * (t === "mountain" ? 0.42 + i % 2 * 0.22 : t === "forest" || t === "swamp" ? 0.5 + i % 2 * 0.12 : 0.6 + Math.sin(i * 1.4) * 0.04));
+    }
+    q.lineTo(w, h);
+    q.fill();
+    q.fillStyle = c2[3];
+    q.beginPath();
+    q.ellipse(w / 2, h * 1.08, w * 0.8, h * 0.3, 0, 0, 7);
+    q.fill();
+  }
+  function pickAt(px, py) {
+    if (!s) return [];
+    const x = cam.x + px / cam.z, y = cam.y + py / cam.z, out = [], slack = Math.max(0, 0.9 / cam.z - 0.9) * 14;
+    const near = stacks().map((k) => ({ k, d: Math.hypot((x - k.x) * 1.15, y - (k.y - (figures ? 18 : 38 * label()))) })).filter((q2) => q2.d < (figures ? 34 : 30 * label()) + slack).sort((a, b2) => a.d - b2.d);
+    for (const { k } of near) out.push({ kind: "unit", id: k.u.id });
+    const n = hexAt(s.world, x, y), q = s.sites.find((v2) => v2.node === n), v = s.graves.find((b2) => {
+      const [a, c2] = where(b2);
+      return Math.hypot(a - x, c2 - y) < 44;
+    });
+    if (q) out.push({ kind: "site", id: q.id });
+    if (v) out.push({ kind: "grave", id: v.id });
+    out.push({ kind: "node", id: n });
+    return out;
+  }
+  function input() {
+    const ptr = /* @__PURE__ */ new Map();
+    let moved = 0, gap = 0, last = 0, multi2 = false;
+    const at3 = (e) => {
+      const r = canvas.getBoundingClientRect();
+      return [e.clientX - r.left, e.clientY - r.top];
+    };
+    canvas.addEventListener("pointerdown", (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      ptr.set(e.pointerId, at3(e));
+      if (ptr.size === 1) {
+        moved = 0;
+        multi2 = false;
+      } else {
+        multi2 = true;
+        const [a, b2] = [...ptr.values()];
+        gap = Math.hypot(a[0] - b2[0], a[1] - b2[1]);
+      }
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      const was = ptr.get(e.pointerId);
+      if (!was) return;
+      const now = at3(e);
+      ptr.set(e.pointerId, now);
+      if (ptr.size === 1) {
+        moved += Math.hypot(now[0] - was[0], now[1] - was[1]);
+        if (moved > 7) pan(was[0] - now[0], was[1] - now[1]);
+      } else if (ptr.size === 2) {
+        const [a, b2] = [...ptr.values()], d = Math.hypot(a[0] - b2[0], a[1] - b2[1]);
+        pan((was[0] - now[0]) / 2, (was[1] - now[1]) / 2);
+        if (gap) zoom(d / gap, (a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2);
+        gap = d;
+      }
+    });
+    const up = (e) => {
+      if (!ptr.delete(e.pointerId) || ptr.size || multi2 || moved > 7 || e.type === "pointercancel") return;
+      const list = pickAt(...at3(e));
+      if (!list.length) return;
+      if (e.button === 2) {
+        handlers.order(list[list.length - 1].id, e.altKey);
+        return;
+      }
+      const t = performance.now(), twice2 = t - last < 330;
+      last = twice2 ? 0 : t;
+      handlers.tap(list[0], list, twice2);
+    };
+    canvas.addEventListener("pointerup", up);
+    canvas.addEventListener("pointercancel", up);
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      zoom(Math.exp(-e.deltaY * 14e-4), ...at3(e));
+    }, { passive: false });
+  }
+
   // src/store.ts
   var WHY = {
     invalid_argument: "You can watch here, but you cannot change anything. Ask the owner to invite you as an editor.",
@@ -4039,10 +4700,10 @@ kbd{font:700 14px/1 "Alegreya Sans";color:var(--dim);margin-inline-start:auto}.l
       open();
     });
   }
-  var plain = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+  var plain2 = (x) => !!x && typeof x === "object" && !Array.isArray(x);
   var blend = (a, b2) => {
     const out = { ...a };
-    for (const k in b2) out[k] = plain(a[k]) && plain(b2[k]) ? blend(a[k], b2[k]) : b2[k];
+    for (const k in b2) out[k] = plain2(a[k]) && plain2(b2[k]) ? blend(a[k], b2[k]) : b2[k];
     return out;
   };
   var PRE = "waroclock.table/";
@@ -4602,8 +5263,11 @@ kbd{font:700 14px/1 "Alegreya Sans";color:var(--dim);margin-inline-start:auto}.l
   function listen(menu) {
     menu.addEventListener("toggle", (e) => {
       const d = e.target;
-      if (d.dataset.keep) if (d.open) opened.add(d.dataset.keep);
-      else opened.delete(d.dataset.keep);
+      if (!d.dataset.keep) return;
+      if (d.open) {
+        opened.add(d.dataset.keep);
+        d.querySelectorAll("canvas.art").forEach(portrait);
+      } else opened.delete(d.dataset.keep);
     }, true);
     menu.addEventListener("dragstart", (e) => {
       const c2 = e.target.closest("[data-drag]");
@@ -4625,666 +5289,6 @@ kbd{font:700 14px/1 "Alegreya Sans";color:var(--dim);margin-inline-start:auto}.l
         on.draw();
       }
     });
-  }
-
-  // src/view.ts
-  var OWNER = ["#4f8fe0", "#e8a23c", "#b36fd6", "#4fb58a", "#e0647a", "#8fc6d8", "#c9c04f", "#d98757"];
-  var canvas = document.createElement("canvas");
-  var g = canvas.getContext("2d");
-  var cam = { x: 0, y: 0, z: 1 };
-  var over = { sel: null, path: [], eta: "", range: null, marks: [], glow: [], hot: false };
-  var s = null;
-  var land = null;
-  var landFor = null;
-  var landK = 1;
-  var inset = { l: 0, r: 0, t: 0, b: 0 };
-  var figures = false;
-  var dirty = true;
-  var bob = 0;
-  var plain2 = false;
-  var handlers = { tap: (_, _x, _d) => {
-  }, order: (_n, _add) => {
-  } };
-  function mount2(host, on2) {
-    Object.assign(handlers, on2);
-    canvas.id = "map";
-    canvas.setAttribute("role", "img");
-    canvas.setAttribute("aria-label", "Map. Every place and army on it is also listed in the Places and Armies screens.");
-    host.append(canvas);
-    new ResizeObserver(() => {
-      size();
-      dirty = true;
-    }).observe(host);
-    size();
-    input();
-    const loop = () => {
-      if (dirty) {
-        dirty = false;
-        draw();
-      }
-      requestAnimationFrame(loop);
-    };
-    requestAnimationFrame(loop);
-  }
-  var dpr = () => Math.min(2, devicePixelRatio || 1);
-  function size() {
-    const r = canvas.parentElement.getBoundingClientRect();
-    canvas.width = Math.max(1, r.width * dpr());
-    canvas.height = Math.max(1, r.height * dpr());
-    canvas.style.width = r.width + "px";
-    canvas.style.height = r.height + "px";
-    if (s) clamp();
-  }
-  var redraw = () => {
-    dirty = true;
-  };
-  var march = (n) => {
-    bob = n;
-    dirty = true;
-  };
-  function setInset(i) {
-    inset = i;
-    if (s) clamp();
-  }
-  function show(state, lowDetail = false, asFigures = figures) {
-    figures = asFigures;
-    s = state;
-    plain2 = lowDetail;
-    dirty = true;
-    if (s && landFor !== s.world) {
-      const [w, h] = worldSize(s.world);
-      landK = Math.min(plain2 ? 0.9 : 1.6, Math.sqrt((plain2 ? 5e6 : 14e6) / (w * h)));
-      land = paintLand(s.world, s.sites, landK);
-      landFor = s.world;
-    }
-  }
-  var vw = () => canvas.width / dpr();
-  var vh = () => canvas.height / dpr();
-  function fit() {
-    if (!s) return;
-    const [w, h] = worldSize(s.world);
-    cam.z = Math.max(0.35, Math.min(1.1, Math.max((vw() - inset.l - inset.r) / w, (vh() - inset.t - inset.b) / h)));
-  }
-  function focus(node, zoom2) {
-    if (!s || node < 0) return;
-    if (zoom2) cam.z = zoom2;
-    const [x, y] = centre(s.world, node);
-    cam.x = x - (inset.l + (vw() - inset.l - inset.r) / 2) / cam.z;
-    cam.y = y - (inset.t + (vh() - inset.t - inset.b) / 2) / cam.z;
-    clamp();
-    dirty = true;
-  }
-  function clamp() {
-    const [w, h] = worldSize(s.world), W2 = vw() / cam.z, H2 = vh() / cam.z;
-    const keep = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v));
-    cam.x = keep(cam.x, -inset.l / cam.z, w - W2 + inset.r / cam.z);
-    cam.y = keep(cam.y, -inset.t / cam.z, h - H2 + inset.b / cam.z);
-  }
-  function pan(dx, dy) {
-    cam.x += dx / cam.z;
-    cam.y += dy / cam.z;
-    if (s) clamp();
-    dirty = true;
-  }
-  function zoom(k, px = vw() / 2, py = vh() / 2) {
-    const z = Math.max(0.3, Math.min(2.2, cam.z * k)), wx = cam.x + px / cam.z, wy = cam.y + py / cam.z;
-    cam.z = z;
-    cam.x = wx - px / z;
-    cam.y = wy - py / z;
-    if (s) clamp();
-    dirty = true;
-  }
-  var sprites = /* @__PURE__ */ new Map();
-  var SP = 2.4;
-  function sprite(card2, race, undead, n) {
-    const key2 = `${card2}|${race}|${undead}|${n}`;
-    let c2 = sprites.get(key2);
-    if (c2) return c2;
-    c2 = document.createElement("canvas");
-    c2.width = 150 * SP;
-    c2.height = 130 * SP;
-    const q = c2.getContext("2d"), look2 = LOOKS[card2] ?? {};
-    q.scale(SP, SP);
-    q.translate(75, 112);
-    const boss2 = card2.startsWith("z-"), beast2 = card2.startsWith("m-");
-    const k = boss2 ? 0.52 : beast2 ? 0.5 : n > 1 ? 0.33 : 0.46;
-    const spots = n === 1 ? [[0, 0]] : n === 2 ? [[-12, -3], [12, 2]] : n <= 4 ? [[-1, -14], [-18, -2], [15, -3], [-2, 7]] : [[-14, -17], [10, -18], [-28, -6], [-3, -7], [22, -7], [-16, 5], [9, 6]];
-    for (const [x, y] of spots.slice(0, n)) {
-      q.fillStyle = "rgba(28,10,42,.34)";
-      q.beginPath();
-      q.ellipse(x + 1, y + 1, 34 * k, 11 * k, 0, 0, 7);
-      q.fill();
-      q.save();
-      q.translate(x, y);
-      q.scale(k, k);
-      figure(q, race, look2, undead);
-      q.restore();
-    }
-    sprites.set(key2, c2);
-    return c2;
-  }
-  var heads = (u) => {
-    const L = LOOKS[u.card];
-    return u.card === "dead" ? u.pop < 4 ? u.pop : u.pop < 25 ? 3 : u.pop < 90 ? 4 : 7 : L?.crowd && u.pop > 1 ? u.pop < 12 ? 2 : u.pop < 35 ? 4 : 7 : 1;
-  };
-  var mask = null;
-  var maskFor = "";
-  function spoil(m, w, h) {
-    const st = s, wet = (n) => m.terrain[n] === "water";
-    const levels = /* @__PURE__ */ new Map();
-    for (const n of [...Object.keys(st.foul ?? {}).map(Number), ...st.sites.filter((q) => q.blighted).map((q) => q.node)]) if (!levels.has(n)) levels.set(n, foulness(st, n));
-    const stamp = `${st.world.w}|${st.seed}|${st.time}|${levels.size}|${st.sites.filter((q) => q.blighted).length}`;
-    if (stamp !== maskFor) {
-      mask = spoilMask(m, (n) => levels.get(n) ?? 0);
-      maskFor = stamp;
-    }
-    g.save();
-    g.globalCompositeOperation = "saturation";
-    g.drawImage(mask, 0, 0, w, h);
-    g.globalCompositeOperation = "multiply";
-    g.drawImage(mask, 0, 0, w, h);
-    g.restore();
-    for (const [e, when] of Object.entries(st.trod ?? {})) {
-      const f = spoiled(st, when);
-      if (f <= 0) continue;
-      const [a, b2] = e.split("-").map(Number);
-      g.globalAlpha = 0.25 + f * 0.75;
-      drawTrod(g, ...centre(m, a), ...centre(m, b2));
-    }
-    for (const u of st.units) if (u.owner === BLIGHT && u.next >= 0) {
-      g.globalAlpha = 1;
-      drawTrod(g, ...centre(m, u.node), ...where(u));
-    }
-    for (const [n, f] of levels) {
-      if (f < 0.12 || wet(n)) continue;
-      const [x, y] = centre(m, n);
-      g.save();
-      g.globalAlpha = Math.min(1, f * 1.4);
-      g.translate(x, y);
-      drawSpoil(g, (n * 7 + Math.floor(n / m.w) * 3) % 4, st.sites.some((q) => q.node === n));
-      g.restore();
-    }
-    g.globalAlpha = 1;
-    for (const u of st.units) if (u.owner === BLIGHT) {
-      const [x, y] = where(u), r2 = isBoss(u) ? 150 : 74 + Math.min(50, Math.sqrt(u.pop) * 4), b2 = g.createRadialGradient(x, y, 8, x, y, r2);
-      b2.addColorStop(0, "rgba(176,235,70,.62)");
-      b2.addColorStop(0.5, "rgba(140,200,50,.3)");
-      b2.addColorStop(1, "rgba(120,180,40,0)");
-      g.fillStyle = b2;
-      g.beginPath();
-      g.ellipse(x, y, r2, r2 * 0.72, 0, 0, 7);
-      g.fill();
-    }
-  }
-  function where(p) {
-    const [ax, ay] = centre(s.world, p.node);
-    if (p.next < 0) return [ax, ay];
-    const [bx, by] = centre(s.world, p.next);
-    return [ax + (bx - ax) * p.t, ay + (by - ay) * p.t];
-  }
-  var onScreen = (node) => {
-    const [x, y] = centre(s.world, node);
-    return [(x - cam.x) * cam.z, (y - cam.y) * cam.z];
-  };
-  function stacks() {
-    const by = /* @__PURE__ */ new Map();
-    for (const u of s.units) {
-      if (u.leader) continue;
-      const [x, y] = where(u), key2 = u.next < 0 ? "n" + u.node : `${Math.round(x / 14)},${Math.round(y / 14)}`;
-      const a = by.get(key2) ?? [];
-      a.push({ u, party: u.owner === BLIGHT ? [u] : group(s, u), x, y });
-      by.set(key2, a);
-    }
-    const out = [];
-    for (const a of by.values()) {
-      a.sort((p, q) => (p.u.owner === BLIGHT ? 1 : 0) - (q.u.owner === BLIGHT ? 1 : 0) || p.u.id - q.u.id);
-      const site = a[0].u.next < 0 && s.sites.some((q) => q.node === a[0].u.node), gap = Math.min(46, 130 / a.length);
-      a.forEach((k, i) => {
-        k.x += (i - (a.length - 1) / 2) * gap;
-        if (site) k.y += figures ? 34 : -8;
-        out.push(k);
-      });
-    }
-    return out.sort((a, b2) => a.y - b2.y);
-  }
-  var short = (n) => n >= 1e4 ? Math.round(n / 1e3) + "k" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(".0", "") + "k" : String(Math.round(n));
-  function pill(text2, x, y, bg, fg, px = 12, ring = INK) {
-    g.font = `700 ${px}px "Alegreya Sans", system-ui, sans-serif`;
-    const w = g.measureText(text2).width + px * 0.9, h = px + 5;
-    g.beginPath();
-    g.roundRect(x - w / 2, y - h / 2, w, h, h / 2);
-    g.fillStyle = bg;
-    g.fill();
-    g.strokeStyle = ring;
-    g.lineWidth = 1.8;
-    g.stroke();
-    g.fillStyle = fg;
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.fillText(text2, x, y + 0.8);
-    return w;
-  }
-  function caption(text2, x, y, px, fg) {
-    g.font = `800 ${px}px Grenze, Georgia, serif`;
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.lineJoin = "round";
-    g.lineWidth = px * 0.32;
-    g.strokeStyle = "rgba(35,23,41,.9)";
-    g.strokeText(text2, x, y);
-    g.fillStyle = fg;
-    g.fillText(text2, x, y);
-  }
-  var label = () => Math.max(1, Math.min(2.1, 0.86 / cam.z));
-  var faces = /* @__PURE__ */ new Map();
-  function face(card2, race, undead) {
-    const key2 = `${card2}|${race}|${undead}`;
-    let c2 = faces.get(key2);
-    if (!c2) {
-      c2 = document.createElement("canvas");
-      c2.width = c2.height = 132;
-      const q = c2.getContext("2d");
-      q.scale(3, 3);
-      paintPortrait(q, card2, race, undead, 44, 44, 1.45);
-      faces.set(key2, c2);
-    }
-    return c2;
-  }
-  function marker(u, party, x, y, k, text2, chosen) {
-    const undead = u.owner === BLIGHT;
-    g.save();
-    g.translate(x, y);
-    g.scale(k, k);
-    if (isBoss(u)) {
-      g.fillStyle = "#e8812c";
-      shape(g, "M-27 -20Q-34 -48 -20 -62Q-20 -76 -8 -92Q-4 -80 4 -84Q8 -94 6 -104Q22 -90 22 -70Q34 -54 27 -20z", "#e8812c");
-      shape(g, "M-20 -40Q-22 -62 -8 -74Q0 -66 6 -78Q20 -66 21 -40z", "#ffd05a", 0);
-    }
-    const box = (dx, dy, bar) => {
-      g.beginPath();
-      g.moveTo(dx - 7, dy - 8);
-      g.lineTo(dx, dy);
-      g.lineTo(dx + 7, dy - 8);
-      g.fillStyle = INK;
-      g.fill();
-      g.beginPath();
-      g.roundRect(dx - 23, dy - 68, 46, 62, 7);
-      g.fillStyle = INK;
-      g.fill();
-      g.beginPath();
-      g.roundRect(dx - 20.5, dy - 24, 41, 15.5, 4);
-      g.fillStyle = bar;
-      g.fill();
-    };
-    if (party.length > 1) box(6, -5, INK);
-    box(0, 0, undead ? INK : u.owner === NEUTRAL ? "#77707f" : OWNER[u.owner]);
-    g.save();
-    g.beginPath();
-    g.roundRect(-20.5, -65.5, 41, 40, 5);
-    g.clip();
-    g.drawImage(face(u.card, u.race, undead), -20.5, -65.5, 41, 41);
-    g.restore();
-    if (chosen) {
-      g.beginPath();
-      g.roundRect(-24, -69, 48, 64, 8);
-      g.strokeStyle = "#fff1c9";
-      g.lineWidth = 3;
-      g.stroke();
-    }
-    g.font = '800 14px "Alegreya Sans", system-ui, sans-serif';
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.fillStyle = undead ? "#d6ff7a" : "#fff";
-    g.fillText(text2, 0, -15.8);
-    if (party.length > 1) pill("×" + party.length, 22, -64, "#fff1c9", INK, 10);
-    g.restore();
-  }
-  function draw() {
-    const k = dpr();
-    g.setTransform(k, 0, 0, k, 0, 0);
-    g.fillStyle = "#5f589a";
-    g.fillRect(0, 0, vw(), vh());
-    if (!s || !land) return;
-    const m = s.world, z = cam.z;
-    g.scale(z, z);
-    g.translate(-cam.x, -cam.y);
-    g.imageSmoothingQuality = "high";
-    const [w, h] = worldSize(m);
-    g.drawImage(land, 0, 0, w, h);
-    spoil(m, w, h);
-    const lab = label();
-    if (over.range) {
-      const { node, r } = over.range;
-      for (let n = 0; n < m.w * m.h; n++) if (leagues(m, n, node) <= r) {
-        hexPath(g, ...centre(m, n), 0.97);
-        g.fillStyle = "rgba(255,214,92,.2)";
-        g.fill();
-        g.strokeStyle = "rgba(255,214,92,.6)";
-        g.lineWidth = 2;
-        g.stroke();
-      }
-    }
-    for (const n of over.glow) {
-      hexPath(g, ...centre(m, n), 0.95);
-      g.strokeStyle = "#ffd65c";
-      g.lineWidth = 5;
-      g.stroke();
-      g.fillStyle = "rgba(255,214,92,.22)";
-      g.fill();
-    }
-    const own2 = /* @__PURE__ */ new Map();
-    for (const q of [...s.sites].sort((a, b2) => a.node - b2.node)) {
-      own2.set(q.node, q);
-      const [x, y] = centre(m, q.node);
-      if (q.owner >= 0) {
-        hexPath(g, x, y, 0.93);
-        g.strokeStyle = INK;
-        g.lineWidth = 8;
-        g.stroke();
-        g.strokeStyle = OWNER[q.owner];
-        g.lineWidth = 4.4;
-        g.stroke();
-      }
-      if (over.sel?.kind === "site" && over.sel.id === q.id) {
-        hexPath(g, x, y, 1);
-        g.strokeStyle = "#fff1c9";
-        g.lineWidth = 4;
-        g.stroke();
-      }
-      g.save();
-      g.translate(x, y - 4);
-      g.scale(1.12, 1.12);
-      drawSite(g, q);
-      g.restore();
-    }
-    for (const v of s.graves) {
-      const [x, y] = where(v);
-      g.save();
-      g.translate(x, y + (own2.has(v.node) && v.next < 0 ? 22 : 6));
-      g.scale(1.1, 1.1);
-      if (over.sel?.kind === "grave" && over.sel.id === v.id) {
-        g.strokeStyle = "#fff1c9";
-        g.lineWidth = 3;
-        g.beginPath();
-        g.ellipse(0, 0, 42, 20, 0, 0, 7);
-        g.stroke();
-      }
-      if (!own2.get(v.node)?.blighted) drawGrave(g, v.pop > 30);
-      g.restore();
-    }
-    const trail = (from, path, col, width) => {
-      if (!path.length) return;
-      for (const [c2, w2] of [[INK, width + 3.5], [col, width]]) {
-        g.strokeStyle = c2;
-        g.lineWidth = w2;
-        g.lineCap = "round";
-        g.lineJoin = "round";
-        g.setLineDash([1, width * 2.3]);
-        g.beginPath();
-        g.moveTo(...from);
-        for (const n of path) g.lineTo(...centre(m, n));
-        g.stroke();
-      }
-      g.setLineDash([]);
-    };
-    for (const u of s.units) if (!u.leader && u.owner >= 0 && (u.path.length || u.next >= 0) && !(over.path.length && over.sel?.id === u.id)) trail(where(u), u.next >= 0 ? [u.next, ...u.path] : u.path, OWNER[u.owner], over.sel?.id === u.id ? 5 : 3);
-    if (over.path.length) {
-      const u = over.sel && s.units.find((q) => q.id === over.sel.id);
-      if (u) trail(where(u), over.path, over.hot ? "#d6ff7a" : "#ffd65c", 6);
-      const [x, y] = centre(m, over.path[over.path.length - 1]);
-      hexPath(g, x, y, 0.9);
-      g.strokeStyle = over.hot ? "#d6ff7a" : "#ffd65c";
-      g.lineWidth = 5;
-      g.stroke();
-      if (over.eta) pill(over.eta, x, y - 46, "#ffd65c", INK, 14 * lab);
-    }
-    const all = stacks();
-    if (z > 0.42) for (const q of s.sites) {
-      const [x, y] = centre(m, q.node), up = q.kind === "pool" ? 48 : q.kind === "lair" ? 78 : q.kind === "city" ? 88 : 62, col = q.owner >= 0 ? "#fff1c9" : q.blighted ? "#c6d8a0" : "#e6dbe8";
-      if (!figures) {
-        const gold = q.pop * RACE[q.race].goldPerHead, busy = q.training?.length ? " ⟳" : "";
-        if (q.blighted) pill("☠", x, y + 24, INK, "#fff", 12 * lab);
-        else if (q.pop) pill(`${Math.round(gold)}${q.fort ? " ▲" + q.fort : ""}${busy}`, x, y + 24, INK, "#ffd05a", 11 * lab);
-        else if (q.kind === "pool") pill("20", x, y + 24, INK, "#7fe3e6", 11 * lab);
-        caption(q.name, x, y + 24 + 17 * lab, (q.kind === "city" ? 16 : 14.5) * lab, col);
-        if (q.pop && z > 0.55) caption(`${q.pop} ${RACE[q.race].name}`, x, y + 24 + 30 * lab, 11 * lab, "#e6dbe8");
-        continue;
-      }
-      caption(q.name, x, y - up, (q.kind === "city" ? 16 : 14) * lab, col);
-      if (q.pop && z > 0.6) pill(`${q.pop}${q.fort ? " ▲" + q.fort : ""}${q.training?.length ? " ⟳" : ""}`, x, y - up + 15 * lab, "rgba(42,27,51,.86)", "#f3e7cf", 10.5 * lab);
-    }
-    for (const { u, party, x, y } of all) {
-      const undead = u.owner === BLIGHT, n = heads(u), chosen = over.sel?.kind === "unit" && party.some((p) => p.id === over.sel.id);
-      if (!figures) {
-        marker(u, party, x, y, lab, short(undead ? might(s, u) : total(s, party)), chosen);
-        if (pinned(u)) pill("zz", x + 20 * lab, y - 62 * lab, "#8f8a9a", INK, 9 * lab);
-        continue;
-      }
-      if (chosen) {
-        g.strokeStyle = INK;
-        g.lineWidth = 7;
-        g.beginPath();
-        g.ellipse(x, y, 32, 14, 0, 0, 7);
-        g.stroke();
-        g.strokeStyle = "#fff1c9";
-        g.lineWidth = 3.6;
-        g.stroke();
-      } else if (u.owner >= 0) {
-        g.fillStyle = OWNER[u.owner];
-        g.globalAlpha = 0.55;
-        g.beginPath();
-        g.ellipse(x, y, 27, 11, 0, 0, 7);
-        g.fill();
-        g.globalAlpha = 1;
-      } else if (undead) {
-        g.fillStyle = "rgba(24,8,34,.5)";
-        g.beginPath();
-        g.ellipse(x, y, 30, 12, 0, 0, 7);
-        g.fill();
-      }
-      const moving = u.next >= 0 && !u.battle && bob, dy = moving ? -Math.abs(Math.sin(bob * 0.9 + u.id)) * 4 : 0;
-      const back = party.filter((p) => p !== u).sort((a, b2) => b2.pop * b2.str - a.pop * a.str).slice(0, 2);
-      const face2 = u.next >= 0 && centre(m, u.next)[0] < centre(m, u.node)[0];
-      const put2 = (p, px, py, k2) => {
-        const c2 = sprite(p.card, p.race, undead, heads(p));
-        g.save();
-        g.translate(px, py);
-        if (face2 || undead && u.battle) g.scale(-1, 1);
-        g.scale(k2, k2);
-        g.drawImage(c2, -75, -112, 150, 130);
-        g.restore();
-      };
-      back.forEach((p, i) => put2(p, x + (i ? 17 : -17), y - 11 + dy, 0.86));
-      put2(u, x, y + dy, 1);
-      const f = undead ? might(s, u) : total(s, party);
-      const tw = pill(short(f), x, y + 13 * lab, undead ? "#2a2038" : u.owner === NEUTRAL ? "#c9c3cf" : "#fff1c9", undead ? "#d6ff7a" : INK, 12.5 * lab, u.owner >= 0 ? OWNER[u.owner] : INK);
-      if (party.length > 1) pill("×" + party.length, x + tw / 2 + 9 * lab, y + 13 * lab, OWNER[u.owner] ?? "#888", "#fff", 9.5 * lab);
-      if (pinned(u)) {
-        g.save();
-        g.translate(x, y);
-        line(g, "M-24 -2Q-12 -14 0 -3Q12 -14 24 -2M-20 5Q-8 -6 4 4Q12 -4 22 4", u.buffs.some((b2) => b2.by === "waking") ? "#8f8a9a" : "#5fc98a", 3.4);
-        g.restore();
-      }
-      if (isBoss(u)) caption(boss_(u.card), x, y - 82, 13 * lab, "#d6ff7a");
-    }
-    for (const b2 of s.battles) {
-      const [x, y] = where(b2);
-      const q = own2.has(b2.node) && b2.next < 0 ? 30 : 0;
-      g.save();
-      g.translate(x, figures ? y + q - 58 : y - 100 * lab);
-      g.scale(lab, lab);
-      swords(g);
-      pill(Math.max(0, b2.at - s.time).toFixed(1) + "h", 0, 20, "#d24a3c", "#fff", 11);
-      g.restore();
-    }
-    for (const p of over.marks) {
-      const [x, y] = where(p);
-      const t2 = own2.has(p.node) && p.next < 0 ? 34 : 0;
-      g.strokeStyle = INK;
-      g.lineWidth = 8;
-      g.beginPath();
-      g.ellipse(x, y + t2, 40, 20, 0, 0, 7);
-      g.stroke();
-      g.strokeStyle = "#ff8a4a";
-      g.lineWidth = 4.4;
-      g.stroke();
-    }
-  }
-  var names = {};
-  var boss_ = (id) => names[id] ?? id;
-  var setNames = (n) => {
-    names = n;
-  };
-  function swords(q) {
-    q.save();
-    q.scale(0.62, 0.62);
-    for (const d of [-1, 1]) {
-      q.save();
-      q.scale(d, 1);
-      q.rotate(0.7);
-      shape(q, "M-4 16L-4 -24L0 -33L4 -24L4 16z", "#d9deea", 3);
-      line(q, "M-11 16L11 16", INK, 8);
-      line(q, "M-11 16L11 16", "#eab543", 4);
-      line(q, "M0 18L0 28", INK, 8);
-      q.restore();
-    }
-    q.restore();
-  }
-  function portrait(c2) {
-    const id = c2.dataset.art, race = c2.dataset.race, w = c2.clientWidth || +(c2.getAttribute("width") ?? 100), h = c2.clientHeight || +(c2.getAttribute("height") ?? 100);
-    c2.width = w * dpr();
-    c2.height = h * dpr();
-    const q = c2.getContext("2d");
-    q.scale(dpr(), dpr());
-    if (id.startsWith("site:")) {
-      const site = s?.sites.find((x) => x.id === +id.slice(5));
-      if (!site) return;
-      scene(q, w, h, site.race, s.world.terrain[site.node]);
-      q.translate(w / 2, h * 0.7);
-      q.scale(h / 118, h / 118);
-      drawSite(q, site);
-      return;
-    }
-    paintPortrait(q, id, race, c2.dataset.undead === "1", w, h);
-  }
-  function paintPortrait(q, id, race, undead, w, h, near = 1) {
-    const home = undead ? "dead" : id.startsWith("m-") ? Object.values(LAIRS).find((l) => l.card.id === id).terrain : RACE[race].home[0];
-    scene(q, w, h, race, home);
-    const L = LOOKS[id] ?? {}, wide = L.mount && L.mount !== "cannon" || L.beast;
-    const k = h / (id.startsWith("z-") ? 205 : L.beast === "giant" ? 200 : wide ? 176 : race === "troll" ? 150 + (["wizard", "antlers", "skull"].includes(L.hat ?? "") ? 14 : 0) : ["wizard", "antlers", "top", "ice", "chef"].includes(L.hat ?? "") ? 152 : L.hand === "banner" ? 142 : 132);
-    if (near > 1) {
-      q.translate(w / 2, h * 0.14);
-      q.scale(near, near);
-      q.translate(-w / 2, -h * 0.14);
-    }
-    q.translate(w / 2 - (L.hand === "banner" ? 9 * k : 0), h * 0.93);
-    q.scale(k, k);
-    q.fillStyle = "rgba(28,10,42,.35)";
-    q.beginPath();
-    q.ellipse(0, 1, 40, 8, 0, 0, 7);
-    q.fill();
-    figure(q, race, L, undead);
-  }
-  function scene(q, w, h, race, t) {
-    const sky = {
-      plains: ["#f0b46a", "#e58a5a", "#8d8a4c", "#6c7048"],
-      forest: ["#8fb7a0", "#4f8a7c", "#2f6257", "#3f5340"],
-      desert: ["#f3c27a", "#dc7f52", "#b86f45", "#c78a50"],
-      mountain: ["#b7a5cf", "#8a78ab", "#6a5b80", "#6f6478"],
-      swamp: ["#9fb18a", "#5f8576", "#3d5a50", "#46604f"],
-      dead: ["#7b8f5f", "#4a4a60", "#332a44", "#3a3346"]
-    };
-    void race;
-    const c2 = sky[t] ?? sky.plains, gr = q.createLinearGradient(0, 0, 0, h);
-    gr.addColorStop(0, c2[1]);
-    gr.addColorStop(0.75, c2[0]);
-    q.fillStyle = gr;
-    q.fillRect(0, 0, w, h);
-    q.fillStyle = t === "dead" ? "rgba(214,255,122,.35)" : "rgba(255,240,200,.5)";
-    q.beginPath();
-    q.arc(w * 0.76, h * 0.3, h * 0.13, 0, 7);
-    q.fill();
-    q.fillStyle = c2[2];
-    q.beginPath();
-    q.moveTo(0, h);
-    for (let i = 0; i <= 8; i++) {
-      const x = w * i / 8;
-      q.lineTo(x, h * (t === "mountain" ? 0.42 + i % 2 * 0.22 : t === "forest" || t === "swamp" ? 0.5 + i % 2 * 0.12 : 0.6 + Math.sin(i * 1.4) * 0.04));
-    }
-    q.lineTo(w, h);
-    q.fill();
-    q.fillStyle = c2[3];
-    q.beginPath();
-    q.ellipse(w / 2, h * 1.08, w * 0.8, h * 0.3, 0, 0, 7);
-    q.fill();
-  }
-  function pickAt(px, py) {
-    if (!s) return [];
-    const x = cam.x + px / cam.z, y = cam.y + py / cam.z, out = [], slack = Math.max(0, 0.9 / cam.z - 0.9) * 14;
-    const near = stacks().map((k) => ({ k, d: Math.hypot((x - k.x) * 1.15, y - (k.y - (figures ? 18 : 38 * label()))) })).filter((q2) => q2.d < (figures ? 34 : 30 * label()) + slack).sort((a, b2) => a.d - b2.d);
-    for (const { k } of near) out.push({ kind: "unit", id: k.u.id });
-    const n = hexAt(s.world, x, y), q = s.sites.find((v2) => v2.node === n), v = s.graves.find((b2) => {
-      const [a, c2] = where(b2);
-      return Math.hypot(a - x, c2 - y) < 44;
-    });
-    if (q) out.push({ kind: "site", id: q.id });
-    if (v) out.push({ kind: "grave", id: v.id });
-    out.push({ kind: "node", id: n });
-    return out;
-  }
-  function input() {
-    const ptr = /* @__PURE__ */ new Map();
-    let moved = 0, gap = 0, last = 0, multi2 = false;
-    const at3 = (e) => {
-      const r = canvas.getBoundingClientRect();
-      return [e.clientX - r.left, e.clientY - r.top];
-    };
-    canvas.addEventListener("pointerdown", (e) => {
-      canvas.setPointerCapture(e.pointerId);
-      ptr.set(e.pointerId, at3(e));
-      if (ptr.size === 1) {
-        moved = 0;
-        multi2 = false;
-      } else {
-        multi2 = true;
-        const [a, b2] = [...ptr.values()];
-        gap = Math.hypot(a[0] - b2[0], a[1] - b2[1]);
-      }
-    });
-    canvas.addEventListener("pointermove", (e) => {
-      const was = ptr.get(e.pointerId);
-      if (!was) return;
-      const now = at3(e);
-      ptr.set(e.pointerId, now);
-      if (ptr.size === 1) {
-        moved += Math.hypot(now[0] - was[0], now[1] - was[1]);
-        if (moved > 7) pan(was[0] - now[0], was[1] - now[1]);
-      } else if (ptr.size === 2) {
-        const [a, b2] = [...ptr.values()], d = Math.hypot(a[0] - b2[0], a[1] - b2[1]);
-        pan((was[0] - now[0]) / 2, (was[1] - now[1]) / 2);
-        if (gap) zoom(d / gap, (a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2);
-        gap = d;
-      }
-    });
-    const up = (e) => {
-      if (!ptr.delete(e.pointerId) || ptr.size || multi2 || moved > 7 || e.type === "pointercancel") return;
-      const list = pickAt(...at3(e));
-      if (!list.length) return;
-      if (e.button === 2) {
-        handlers.order(list[list.length - 1].id, e.altKey);
-        return;
-      }
-      const t = performance.now(), twice2 = t - last < 330;
-      last = twice2 ? 0 : t;
-      handlers.tap(list[0], list, twice2);
-    };
-    canvas.addEventListener("pointerup", up);
-    canvas.addEventListener("pointercancel", up);
-    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-    canvas.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      zoom(Math.exp(-e.deltaY * 14e-4), ...at3(e));
-    }, { passive: false });
   }
 
   // src/preview.ts
