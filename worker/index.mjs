@@ -1,3 +1,5 @@
+export { WarOClockGames } from './waroclock.mjs';
+
 const APEX = 'sirbepy.dev';
 
 export default {
@@ -7,6 +9,7 @@ export default {
       url.hostname = APEX;
       return Response.redirect(url.toString(), 301);
     }
+    if (url.pathname === '/waroclock-claude/api') return env.WAROCLOCK_GAMES.get(env.WAROCLOCK_GAMES.idFromName('all')).fetch(request);
     return env.ASSETS.fetch(request);
   },
 };
