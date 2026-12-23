@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>War O’Clock · The Ashen Vale</title>
+<style>:root{color-scheme:dark;--ink:#f4ead7;--line:#454039;--gold:#e5bc7b;--muted:#bcb5a9;--panel:#222525;font:15px system-ui,sans-serif;color:var(--ink);background:#151919}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 32% 20%,#2d3431,transparent 65%)}
+header,footer,.heading,.controls,.legend,.right,.row,.brand,.entry{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{background:#171a1af2;border-bottom:1px solid var(--line);padding:14px max(4%,calc((100% - 1300px)/2))}
+.brand,h1,h2,.clock strong{font-family:Georgia,serif;font-weight:400}
+.brand{font-size:26px;letter-spacing:-.7px;white-space:nowrap}
+main{width:92%;max-width:1300px;margin:auto;padding:26px 0}
+h1,h2{margin:4px 0 12px;line-height:1.15}
+h1{font-size:clamp(28px,4vw,46px)}
+h2{font-size:23px}
+small,label{display:block;color:var(--gold);font-size:11px;font-weight:700;letter-spacing:1.5px}
+button,select{background:#303432;color:var(--ink);font:inherit;font-weight:550;font-size:14px;border:1px solid #514f46;border-radius:7px;min-height:40px;padding:8px 12px;cursor:pointer;touch-action:manipulation}
+button:hover,select:hover{border-color:var(--gold)}
+button[aria-pressed=true]{color:var(--gold);background:#42382a;border-color:#967346}
+button.primary{color:#241e16;background:var(--gold);border-color:#f6d8a1;flex:1}
+button:disabled{opacity:.5;cursor:default}
+.clock{text-align:right}.clock strong{font-size:22px;display:block}
+#pace,#mode,#storage,.legend,p,ol,.entry{color:var(--muted);font-size:14px;line-height:1.55}
+.controls{margin:6px 0 16px;flex-wrap:wrap}
+.layout,.lower{display:grid;grid-template-columns:minmax(0,1fr) 326px;align-items:start;gap:16px}
+aside,.board,.lower section,dialog{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+aside,.lower section,dialog{padding:18px}
+dialog{max-width:min(440px,93%);max-height:90vh;overflow:auto;color:var(--ink)}
+dialog::backdrop{background:#080909bd}
+.mapbox{overflow:auto;max-height:70vh;background:#413c39}
+canvas{display:block;width:100%;cursor:pointer}
+.mapbox.zoomed canvas{width:160%;min-width:800px}
+.legend{padding:6px 12px;font-size:13px}
+.legend span:first-child{color:#9bc9ef}.legend span:nth-child(2){color:#efc77d}.legend span:nth-child(3){color:#d8b2e9}
+#alert{background:#362c31;border-top:1px solid #57404d;padding:13px 15px;line-height:1.45}
+.seats button{flex:1}
+#commands>div{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+#commands select{width:100%;margin:7px 0 10px}
+#commands p{margin:4px 0 10px}
+#commands h2{margin-top:14px}
+#notice:not(:empty){position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#f4dfbb;color:#281a12;padding:14px;border-radius:10px;z-index:4;width:max-content;max-width:94%}
+.lower{margin-top:16px}
+.entry{border-top:1px solid var(--line);padding:6px 0}
+ol{list-style:none;margin:0;padding:0;max-height:245px;overflow:auto}
+li{padding:7px 0;border-top:1px solid var(--line)}
+footer{margin-top:20px;flex-wrap:wrap}
+#storage{margin-right:auto}
+@media(max-width:850px){
+.layout,.lower{grid-template-columns:minmax(0,1fr)}
+header{padding:9px 3%}.brand{font-size:20px}.brand svg{width:26px}
+main{width:95%;padding:14px 0}.clock strong{font-size:17px}
+#mode{display:none}button,select{font-size:13px;min-height:42px;padding:7px 9px}
+.row,.right,.controls{gap:4px}.controls{margin:0 0 10px}.controls button{padding:6px}
+aside{padding:12px}.legend{font-size:12px;padding:4px 8px}
+#alert{font-size:14px;padding:10px}.layout{gap:10px}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 46 50" width="38" aria-hidden="true"><path fill="#d9af66" d="M23 1 43 9v20L23 49 3 29V9z"/><path fill="#222525" d="M23 4 40 11v17L23 45 6 28V11z"/><circle cx="23" cy="22" r="12" stroke="#d9af66" fill="none"/><path d="M23 12V22L31 26M23 34v5" stroke="#d9af66" stroke-width="2"/></svg>War O’Clock</div>
+<div class="right"><span id="mode"></span><select id="pack" aria-label="Map style"><option value="autumn">Autumn</option><option value="gothic">Gothic</option></select><button id="help">How to play</button></div>
+</header>
+<main>
+<section class="heading"><div><small>COOPERATIVE DEFENSE</small><h1>The Ashen Vale</h1></div>
+<div class="clock"><strong id="clock"></strong><span id="pace"></span></div></section>
+<div class="controls">
+<div id="speeds" class="row"><button data-speed="0">Pause</button><button data-speed="1">1×</button><button data-speed="60">60×</button><button data-speed="300">300×</button></div>
+<div class="row"><button data-step="15">+15m</button><button data-step="60">+1h</button><button data-step="360">+6h</button></div>
+</div>
+<div class="layout">
+<section class="board">
+<div class="mapbox" id="scroll"><canvas id="map" width="1000" height="650" aria-label="The Ashen Vale. Select armies and destinations using the command panel."></canvas></div>
+<div class="legend"><span>◆ Goblins</span><span>◆ Dwarves</span><span>◆ Undead</span><button id="zoom">Zoom in</button></div>
+<div id="alert" role="status"></div>
+</section>
+<aside>
+<div class="row seats"><button data-seat="1">Goblins</button><button data-seat="2">Dwarves</button></div>
+<div id="commands"></div>
+</aside>
+</div>
+<div id="notice" role="alert"></div>
+<div class="lower"><section><h2>War journal</h2><ol id="log"></ol></section>
+<section><h2>Field report</h2><div id="report"></div></section></div>
+<footer><span id="storage"></span><button id="surrender">Surrender seat</button><button id="reset">New match</button></footer>
+</main>
+<dialog id="guide"><small>FIELD GUIDE</small><h2>Hold the crossing</h2>
+<p>Thirty undead are heading for Reedford. Move both starting armies there before the enemy arrives in two game hours. Switch seats to command each side. The clock starts paused.</p>
+<p>Select a troop and tap a town, or use the destination list. Preview the order, then march. Goblins cross one road in an hour, dwarves in 90 minutes. Stop or turn around before contact.</p>
+<p>Each side loses one fighter every three minutes. Reinforcements protect survivors. Secure graves before the dead rise. Eliminate all undead and remaining outbreaks to win.</p>
+<p>Train eight troops for ten gold in one hour. Select a rally town to send them automatically. Use +1h to step forward or 60× to play one game hour per minute.</p>
+<form method="dialog"><button class="primary">Back to the vale</button></form></dialog>
+<script>
+"use strict";
+const {create,advance,order}=(()=>{
+// Fixed-point positions. One road is 360 paces, so every speed is integral.
+const LENGTH = 360
+const pace = [3, 6, 4]
+const factions = ['Undead', 'Goblins', 'Dwarves']
+
+                                                              
+             
+                                                                 
+                                   
+ 
+                        
+                                                                 
+                                                
+ 
+                                                      
+                    
+                                                               
+                                                          
+                                        
+ 
+                    
+                                                
+                                
+                                                    
+                         
+
+function at(index        )           {
+  return { from: index, to: index, progress: 0 }
+}
+
+function position({ from, to, progress }          )           {
+  return { from, to, progress }
+}
+
+function location(p          )         {
+  if (!p.progress) return String(p.from)
+  const n = Math.round(p.progress * LENGTH)
+  return p.from < p.to ? `${p.from}-${p.to}:${n}` : `${p.to}-${p.from}:${LENGTH - n}`
+}
+
+function report(s      , message        ) {
+  s.log.unshift(`${Math.floor(s.minute / 60)}:${String(s.minute % 60).padStart(2, '0')} · ${message}`)
+  if (s.log.length > 50) s.log.pop()
+}
+
+function spawn(s      , p          , owner        , count        )       {
+  const army = { ...position(p), owner, count, id: s.nextId++, target: null, eta: 0, fighting: false }
+  s.armies.push(army)
+  return army
+}
+
+function create()       {
+  const town = (name        , x        , y        , owner        )       =>
+    ({ name, x, y, owner, gold: owner ? 10 : 0 })
+  const s       = {
+    minute: 0, log: [], result: '', nextId: 1, armies: [], graves: [], surrendered: [],
+    towns: [
+      town('Mosswick', 140, 150, 1), town('Ironvale', 155, 490, 2),
+      town('Reedford', 420, 300, 1), town('Highwatch', 535, 105, 2),
+      town('Barrowfen', 835, 295, 0), town('Cinderhill', 590, 520, 2),
+    ],
+    roads: [[0,2],[0,1],[0,3],[1,2],[1,5],[2,3],[2,4],[2,5],[3,4],[4,5]],
+  }
+  spawn(s, at(0), 1, 14)
+  spawn(s, at(1), 2, 18)
+  march(s, spawn(s, at(4), 0, 30), 2)
+  report(s, '30 undead approach Reedford. Bring both armies to the crossing.')
+  return s
+}
+
+// All legs take equal time for a given army. Breadth-first distances also
+// let an army already on the road choose whether turning back is faster.
+function distances(s      , destinations          ) {
+  const d = s.towns.map(() => Infinity)
+  for (const i of destinations) d[i] = 0
+  const queue = [...destinations]
+  for (const node of queue) {
+    for (const [a, b] of s.roads) {
+      const neighbor = node === a ? b : node === b ? a : -1
+      if (neighbor >= 0 && d[neighbor] === Infinity) {
+        d[neighbor] = d[node] + 1
+        queue.push(neighbor)
+      }
+    }
+  }
+  return d
+}
+
+function halt(a      ) {
+  a.eta = 0
+  a.target = null
+  if (!a.progress) a.to = a.from
+}
+
+function march(s      , a      , target        ) {
+  const d = distances(s, [target])
+  if (!a.progress) {
+    if (a.from === target) return halt(a)
+    a.to = d.findIndex((value, i) => value === d[a.from] - 1 &&
+      s.roads.some(edge => edge.includes(a.from) && edge.includes(i)))
+  } else if (a.progress + d[a.from] < 1 - a.progress + d[a.to]) {
+    const old = a.from
+    a.from = a.to
+    a.to = old
+    a.progress = (LENGTH - Math.round(a.progress * LENGTH)) / LENGTH
+  }
+  a.eta = s.minute + Math.ceil((LENGTH - Math.round(a.progress * LENGTH)) / pace[a.owner])
+  a.target = target
+}
+
+function retarget(s      ) {
+  const goals = s.towns.flatMap((t, i) => t.owner ? [i] : [])
+  for (const a of s.armies) {
+    if (a.owner || a.fighting || (a.target !== null && s.towns[a.target].owner)) continue
+    if (!goals.length) {
+      halt(a)
+      continue
+    }
+    const start = distances(s, [a.from])
+    const end = distances(s, [a.to])
+    const cost = (i        ) => Math.min(start[i] + a.progress, end[i] + 1 - a.progress)
+    const target = goals.reduce((best, i) => cost(i) < cost(best) ? i : best)
+    march(s, a, target)
+    report(s, `${a.count} undead head for ${s.towns[target].name}.`)
+  }
+}
+
+function order(s      , player        , action        ) {
+  if (s.result) throw Error('Match has ended')
+  if ((player !== 1 && player !== 2) || s.surrendered.includes(player)) throw Error('Inactive commander')
+  const valid = (i        ) => Number.isInteger(i) && i >= 0 && i < s.towns.length
+  switch (action?.type) {
+    case 'train': {
+      const { town, target } = action
+      if (!valid(town) || s.towns[town].owner !== player) throw Error('Select your own town')
+      if (target !== undefined && !valid(target)) throw Error('Invalid rally point')
+      const t = s.towns[town]
+      if (t.training) throw Error('Training already underway')
+      if (t.gold < 10) throw Error('Training requires 10 gold')
+      t.gold -= 10
+      t.training = s.minute + 60
+      if (target !== undefined) t.rally = target
+      report(s, `${t.name} begins training 8 troops.`)
+      break
+    }
+    case 'stop':
+    case 'move': {
+      const a = s.armies.find(unit => unit.id === action.id)
+      if (!a || a.owner !== player) throw Error('Select your own army')
+      if (a.fighting) throw Error('Army locked in combat')
+      if (action.type === 'stop') {
+        halt(a)
+        report(s, `Army #${a.id} holds position.`)
+      } else {
+        if (!valid(action.target)) throw Error('Invalid destination')
+        march(s, a, action.target)
+        report(s, `Army #${a.id} ordered to ${s.towns[action.target].name}.`)
+      }
+      break
+    }
+    case 'surrender': {
+      s.surrendered.push(player)
+      s.armies = s.armies.filter(a => a.owner !== player)
+      const ally = 3 - player
+      for (const t of s.towns) if (t.owner === player) {
+        t.owner = s.surrendered.includes(ally) ? 0 : ally
+        delete t.training
+        delete t.rally
+      }
+      report(s, `${factions[player]} surrender.`)
+      settle(s)
+      break
+    }
+    default: throw Error('Unknown order')
+  }
+}
+
+function infect(s      , p          , count        , delay        ) {
+  // Pool casualties from the same clash. Never merge the two civilian waves.
+  const grave = delay === 180 && s.graves.find(g =>
+    location(g) === location(p) && g.due > s.minute + 60 && g.due <= s.minute + delay)
+  if (grave) grave.count += count
+  else s.graves.push({ ...position(p), count, due: s.minute + delay })
+}
+
+function clash(s      , units        ) {
+  const living = units.filter(a => a.owner)
+  const dead = units.filter(a => !a.owner)
+  if (!living.length || !dead.length) {
+    for (const a of units) {
+      a.fighting = false
+      delete a.clash
+    }
+    return
+  }
+  let due = units.find(a => a.fighting)?.clash
+  if (due === undefined) {
+    due = s.minute + 3
+    report(s, `Battle near ${s.towns[units[0].from].name}.`)
+  }
+  if (due <= s.minute) {
+    living[0].count--
+    dead[0].count--
+    infect(s, living[0], 1, 180)
+    due = s.minute + 3
+  }
+  const ongoing = living.some(a => a.count) && dead.some(a => a.count)
+  for (const a of units) {
+    halt(a)
+    a.fighting = ongoing
+    if (ongoing) a.clash = due
+    else delete a.clash
+  }
+  if (!ongoing) report(s, 'Battle ended.')
+}
+
+function settle(s      ) {
+  const groups = new Map                ()
+  for (const a of s.armies) {
+    const key = location(a)
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key) .push(a)
+  }
+  for (const group of groups.values()) clash(s, group)
+  s.armies = s.armies.filter(a => a.count)
+  for (const a of s.armies) {
+    if (a.fighting) continue
+    if (a.owner) burn(s, a)
+    if (a.progress) continue
+    const t = s.towns[a.from]
+    if (!!t.owner === !!a.owner) continue
+    t.owner = a.owner
+    t.gold = 0
+    delete t.training
+    delete t.rally
+    if (!a.owner) {
+      infect(s, a, 4, 90)
+      infect(s, a, 4, 240)
+    }
+    report(s, `${factions[a.owner]} captured ${t.name}.`)
+  }
+  if (!s.towns.some(t => t.owner) && !s.armies.some(a => a.owner)) s.result = 'Defeat'
+  else if (!s.armies.some(a => !a.owner) && !s.graves.length) s.result = 'Victory'
+  if (s.result) report(s, s.result)
+  else retarget(s)
+}
+
+function burn(s      , a      ) {
+  if (!s.graves.length) return
+  s.graves = s.graves.filter(g => {
+    if (location(g) !== location(a)) return true
+    report(s, `Army #${a.id} burned ${g.count} bodies.`)
+    return false
+  })
+}
+
+// Alternate single paces between sides so armies never skip over one another.
+// Freeze each contact until simultaneous arrivals and casualties resolve.
+function travel(s      ) {
+  const blocked = new Set      ()
+  for (let step = 0; step < 6; step++) {
+    for (const living of [true, false]) {
+      for (const a of s.armies) {
+        if (!!a.owner !== living || !a.eta || blocked.has(a) || step >= pace[a.owner]) continue
+        const n = Math.round(a.progress * LENGTH) + 1
+        if (n === LENGTH) {
+          Object.assign(a, at(a.to))
+          a.eta = 0
+        } else a.progress = n / LENGTH
+        const key = location(a)
+        for (const b of s.armies) if (!!b.owner !== living && location(b) === key) {
+          blocked.add(a)
+          blocked.add(b)
+        }
+        if (living && !blocked.has(a)) burn(s, a)
+      }
+    }
+  }
+  for (const a of s.armies) {
+    if (a.target === null || a.eta || blocked.has(a)) continue
+    if (a.target === a.from) report(s, `Army #${a.id} arrived at ${s.towns[a.from].name}.`)
+    march(s, a, a.target)
+  }
+}
+
+function advance(s      , minutes        ) {
+  if (!Number.isSafeInteger(minutes) || minutes < 0) throw Error('Expected whole minutes')
+  for (let i = 0; i < minutes && !s.result; i++) {
+    s.minute++
+    travel(s)
+    for (const [index, t] of s.towns.entries()) {
+      if (!t.owner) continue
+      if (s.minute % 60 === 0) t.gold += 2
+      if (t.training === s.minute) {
+        const a = spawn(s, at(index), t.owner, 8)
+        report(s, `${t.name} trained 8 troops.`)
+        if (t.rally !== undefined) march(s, a, t.rally)
+        delete t.training
+        delete t.rally
+      }
+    }
+    s.graves = s.graves.filter(g => {
+      if (g.due > s.minute) return true
+      spawn(s, g, 0, g.count)
+      report(s, `${g.count} bodies rose near ${s.towns[g.from].name}.`)
+      return false
+    })
+    settle(s)
+  }
+}
+
+return {create,advance,order}
+})()
+
+const {draw}=(()=>{
+// Fixed world coordinates. Crops, lights and trees never participate in hit testing.
+const W = 1000, H = 650
+const views = new WeakMap()
+const colors = ['#d8b2e9', '#9bc9ef', '#efc77d']
+const coats = ['#843398', '#2976be', '#ad6821']
+const ink = '#302232'
+const palettes = {
+  autumn: {
+    meadow: ['#717553','#69694b','#777550','#636749','#777453'],
+    fields: ['#a26248','#b27a43','#875253','#b67041','#895661'],
+    trees: ['#35716a','#355958','#538471','#c2773a','#624657','#a64336'],
+    river: '#466c78', road: '#dbb07d', roof: '#b04d37', stone: '#cfac88',
+  },
+  gothic: {
+    meadow: ['#414151','#424852','#43424b','#464452','#494754'],
+    fields: ['#593944','#4e3447','#684452','#703341','#4e3e55'],
+    trees: ['#273546','#373044','#282837','#6d2937','#563042','#852a40'],
+    river: '#334556', road: '#ad9581', roof: '#652237', stone: '#948798',
+  },
+}
+
+function layer() {
+  const c = document.createElement('canvas')
+  c.width = W
+  c.height = H
+  return c
+}
+
+function shape(c, fill, line, width = 1) {
+  if (fill) { c.fillStyle = fill; c.fill() }
+  if (line) { c.strokeStyle = line; c.lineWidth = width; c.stroke() }
+}
+function path(c, points, fill, line, width) {
+  c.beginPath()
+  for (const [x,y] of points) c.lineTo(x,y)
+  if (fill) c.closePath()
+  shape(c,fill,line,width)
+}
+function oval(c,x,y,rx,ry,fill,line,width) {
+  c.beginPath()
+  c.ellipse(x,y,rx,ry,0,0,Math.PI*2)
+  shape(c,fill,line,width)
+}
+function rect(c,x,y,w,h,fill) {
+  c.fillStyle = fill
+  c.fillRect(x,y,w,h)
+}
+
+function tree(c,x,y,h,color,pine) {
+  const w = h * .31
+  oval(c,x+3,y,w+2,3,'#20193652')
+  path(c,[[x,y],[x,y-h*.6]],null,ink,2)
+  if (pine) {
+    path(c,[[x-w,y-4],[x,y-h],[x+w,y-4],[x,y-2]],color,ink,1.3)
+    path(c,[[x-w+1,y-5],[x,y-h+3],[x,y-3]],'#fff9ba25')
+  } else {
+    oval(c,x,y-h*.55,w,h*.43,color,ink,1.15)
+    oval(c,x-w*.32,y-h*.67,w*.49,h*.24,'#fff6b51e')
+    path(c,[[x,y-2],[x,y-h*.52],[x-w*.5,y-h*.62]],null,ink,1.25)
+  }
+}
+
+function village(c,town,index,p) {
+  const {x,y} = town
+  oval(c,x,y,48,20,'#25193550')
+  // Offset roofs expose a side wall and a warm window even at a small zoom.
+  const houses = [[-28,-5], [19,-9],[0,-4],[-14,10],[28,8]]
+  for (const [i,[dx,dy]] of houses.entries()) {
+    const a = x+dx, b = y+dy
+    const tower = i === 2, h = tower ? 41 : 15
+    rect(c,a-9,b-h,21,h,ink)
+    rect(c,a-8,b-h+1,19,h-2,p.stone)
+    rect(c,a+1,b-h+1,10,h-2,'#43203e66')
+    const peak = b-h-(tower ? 20 : 10)
+    path(c,[[a-12,b-h],[a-3,peak],[a+6,peak],[a+14,b-h]],p.roof,ink,1.5)
+    path(c,[[a-10,b-h-1],[a-3,peak+1],[a+3,b-h-1]],'#ffc47983')
+    if (tower) {
+      oval(c,a+1,b-h+9,4,4,'#ffdea2',ink)
+      path(c,[[a+1,b-h+6],[a+1,b-h+9],[a+4,b-h+9]],null,ink)
+    }
+    for (const k of [-5,5]) {
+      rect(c,a+k-1,b-11,5,7,ink)
+      rect(c,a+k,b-10,3,4,'#ffdb87')
+    }
+    if (i===0) {
+      rect(c,a+6,b-h-12,4,9,ink)
+      for(let j=0;j<4;j++) oval(c,a+8+j*1.6,peak-6-j*5,2+j,3,'#fff4d890')
+    }
+  }
+  if (index % 2) {
+    const a=x+39,b=y-13
+    rect(c,a-3,b,6,16,ink)
+    c.save()
+    c.translate(a,b)
+    c.rotate(.35)
+    for (let i=0;i<4;i++) {
+      rect(c,-2,0,5,17,ink)
+      rect(c,-1,3,3,13,'#ecdbac')
+      c.rotate(Math.PI/2)
+    }
+    c.restore()
+  }
+}
+
+// Use the same parameterization both ways so two opponents always meet visually.
+function location(towns,from,to,f) {
+  if (from > to) return location(towns,to,from,1-f)
+  const a=towns[from], b=towns[to], dx=b.x-a.x,dy=b.y-a.y
+  const bend = .046*Math.sin(f*Math.PI*2) + .025*Math.sin(f*Math.PI)
+  return [a.x+dx*f-dy*bend, a.y+dy*f+dx*bend]
+}
+function river(y) { return 689+Math.sin(y*.025)*22+Math.sin(y*.012)*34 }
+
+function terrain(c,state,p) {
+  let seed=4803
+  const random=()=> (seed = Math.imul(1664525,seed)+1013904223 >>> 0) / 4294967296
+  const pick=list=>list[Math.floor(random()*list.length)]
+  const {towns,roads}=state
+  c.lineJoin='round'
+  rect(c,0,0,W,H,p.meadow[0])
+  const trees=[]
+  for(let col=-1;col<13;col++) {
+    for(let row=-1;row<10;row++) {
+      const x=col*93,y=row*82+(col%2)*41
+      const farm=random()<.35
+      const hex=[[-62,0],[-31,-41],[31,-41],[62,0],[31,41],[-31,41]]
+      path(c,hex.map(([a,b])=>[x+a,y+b]),pick(farm?p.fields:p.meadow),'#2d253321',1)
+      if (farm) {
+        c.save()
+        c.clip()
+        c.translate(x,y)
+        c.rotate(pick([.38,-.3,1.1]))
+        for(let i=-72;i<72;i+=5) rect(c,i,-70,2,140,'#45232d23')
+        rect(c,-74,24,148,60,'#2d133833')
+        c.restore()
+      } else if (random()<.58 || x<90 || y>590) {
+        for(let i=0;i<18;i++) {
+          const a=x+random()*84-42,b=y+random()*54-24
+          trees.push([a,b,17+random()*22,pick(p.trees),random()<.42])
+        }
+      }
+    }
+  }
+  for(let i=0;i<19000;i++) rect(c,random()*W,random()*H,random()*4,1,pick(['#23132b21','#fff6bd20']))
+  const water=Array.from({length:135},(_,i)=>[river(i*5),i*5])
+  for(const [color,width] of [['#34253499',37],['#bc9d76',32],[p.river,27]]) path(c,water,null,color,width)
+  for(let i=0;i<195;i++) {
+    const y=random()*H
+    rect(c,river(y)+random()*20-10,y,random()*5,1,'#dbedec61')
+  }
+  const paths=roads.map(([a,b])=>Array.from({length:81},(_,i)=>location(towns,a,b,i/80)))
+  for(const road of paths) {
+    for(const [color,width] of [['#4e34377c',13],[p.road,10],['#77483238',3]]) path(c,road,null,color,width)
+    for(let i=1;i<road.length;i++) {
+      const [x,y]=road[i], [u,v]=road[i-1]
+      if ((x-river(y))*(u-river(v))>0) continue
+      c.save()
+      c.translate(x,y)
+      c.rotate(Math.atan2(y-v,x-u))
+      rect(c,-27,-10,54,20,ink)
+      for (let j=-26;j<26;j+=4) rect(c,j,-8,3,16,'#c3966f')
+      for (const side of [-1,1]) {
+        rect(c,-27,side*8,54,2,'#ffe1ac')
+        for(const z of [-27,24]) rect(c,z,side*8-4,4,7,ink)
+      }
+      c.restore()
+    }
+  }
+  const samples=paths.flat()
+  for(const t of trees.sort((a,b)=>a[1]-b[1])) {
+    const [x,y]=t
+    if (Math.abs(x-river(y))<30 || towns.some(a=>Math.abs(x-a.x)<60 && Math.abs(y-a.y)<62)) continue
+    if (!samples.some(([a,b])=>Math.abs(a-x)<16 && b<y+12 && b>y-31)) tree(c,...t)
+  }
+  towns.forEach((town,i)=>village(c,town,i,p))
+  const shade=c.createRadialGradient(490,300,190,500,310,606)
+  shade.addColorStop(0,'#1f163000')
+  shade.addColorStop(1,'#160d29a0')
+  rect(c,0,0,W,H,shade)
+}
+
+function badge(c,x,y,text,color,size=17) {
+  c.font='bold '+size+'px system-ui, sans-serif'
+  const w=Math.ceil(c.measureText(text).width)+22
+  c.textAlign='center'
+  c.textBaseline='middle'
+  c.beginPath()
+  c.roundRect(x-w/2,y-14,w,28,8)
+  shape(c,'#211b29f5',color,1.6)
+  c.fillStyle=color
+  c.fillText(text,x,y+.5)
+  return w
+}
+
+function formation(c,a,x,y,selected) {
+  const {owner,count,fighting}=a
+  const hue=colors[owner]
+  if (selected || fighting) {
+    oval(c,x,y,39,23,fighting?'#a723325e':'#ffce4233',fighting?'#ff8b76':'#ffeb99',3)
+  }
+  const visible=Math.min(24,count)
+  const columns=Math.ceil(Math.sqrt(visible*1.5))
+  for(let i=0;i<visible;i++) {
+    const row=Math.floor(i/columns)
+    const u=x+(i%columns-(columns-1)/2)*10+(row%2)*2
+    const v=y+9+7*(row-Math.floor((visible-1)/columns)/2)
+    oval(c,u,v,6,2,'#260f2690')
+    path(c,[[u-3,v-8],[u-5,v],[u+5,v],[u+3,v-8]],coats[owner],ink,1)
+    oval(c,u,v-10,4,4,owner?'#c3cad4':'#e9d8bd',ink)
+    rect(c,u-3,v-10,6,1.8,ink)
+    path(c,[[u+4,v-1],[u+6,v-17]],null,'#fed89c',1.3)
+    oval(c,u+3,v-4,3.8,4,coats[owner],hue)
+  }
+  rect(c,x-21,y-40,2,34,ink)
+  path(c,[[x-20,y-40],[x+17,y-40],[x+11,y-26],[x-20,y-26]],coats[owner],hue)
+  return badge(c,x,y-37,(fighting?'⚔ ':'')+count,selected?'#ffeb99':hue,18)
+}
+
+function pieces(c,state,selectedId,onArmy,onTown) {
+  const {armies,towns,graves}=state
+  const hits=[]
+  c.clearRect(0,0,W,H)
+  towns.forEach(({x,y,name,owner},i)=>{
+    const w=badge(c,x,y+34,name,colors[owner]??'#f0ddba')
+    hits.push({x,y,w:Math.max(108,w),h:102,click:()=>onTown(i)})
+  })
+  for(const g of graves) {
+    const [x,y]=location(towns,g.from,g.to,g.progress)
+    badge(c,x,y-19,'† '+g.count,'#ffb39e',15)
+  }
+  // Keep allied stacks individually tappable at a shared position.
+  const markers=[]
+  for(const a of armies) {
+    const [x,y]=location(towns,a.from,a.to,a.progress)
+    let u=x,v=y
+    const free=()=> u>43 && u<W-43 && v>52 && v<H-24 &&
+      !markers.some(m=>Math.abs(u-m.u)<70 && Math.abs(v-m.v)<76) &&
+      !towns.some(t=>Math.abs(u-t.x)<100 && Math.abs(v-t.y)<104)
+    for (let i=0;i<72 && !free();i++) {
+      const r=108*(1+Math.floor(i/12)), angle=i*Math.PI/6
+      u=x+r*Math.cos(angle)
+      v=y+r*Math.sin(angle)
+    }
+    if (!free()) { u=x; v=y }
+    if (u!==x || v!==y) {
+      path(c,[[x,y],[u,v]],null,'#28172aa0',4)
+      path(c,[[x,y],[u,v]],null,colors[a.owner],1.6)
+      oval(c,x,y,4,4,colors[a.owner],ink)
+    }
+    markers.push({a,u,v})
+  }
+  markers.sort((m,n)=>Number(m.a.id===selectedId)-Number(n.a.id===selectedId))
+  for(const {a,u,v} of markers) {
+    const w=formation(c,a,u,v,a.id===selectedId)
+    hits.push({x:u,y:v-15,w:Math.max(72,w),h:80,click:()=>onArmy(a.id)})
+  }
+  return hits.reverse()
+}
+
+// Keep a single visible canvas so a failed WebGL initialization never loses input.
+async function enablePixi(view) {
+  const {Application,Sprite,Texture}=await Promise.resolve({})
+  if (!Application) return
+  const app=new Application()
+  await app.init({width:W,height:H,autoStart:false,preference:'webgl'})
+  const layers=[view.land,view.units].map(c=>new Sprite(Texture.from(c)))
+  app.stage.addChild(...layers)
+  view.pixi={app,layers}
+  present(view,true)
+}
+
+function present(view,refreshLand) {
+  const {display,land,units,pixi}=view
+  if (pixi) {
+    try {
+      if (refreshLand) pixi.layers[0].texture.source.update()
+      pixi.layers[1].texture.source.update()
+      pixi.app.render()
+      display.drawImage(pixi.app.canvas,0,0)
+      display.canvas.dataset.renderer='pixi'
+      return
+    } catch (error) {
+      view.pixi=null
+      console.warn('Using 2D map fallback',error)
+    }
+  }
+  display.drawImage(land,0,0)
+  display.drawImage(units,0,0)
+  display.canvas.dataset.renderer='canvas'
+}
+
+function draw(canvas,state,selectedId,onArmy,onTown,pack) {
+  let view=views.get(canvas)
+  if (!view) {
+    canvas.width=W
+    canvas.height=H
+    view={display:canvas.getContext('2d'),land:layer(),units:layer()}
+    views.set(canvas,view)
+    canvas.addEventListener('click',event=>{
+      const r=canvas.getBoundingClientRect()
+      const x=(event.clientX-r.left)*W/r.width, y=(event.clientY-r.top)*H/r.height
+      const hit=view.hits.find(t=>Math.abs(x-t.x)<=t.w/2 && Math.abs(y-t.y)<=t.h/2)
+      hit?.click()
+    })
+    if (globalThis.location?.protocol?.startsWith('http')) {
+      enablePixi(view).catch(error=>console.warn('Using 2D map fallback',error))
+    }
+  }
+  const key=JSON.stringify([pack,state.roads,state.towns.map(t=>[t.x,t.y])])
+  const refreshLand=key!==view.key
+  if (refreshLand) {
+    terrain(view.land.getContext('2d'),state,palettes[pack]??palettes.autumn)
+    view.key=key
+  }
+  view.hits=pieces(view.units.getContext('2d'),state,selectedId,onArmy,onTown)
+  present(view,refreshLand)
+}
+
+return {draw}
+})()
+
+// One local seat-switching preview. Server builds never load this transport.
+const local = true
+const saveKey = 'waroclock.preview.1'
+function fresh() {
+  return {game:create(),wall:Date.now(),fraction:0,speed:0,revision:0}
+}
+function restore(){
+  try{return JSON.parse(localStorage.getItem(saveKey)) || fresh()}
+  catch{return fresh()}
+}
+let snapshot=restore()
+async function request(player,action){
+  const next=structuredClone(snapshot)
+  const now=Math.max(next.wall,Date.now())
+  const elapsed=(now-next.wall)*next.speed+next.fraction
+  const minutes=Math.floor(elapsed/60000)
+  if(minutes||action||!next.revision){
+    if(minutes)advance(next.game,minutes)
+    next.fraction=elapsed%60000
+    next.wall=now
+    switch(action?.type){
+      case undefined:break
+      case 'reset':Object.assign(next,fresh());break
+      case 'speed':next.speed=action.speed;break
+      case 'advance':advance(next.game,action.minutes);break
+      default:order(next.game,player,action)
+    }
+    if(next.game.result)next.speed=0
+    next.revision++
+    snapshot=next
+    try{localStorage.setItem(saveKey,JSON.stringify(next))}
+    catch{document.getElementById('storage').textContent='Storage unavailable · progress ends when closed'}
+  }
+  return {...snapshot.game,speed:snapshot.speed,revision:snapshot.revision}
+}
+
+
+
+
+const el = id => document.getElementById(id)
+const sides = ['Undead','Goblins','Dwarves']
+let player = location.hash === '#2' ? 2 : 1
+let state, selected, target, base, rally, busy = false, toast
+const own = () => state.armies.filter(a => a.owner === player)
+const towns = () => state.towns.map((t,i) => ({...t,i}))
+const format = m => Math.floor(m/60)+'h '+(m%60)+'m'
+const minutes = due => format(Math.max(0,due-state.minute))
+function notice(text) {
+  clearTimeout(toast)
+  el('notice').textContent = text
+  toast = setTimeout(()=>el('notice').textContent='',4000)
+}
+function selectArmy(id) {
+  const army = state.armies.find(a => a.id === id)
+  if (army.owner !== player) return notice(sides[army.owner]+' · '+describe(army))
+  selected = id
+  target = undefined
+  render()
+}
+function selectTown(index) {
+  target = index
+  if (state.towns[index].owner === player) base = index
+  render()
+  notice('Destination · '+state.towns[index].name)
+}
+function describe(a) {
+  const where = state.towns[a.from].name
+  if (a.fighting) return a.count+' fighting near '+where
+  if (a.eta) return a.count+' → '+state.towns[a.to].name+' in '+minutes(a.eta)
+  return a.count+(a.from===a.to?' at '+where:' on road to '+state.towns[a.to].name)
+}
+function options(items, current) {
+  return items.map(([id,text])=>'<option value="'+id+'" '+(id===current?'selected':'')+'>'+text+'</option>').join('')
+}
+function commands() {
+  const troops = own(), holdings = towns().filter(t=>t.owner===player)
+  const army = troops.find(a=>a.id===selected) ?? troops[0]
+  selected = army?.id
+  const town = holdings.find(t=>t.i===base) ?? holdings[0]
+  base = town?.i
+  const destinations = towns().map(t=>[t.i,t.name+' · '+sides[t.owner]])
+  if (state.result) return '<h2>'+state.result+'</h2><p>Match ended after '+format(state.minute)+'. See the journal or start a new match.</p>'
+  if (state.surrendered?.includes(player)) return '<p>This seat has surrendered.</p>'
+  const move = army ? `
+    <label for="army">FIELD ARMY</label>
+    <select id="army">${options(troops.map(a=>[a.id,'#'+a.id+' · '+describe(a)]),selected)}</select>
+    ${army.fighting?'<p>Engaged. Send reinforcements to help.</p>':`
+    <label for="destination">DESTINATION</label>
+    <select id="destination">${options([['','Choose a town…'],...destinations],target??'')}</select>
+    <div class="row"><button id="march" class="primary" ${target==null?'disabled':''}>March</button>
+    <button id="stop" ${army.eta?'':'disabled'}>Stop</button></div>`}` : '<p>No troops in the field.</p>'
+  const train = town ? `
+    <label for="base">RECRUITMENT</label>
+    <select id="base">${options(holdings.map(t=>[t.i,t.name+' · '+t.gold+' gold']),base)}</select>
+    ${town.training?'<p>Training · '+minutes(town.training)+' left</p>':`
+    <label for="rally">AFTER TRAINING</label>
+    <select id="rally">${options([['','Defend home'],...destinations.filter(([id])=>id!==base)],rally??'')}</select>
+    <div class="row"><button class="primary" id="train" ${town.gold<10?'disabled':''}>Train 8 · 10 gold · 1h</button></div>`}` : '<p>No towns held. Surviving armies can still fight.</p>'
+  return '<div>'+move+'</div><div>'+train+'</div>'
+}
+function render() {
+  const m = state.minute
+  el('clock').textContent='Day '+(1+Math.floor(m/1440))+' · '+[Math.floor(m/60)%24,m%60].map(n=>String(n).padStart(2,'0')).join(':')
+  el('pace').textContent=state.result || (state.speed?state.speed+'× speed':'Paused')
+  document.querySelectorAll('[data-seat]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.seat===player))
+  document.querySelectorAll('[data-speed]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.speed===state.speed))
+  const enemy=state.armies.filter(a=>!a.owner).sort((a,b)=>a.eta-b.eta)
+  el('alert').textContent=state.result || (enemy.length?'Undead · '+describe(enemy[0]):'Secure all remaining graves.')
+  const panel=el('commands')
+  const markup=commands()
+  if(panel.contains(document.activeElement) && document.activeElement.tagName==='SELECT' && !state.result){
+    document.activeElement.onblur=()=>queueMicrotask(()=>{panel.innerHTML=commands()})
+  } else panel.innerHTML=markup
+  el('log').replaceChildren(...state.log.map(text=>{const li=document.createElement('li');li.textContent=text;return li}))
+  el('report').innerHTML=state.armies.map(a=>'<div class="entry"><b>'+sides[a.owner]+'</b>'+describe(a)+'</div>').join('')+
+    state.graves.map(g=>'<div class="entry">'+g.count+' dead near '+state.towns[g.from].name+' · rise in '+minutes(g.due)+'</div>').join('')
+  draw(el('map'),state,selected,selectArmy,selectTown,el('pack').value)
+}
+async function refresh(action) {
+  if (busy) {if(action) notice('Updating, please retry.');return}
+  busy=true
+  try {
+    const next=await request(player,action)
+    const changed=!state || next.minute!==state.minute || next.revision!==state.revision || !!action
+    state=next
+    if (action?.type==='reset') selected=target=base=rally=undefined
+    if (action?.type==='train') rally=undefined
+    if (changed) render()
+  } catch(e) {notice(e.message);console.error(e)}
+  finally {busy=false}
+}
+el('commands').onchange=e=>{
+  const v=e.target.value===''?undefined:+e.target.value
+  e.target.blur()
+  switch(e.target.id){
+    case 'army': return selectArmy(v)
+    case 'destination': target=v;break
+    case 'base':base=v;rally=undefined;break
+    case 'rally':rally=v;break
+  }
+  render()
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button')
+  if(!b)return
+  if(b.id==='help')return el('guide').showModal()
+  if(!state)return
+  if(b.dataset.seat){
+    player=+b.dataset.seat
+    selected=base=target=rally=undefined
+    render()
+  }
+  if(b.dataset.speed)refresh({type:'speed',speed:+b.dataset.speed})
+  if(b.dataset.step)refresh({type:'advance',minutes:+b.dataset.step})
+  if(b.id==='march')refresh({type:'move',id:selected,target})
+  if(b.id==='stop')refresh({type:'stop',id:selected})
+  if(b.id==='train')refresh({type:'train',town:base,target:rally})
+  if(b.id==='reset'&&confirm('Replace this match for both seats?'))refresh({type:'reset'})
+  if(b.id==='surrender'&&confirm('Surrender the '+sides[player]+' seat?'))refresh({type:'surrender'})
+  if(b.id==='zoom')b.textContent=el('scroll').classList.toggle('zoomed')?'Zoom out':'Zoom in'
+})
+el('mode').textContent=local?'Solo preview':'Local server'
+el('storage').textContent=local?'One device · switch seats to play both sides':'Shared local match · both seats available'
+el('pack').onchange=()=>state&&render()
+refresh()
+setInterval(()=>{if(!document.hidden)refresh()},1000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+
+</script>
+</body></html>
