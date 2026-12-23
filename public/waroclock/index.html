@@ -1284,11 +1284,19 @@ function render() {
     state.graves.map(g=>'<div class="entry">'+g.count+' dead near '+state.towns[g.from].name+' · rise in '+minutes(g.due)+'</div>').join('')
   draw(el('map'),state,selected,selectArmy,selectTown,el('pack').value)
 }
-async function refresh(action) {
-  if (busy) {if(action) notice('Updating, please retry.');return}
-  busy=true
+// A tap during a read must reach the transport after the read, without
+// accidentally applying the tap to another match or the next selected side.
+let queued
+async function refresh(action,actor=player) {
+  if(busy){
+    if(!action)return
+    if(busy==='read' && !queued) queued={action,actor,matchId:state.matchId}
+    else notice('An order is pending. Please wait.')
+    return
+  }
+  busy=action?'write':'read'
   try {
-    const next=await request(player,action)
+    const next=await request(actor,action)
     const replaced=state && next.matchId!==state.matchId
     const changed=!state || replaced || next.broken!==state.broken || next.minute!==state.minute || next.revision!==state.revision || !!action
     state=next
@@ -1305,7 +1313,15 @@ async function refresh(action) {
     if (action?.type==='train') rally=undefined
     if (changed) render()
   } catch(e) {notice(e.message);console.error(e)}
-  finally {busy=false}
+  finally {
+    busy=false
+    const tap=queued
+    queued=undefined
+    if(tap){
+      if(tap.matchId===state.matchId && !state.broken)await refresh(tap.action,tap.actor)
+      else notice('The save changed. Check it before issuing orders.')
+    }
+  }
 }
 el('commands').onchange=e=>{
   const v=e.target.value===''?undefined:+e.target.value
