@@ -16,9 +16,11 @@
     // Assets would otherwise be served before the script runs, so www would never redirect.
     "run_worker_first": true
   },
-  // Shared games of /waroclock-claude/. See worker/waroclock.mjs.
+  // Shared games of /waroclock-claude/, and its comments, errors and saved progress. See worker/waroclock.mjs and worker/desk.mjs.
   "durable_objects": {
-    "bindings": [{ "name": "WAROCLOCK_GAMES", "class_name": "WarOClockGames" }]
+    "bindings": [{ "name": "WAROCLOCK_GAMES", "class_name": "WarOClockGames" }, { "name": "WAROCLOCK_DESK", "class_name": "WarOClockDesk" }]
   },
-  "migrations": [{ "tag": "waroclock-1", "new_sqlite_classes": ["WarOClockGames"] }]
+  "migrations": [{ "tag": "waroclock-1", "new_sqlite_classes": ["WarOClockGames"] }, { "tag": "waroclock-2", "new_sqlite_classes": ["WarOClockDesk"] }],
+  // Both are public by design. Leave one empty to switch that feature off. See worker/desk.mjs.
+  "vars": { "GOOGLE_CLIENT_ID": "", "SENTRY_DSN": "" }
 }
