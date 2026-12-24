@@ -1,7 +1,8 @@
 // Shared games for War O'Clock (/waroclock-claude/). One Durable Object keeps small JSON documents and
 // tells everyone who is watching when one changes. The rules of the game run in the players' browsers.
 //
-//   games/<6 digits>                   the setup, seats and clock. The host changes it, others only their own seat.
+//   games/<6 digits>                   the setup, seats and clock. The host sets it up and others take a seat. Once it
+//                                      runs, the speed only changes by a majority vote, which is counted here.
 //   orders/<player>/<game>/<4 digits>  what one player ordered. Only that player writes it.
 //   scores/<player>                    one line on the leaderboard. Only that player writes it.
 //
@@ -20,6 +21,22 @@ const no = (code) => {
   throw Object.assign(new Error(code), { code });
 };
 
+// Votes on the speed of a running game. More than half of the people who still play must agree. A vote
+// of 0 means that someone has left and does not count. This follows src/shared.ts in the game's repository.
+const SPEEDS = [1, 2, 6, 12, 60];
+export function count(game, now) {
+  const votes = game.votes ?? {};
+  const people = (game.roster ?? []).map((r) => r?.uid).filter((uid) => uid && votes[uid] !== 0);
+  const rate = SPEEDS.find((s) => people.filter((uid) => votes[uid] === s).length * 2 > people.length);
+  if (!rate) return game;
+  const { base = 0, at = now, rate: was = 0 } = game.clock ?? {};
+  const kept = Object.fromEntries(Object.entries(votes).filter(([, v]) => v === 0));
+  return { ...game, votes: kept, speed: rate, clock: { base: Math.floor(base + (Math.max(0, now - at) * was) / 360000), at: now, rate } };
+}
+const isVote = (me, data, was) =>
+  was.state === 'running' && !!was.roster?.some((r) => r?.uid === me) && Object.keys(data).join() === 'votes' && plain(data.votes) &&
+  Object.keys(data.votes).join() === me && [null, 0, ...SPEEDS].includes(data.votes[me]);
+
 // What a player may do. `was` is the document as it stands, or null.
 export function allowed(me, op, path, data, was, game) {
   const [kind, id] = path.split('/');
@@ -27,7 +44,9 @@ export function allowed(me, op, path, data, was, game) {
   if (kind === 'orders') return id === me && op !== 'merge' && (op === 'remove' || !!game?.roster?.some((r) => r?.uid === me));
   if (op === 'set') return !was && data.host === me && data.state === 'open';
   if (!was) return false;
-  if (was.host === me) return op === 'remove' || !('host' in data);
+  if (op === 'merge' && isVote(me, data, was)) return true;
+  // The host sets a game up and starts it. After that they can only record how it ended, or delete it.
+  if (was.host === me) return op === 'remove' || (was.state === 'open' ? !('host' in data) : data.state === 'over' && Object.keys(data).every((k) => k === 'state' || k === 'result'));
   // Everyone else may only take or leave a seat, and only before the game starts.
   return op === 'merge' && was.state === 'open' && Object.keys(data).join() === 'folk' && plain(data.folk) && Object.keys(data.folk).join() === me;
 }
@@ -99,7 +118,8 @@ export class WarOClockGames {
     if (m.op === 'remove') return this.remove(m.path), null;
     if (kind === 'games' && !was && (this.count("list = 'games'") >= LIMITS.games || this.count("list = 'games' AND host = ?", who.me) >= LIMITS.gamesEach)) no('quota_exceeded');
     if (kind === 'scores' && !was && this.count("list = 'scores'") >= LIMITS.scores) this.sql.exec("DELETE FROM docs WHERE path = (SELECT path FROM docs WHERE list = 'scores' ORDER BY touched LIMIT 1)");
-    this.write(m.path, m.op === 'merge' ? blend(was, m.data) : m.data);
+    const next = m.op === 'merge' ? blend(was, m.data) : m.data;
+    this.write(m.path, kind === 'games' && next.state === 'running' && was?.state === 'running' ? count(next, Date.now()) : next);
     if (kind === 'orders') this.sql.exec('UPDATE docs SET touched = ? WHERE path = ?', Date.now(), 'games/' + table);
     return null;
   }
