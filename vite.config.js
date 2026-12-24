@@ -18,6 +18,8 @@ export default defineConfig({
         conductor: page('conductor/index.html'),
         conductorDownload: page('conductor/download/index.html'),
         pomodoroOverlay: page('pomodoro-overlay/index.html'),
+        serverSupervisor: page('server-supervisor/index.html'),
+        taskbarWidgets: page('taskbar-widgets/index.html'),
         sirjobsalot: page('sirjobsalot/index.html'),
         sirsay: page('sirsay/index.html'),
         sirsayDownload: page('sirsay/download/index.html'),

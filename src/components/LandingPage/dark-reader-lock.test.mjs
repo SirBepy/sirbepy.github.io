@@ -20,7 +20,7 @@ function pages(dir, out = []) {
 
 test("every landing page and demo html file opts out of Dark Reader", () => {
   const files = [
-    ...["conductor", "hubbub", "pomodoro-overlay", "sirjobsalot", "sirsay"].flatMap((d) => pages(join(root, d))),
+    ...["conductor", "hubbub", "pomodoro-overlay", "sirjobsalot", "sirsay", "server-supervisor", "taskbar-widgets"].flatMap((d) => pages(join(root, d))),
     ...pages(join(root, "public", "demos")),
   ];
   assert.ok(files.length >= 6, "found the landing pages");
