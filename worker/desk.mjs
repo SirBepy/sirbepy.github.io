@@ -1,4 +1,4 @@
-// Everything about War O'Clock (/waroclock-claude/) that is not a shared game: comments and voice messages,
+// Everything about War O'Clock (/waroclock/) that is not a shared game: comments and voice messages,
 // errors, and progress that follows a player from one device to another.
 //
 //   POST api/note                 leave a comment, a recording or both
