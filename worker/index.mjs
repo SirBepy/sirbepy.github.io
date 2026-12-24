@@ -10,8 +10,10 @@ export default {
       url.hostname = APEX;
       return Response.redirect(url.toString(), 301);
     }
-    if (url.pathname === '/waroclock-claude/api') return env.WAROCLOCK_GAMES.get(env.WAROCLOCK_GAMES.idFromName('all')).fetch(request);
-    if (url.pathname.startsWith('/waroclock-claude/api/')) return env.WAROCLOCK_DESK.get(env.WAROCLOCK_DESK.idFromName('all')).fetch(request);
+    // War O'Clock's server. Pages opened before the game moved still ask at its first address.
+    const api = /^\/waroclock(?:-claude)?\/api(\/.*)?$/.exec(url.pathname);
+    if (api && !api[1]) return env.WAROCLOCK_GAMES.get(env.WAROCLOCK_GAMES.idFromName('all')).fetch(request);
+    if (api) return env.WAROCLOCK_DESK.get(env.WAROCLOCK_DESK.idFromName('all')).fetch(request);
     return env.ASSETS.fetch(request);
   },
 };

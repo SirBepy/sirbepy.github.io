@@ -1,4 +1,4 @@
-// Shared games for War O'Clock (/waroclock-claude/). One Durable Object keeps small JSON documents and
+// Shared games for War O'Clock (/waroclock/). One Durable Object keeps small JSON documents and
 // tells everyone who is watching when one changes. The rules of the game run in the players' browsers.
 //
 //   games/<6 digits>                   the setup, seats and clock. The host sets it up and others take a seat. Once it

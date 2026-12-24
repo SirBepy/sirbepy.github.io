@@ -4,10 +4,10 @@
 <meta name="robots" content="noindex">
 <title>War O'Clock</title>
 <script>
-  // This style now lives in the main page. Keep whatever else the link carried, such as an invitation.
+  // The game has moved to /waroclock/. Keep whatever the link carried, such as an invitation or a private link.
   const q = new URLSearchParams(location.search);
   q.set('look', 'minimal');
-  location.replace('../?' + q);
+  location.replace('../../waroclock/' + (q.size ? '?' + q : '') + location.hash);
 </script>
-<a href="../?look=minimal">Open War O'Clock</a>
+<a href="../../waroclock/?look=minimal">Open War O'Clock</a>
 </html>

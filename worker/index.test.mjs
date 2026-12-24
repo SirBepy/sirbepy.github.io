@@ -30,3 +30,15 @@ test('the apex is served from the static assets', async () => {
   assert.equal(await res.text(), 'asset');
   assert.deepEqual(env.seen, ['https://sirbepy.dev/']);
 });
+
+test("War O'Clock's server answers at its address and at the one before it", async () => {
+  const at = (name) => ({ idFromName: (id) => id, get: () => ({ fetch: async () => new Response(name) }) });
+  const env = { ...assetsEnv(), WAROCLOCK_GAMES: at('games'), WAROCLOCK_DESK: at('desk') };
+  const ask = async (path) => (await worker.fetch(new Request('https://sirbepy.dev' + path), env)).text();
+  for (const home of ['/waroclock', '/waroclock-claude']) {
+    assert.equal(await ask(home + '/api'), 'games');
+    assert.equal(await ask(home + '/api/note'), 'desk');
+    assert.equal(await ask(home + '/'), 'asset');
+  }
+  assert.equal(await ask('/waroclock/apix'), 'asset');
+});
