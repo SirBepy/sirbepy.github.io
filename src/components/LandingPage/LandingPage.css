@@ -1003,12 +1003,14 @@ html:has(.lp) {
 }
 
 /* phones */
+/* --n is the phone count: two phones keep the size of three and stay centred instead of leaving an
+   empty third column. */
 .lp-phones {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
   align-items: start;
   gap: clamp(1rem, 3vw, 2.5rem);
-  width: min(100%, 820px);
+  width: min(100%, calc(820px * var(--n, 3) / 3));
   margin-inline: auto;
 }
 .lp-phones-item:nth-child(2) {
@@ -2111,7 +2113,7 @@ main > .lp-section:last-child {
     left: 0;
   }
   .lp-phones {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
     gap: 0.6rem;
   }
   .lp-phones-item:nth-child(2) {

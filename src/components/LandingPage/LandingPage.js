@@ -123,7 +123,7 @@ function featureMedia(f) {
     case "live":
       return liveStage(m[0]);
     case "phones":
-      return `<div class="lp-phones">${m.map((p, i) => `<div class="lp-phones-item" style="--i:${i}">${shot(p, { kind: "phone", sizes: "(min-width: 900px) 30vw, 80vw" })}</div>`).join("")}</div>`;
+      return `<div class="lp-phones" style="--n:${m.length}">${m.map((p, i) => `<div class="lp-phones-item" style="--i:${i}">${shot(p, { kind: "phone", sizes: "(min-width: 900px) 30vw, 80vw" })}</div>`).join("")}</div>`;
     case "duo":
       return `<div class="lp-duo">${m.map((p) => shot(p, { sizes: "(min-width: 900px) 55vw, 100vw" })).join("")}</div>`;
     case "stack":

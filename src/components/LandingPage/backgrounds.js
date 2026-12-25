@@ -11,7 +11,7 @@ const hexToRgb = (hex) => {
 };
 const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
 
-export const BACKGROUNDS = ["constellation", "embers", "waves", "grid", "orbs", "bubbles", "voice", "counts", "snow"];
+export const BACKGROUNDS = ["constellation", "embers", "waves", "grid", "orbs", "bubbles", "voice", "counts", "strings", "pulse", "blocks", "snow"];
 
 // Which way a dot lattice's swell travels, as the sign of its x and y motion.
 export const DIRECTIONS = { "down-right": [1, 1], "up-left": [-1, -1], "down-left": [-1, 1], "up-right": [1, -1] };
@@ -25,6 +25,10 @@ const BASE_TUNE = { speed: 1, amount: 1, size: 1, bright: 1, reach: 1, strength:
 const TUNED = {
   bubbles: { bright: 0.7, reach: 2.5, strength: 0.8, easeIn: 0.7, easeOut: 2.5 },
   counts: { easeIn: 0.3, easeOut: 2 },
+  blocks: { easeIn: 0.3, easeOut: 2.5 },
+  pulse: { easeIn: 0.3, easeOut: 2 },
+  // A plucked string rings for a while, so it settles slowly.
+  strings: { easeIn: 0.05, easeOut: 2.2 },
   grid: { speed: 2.4, size: 0.8, bright: 0.5, strength: 2.55, easeIn: 0.5, easeOut: 3.6, direction: "down-right" },
   orbs: { speed: 3, amount: 0.3, size: 2.5, bright: 0.3, strength: 0.55, easeIn: 0.1, easeOut: 3.1, direction: "up-left" },
   voice: { speed: 0.4, bright: 1, reach: 0.55, strength: 0.6, easeIn: 0.4, easeOut: 2.4, path: "center-top" },
@@ -426,6 +430,152 @@ const painters = {
               ctx.moveTo(x - half, y);
               ctx.lineTo(x + half, y);
               ctx.stroke();
+            }
+          }
+        }
+      },
+    };
+  },
+
+  // Sets of six strings across the page, thin to thick like a guitar's, each humming faintly as a
+  // standing wave. Moving the pointer across a string plucks it where it was crossed: it takes the
+  // bent shape of a plucked string, rings, brightens and settles over the ease-out time.
+  strings(s) {
+    const STEP = 12; // px between the points of one string's line
+    const plucked = new Map(); // string index -> { near, at }: the eased pluck and where it landed
+    return {
+      resize(rebuild) {
+        if (rebuild) plucked.clear();
+      },
+      frame(dt, t) {
+        const { ctx, w, h } = s;
+        const { size, strength, amount } = s.tune;
+        const gap = 26 / Math.sqrt(amount);
+        const setGap = gap * 2.6;
+        const setH = 5 * gap + setGap;
+        const sets = Math.ceil(h / setH) + 1;
+        ctx.lineCap = "round";
+        // One set above the top edge, so a thick string half off-screen is still drawn.
+        for (let set = -1; set < sets; set++) {
+          for (let k = 0; k < 6; k++) {
+            const id = set * 6 + k;
+            const y0 = set * setH + k * gap + setGap / 2;
+            if (y0 < -40 || y0 > h + 40) continue;
+            const on = s.mouse.x > -9000 && Math.abs(s.mouse.y - y0) < 16 * s.tune.reach ? 1 : 0;
+            const p = plucked.get(id) || { near: 0, at: w / 2 };
+            if (on) p.at = clamp(s.mouse.x, 40, w - 40);
+            p.near = eased(s, p.near, on);
+            if (p.near > 0.002) plucked.set(id, p);
+            else plucked.delete(id);
+            const kick = p.near * strength;
+            const mode = 1 + (id % 3);
+            const hum = Math.sin(t * 0.0011 * (1 + k * 0.17) + id * 1.7);
+            const ring = Math.cos(t * 0.022 * (1 + k * 0.08)) * kick * 18 * size;
+            ctx.lineWidth = (0.8 + k * 0.32) * size * (1 + kick * 0.6);
+            ctx.strokeStyle = paint(s, s.colors[(set + 2) % 2], 0.09 + k * 0.012 + 0.55 * kick);
+            ctx.beginPath();
+            for (let x = 0; x <= w + STEP; x += STEP) {
+              const idle = Math.sin((Math.PI * mode * x) / w) * 2.2 * size * hum;
+              // A plucked string is a triangle with its corner where it was pulled.
+              const bend = x < p.at ? x / p.at : (w - x) / (w - p.at);
+              const y = y0 + idle + ring * clamp(bend, 0, 1);
+              if (x === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+        }
+      },
+    };
+  },
+
+  // Slow rings that leave the middle of the hero one after another, like a heartbeat that keeps the
+  // screen awake, and fade as they spread. A ring brightens where it passes under the pointer.
+  pulse(s) {
+    const PERIOD = 2600; // ms of tuned time between two rings
+    const GROW = 0.07; // px a ring widens per ms of tuned time
+    const lit = new Map(); // ring number -> eased pointer reaction
+    return {
+      resize() {},
+      frame(dt, t) {
+        const { ctx, w, h } = s;
+        const { size, strength } = s.tune;
+        const cx = w / 2;
+        const cy = h * 0.46;
+        const maxR = Math.hypot(w, h) * 0.62;
+        const newest = Math.floor(t / PERIOD);
+        const oldest = newest - Math.ceil(maxR / (GROW * PERIOD));
+        const pointerR = s.mouse.x < -9000 ? -9999 : Math.hypot(s.mouse.x - cx, s.mouse.y - cy);
+        const angle = Math.atan2(s.mouse.y - cy, s.mouse.x - cx);
+        for (const key of lit.keys()) if (key < oldest) lit.delete(key);
+        for (let n = oldest; n <= newest; n++) {
+          const r = (t - n * PERIOD) * GROW;
+          if (r <= 0 || r > maxR) continue;
+          const fade = 1 - r / maxR;
+          const near = eased(s, lit.get(n), clamp(1 - Math.abs(r - pointerR) / (90 * s.tune.reach), 0, 1));
+          if (near > 0.002) lit.set(n, near);
+          else lit.delete(n);
+          const k = near * strength;
+          const c = s.colors[((n % 2) + 2) % 2];
+          ctx.lineWidth = 1.6 * size;
+          ctx.strokeStyle = paint(s, c, 0.22 * fade * fade + 0.05 * fade);
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+          if (k > 0.002) {
+            // The stretch of ring under the pointer glows, so the reaction reads as local.
+            ctx.lineWidth = (1.6 + 3 * k) * size;
+            ctx.strokeStyle = paint(s, c, 0.6 * k * (0.4 + 0.6 * fade));
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, angle - 0.5, angle + 0.5);
+            ctx.stroke();
+          }
+        }
+      },
+    };
+  },
+
+  // A lattice of small square blocks with a sync sweeping through it diagonally: blocks light up as
+  // the sweep passes and dim after it, and a few blocks that were missing (drawn as outlines) fill
+  // in when it reaches them, like the mods a check restores. Each pass picks new missing blocks.
+  // The pointer lifts the blocks under it.
+  blocks(s) {
+    let lifted = [];
+    const hash = (i, j, k) => {
+      const v = Math.sin(i * 12.9898 + j * 78.233 + k * 37.719) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    return {
+      resize(rebuild) {
+        if (rebuild) lifted = [];
+      },
+      frame(dt, t) {
+        const { ctx, w, h } = s;
+        const { size, strength, amount } = s.tune;
+        const gap = 34 / Math.sqrt(amount);
+        const band = 260;
+        const lap = w + h + band * 2;
+        const pos = (t * 0.075) % lap - band; // where the sweep's front is, along x + y
+        const pass = Math.floor((t * 0.075) / lap);
+        const half = 8 * size;
+        for (let j = 0, n = 0; (j + 0.5) * gap < h + gap; j++) {
+          for (let i = 0; (i + 0.5) * gap < w + gap; i++, n++) {
+            const x = (i + 0.5) * gap;
+            const y = (j + 0.5) * gap;
+            const behind = pos - (x + y); // px since the sweep passed this block (negative: not yet)
+            const glow = behind >= 0 ? Math.exp(-behind / band) : 0;
+            const missing = behind < 0 && hash(i, j, pass) < 0.06;
+            lifted[n] = eased(s, lifted[n], nearness(s, x, y, 170));
+            const k = lifted[n] * strength;
+            const r = half * (1 + 0.35 * k + 0.15 * glow);
+            const c = s.colors[(i + j) % 2];
+            if (missing) {
+              ctx.lineWidth = 1.2;
+              ctx.strokeStyle = paint(s, c, 0.16 + 0.4 * k);
+              ctx.strokeRect(x - r, y - r, r * 2, r * 2);
+            } else {
+              ctx.fillStyle = paint(s, c, 0.05 + 0.32 * glow * glow + 0.5 * k);
+              ctx.fillRect(x - r, y - r, r * 2, r * 2);
             }
           }
         }

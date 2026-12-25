@@ -9,8 +9,11 @@ import { sirsay } from "../../data/landingPages/sirsay.js";
 import { serverSupervisor } from "../../data/landingPages/server-supervisor.js";
 import { taskbarWidgets } from "../../data/landingPages/taskbar-widgets.js";
 import { countoff } from "../../data/landingPages/countoff.js";
+import { modUpdater } from "../../data/landingPages/mod-updater.js";
+import { joesTabs } from "../../data/landingPages/joes-tabs.js";
+import { noSleep } from "../../data/landingPages/no-sleep.js";
 
-const PAGES = [conductor, hubbub, pomodoroOverlay, sirjobsalot, sirsay, serverSupervisor, taskbarWidgets, countoff];
+const PAGES = [conductor, hubbub, pomodoroOverlay, sirjobsalot, sirsay, serverSupervisor, taskbarWidgets, countoff, modUpdater, joesTabs, noSleep];
 
 test("an eased pointer reaction builds slowly and reaches about 95% after its ease time", () => {
   assert.equal(easeToward(0, 1, 0.016, 0, 0), 1);
@@ -74,4 +77,70 @@ test("the counts background paints whole rows of 8-count ticks every frame", asy
   // A 1600x900 screen holds about 15 rows of six or seven groups of eight.
   assert.ok(strokes.length > 600 && strokes.length % 8 === 0, `ticks painted in one frame: ${strokes.length}`);
   handle.destroy();
+});
+
+// Runs one painter on a fake 1600x900 canvas. Returns the ops of each frame and a way to move the pointer.
+async function paintFrames(kind, theme) {
+  const ops = [];
+  let alpha = 0;
+  const record = (name) => () => ops.push(name);
+  const ctx = new Proxy(
+    { stroke: record("stroke"), fill: record("fill"), fillRect: record("fillRect"), strokeRect: record("strokeRect") },
+    {
+      get: (o, k) => (k in o ? o[k] : () => {}),
+      set: (o, k, v) => {
+        if ((k === "strokeStyle" || k === "fillStyle") && typeof v === "string") alpha = Math.max(alpha, parseFloat(v.split(",")[3]) || 0);
+        return true;
+      },
+    }
+  );
+  const listeners = {};
+  let frame;
+  Object.assign(globalThis, {
+    window: { innerWidth: 1600, innerHeight: 900, devicePixelRatio: 1, scrollY: 0, addEventListener: (t, f) => (listeners[t] = f) },
+    document: { querySelector: () => null, documentElement: { scrollHeight: 900, addEventListener() {} }, addEventListener() {}, hidden: false },
+    requestAnimationFrame: (f) => ((frame = f), 1),
+    cancelAnimationFrame() {},
+    performance: { now: () => 0 },
+  });
+  const { startBackground } = await import("./backgrounds.js");
+  const handle = startBackground({ getContext: () => ctx }, theme, kind);
+  let now = 0;
+  return {
+    handle,
+    step(frames = 1) {
+      ops.length = 0;
+      alpha = 0;
+      for (let i = 0; i < frames; i++) frame((now += 16));
+      return { ops: [...ops], alpha };
+    },
+    point: (x, y) => listeners.pointermove({ clientX: x, clientY: y }),
+  };
+}
+
+test("the strings, pulse and blocks backgrounds paint every frame and light up under the pointer", async () => {
+  // Points that sit on a string, on a ring and on a block after about two seconds of tuned time.
+  const cases = [
+    ["strings", joesTabs.theme, 800, 26 * 2.6 / 2 + 26 * 3],
+    ["pulse", noSleep.theme, 800 + 2000 * 0.07, 900 * 0.46],
+    ["blocks", modUpdater.theme, 17, 17],
+  ];
+  for (const [kind, theme, x, y] of cases) {
+    const run = await paintFrames(kind, theme);
+    const idle = run.step(120);
+    assert.ok(idle.ops.length > 0, `${kind} paints`);
+    run.point(x, y);
+    const lit = run.step(60);
+    assert.ok(lit.alpha > idle.alpha + 0.1, `${kind} brightens under the pointer: ${idle.alpha} -> ${lit.alpha}`);
+    run.handle.destroy();
+  }
+});
+
+test("the blocks sweep leaves a few blocks missing ahead of it and fills them behind it", async () => {
+  const run = await paintFrames("blocks", modUpdater.theme);
+  const counts = (ops) => ops.reduce((n, op) => ((n[op] = (n[op] || 0) + 1), n), {});
+  const early = counts(run.step(1).ops);
+  assert.ok(early.strokeRect > 0, "some blocks start as outlines");
+  assert.ok(early.strokeRect < early.fillRect / 5, "only a few are missing");
+  run.handle.destroy();
 });
