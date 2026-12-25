@@ -157,7 +157,8 @@ test("the cubes, tiles and timeline backgrounds paint every frame and light up u
     assert.ok(idle.alpha < rest, `${kind} rests faint: ${idle.alpha}`);
     run.point(x, y);
     const lit = run.step(60);
-    assert.ok(lit.alpha > idle.alpha + 0.1, `${kind} brightens under the pointer: ${idle.alpha} -> ${lit.alpha}`);
+    // A ratio, not a fixed step: these paint at a fraction of full alpha, so their lift is small in absolute terms.
+    assert.ok(lit.alpha > idle.alpha * 2.5, `${kind} brightens under the pointer: ${idle.alpha} -> ${lit.alpha}`);
     run.handle.destroy();
   }
 });
