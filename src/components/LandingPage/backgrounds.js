@@ -382,6 +382,7 @@ const painters = {
     const CELL = 34;
     const GROUP_GAP = 22;
     const lifted = new Map(); // "row:col" -> eased pointer reaction, only while it is above zero
+    let firstRow = -Infinity;
     return {
       resize(rebuild) {
         if (rebuild) lifted.clear();
@@ -399,6 +400,11 @@ const painters = {
         ctx.lineCap = "round";
         const first = Math.floor(drift / rowGap) - 1;
         const last = first + Math.ceil(h / rowGap) + 2;
+        // A row that scrolls off the top is never visited again, so its lifted ticks would stay forever.
+        if (first > firstRow) {
+          for (const key of lifted.keys()) if (parseInt(key, 10) < first) lifted.delete(key);
+          firstRow = first;
+        }
         for (let row = first; row <= last; row++) {
           const y = row * rowGap - drift;
           const lead = (((beat + row * 3) % 8) + 8) % 8;
