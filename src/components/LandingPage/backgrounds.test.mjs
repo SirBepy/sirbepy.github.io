@@ -154,11 +154,12 @@ test("the cubes, tiles and timeline backgrounds paint every frame and light up u
     const idle = run.step(120);
     assert.ok(idle.ops.length > 0, `${kind} paints`);
     // At rest they stay faint behind the text: nothing drawn above `rest` until the pointer comes.
-    assert.ok(idle.alpha < rest, `${kind} rests faint: ${idle.alpha}`);
+    assert.ok(idle.alpha > 0 && idle.alpha < rest, `${kind} rests faint but visible: ${idle.alpha}`);
     run.point(x, y);
     const lit = run.step(60);
-    // A ratio, not a fixed step: these paint at a fraction of full alpha, so their lift is small in absolute terms.
-    assert.ok(lit.alpha > idle.alpha * 2.5, `${kind} brightens under the pointer: ${idle.alpha} -> ${lit.alpha}`);
+    // A ratio, not a fixed step: these paint at a fraction of full alpha, so their lift is small in
+    // absolute terms. 3.5 is above what the timeline's playhead gives alone (2.9), so a clip must light.
+    assert.ok(lit.alpha > idle.alpha * 3.5, `${kind} brightens under the pointer: ${idle.alpha} -> ${lit.alpha}`);
     run.handle.destroy();
   }
 });
