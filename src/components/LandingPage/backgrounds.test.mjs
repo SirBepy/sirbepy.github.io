@@ -142,17 +142,19 @@ test("the strings, pulse and blocks backgrounds paint every frame and light up u
 
 test("the cubes, tiles and timeline backgrounds paint every frame and light up under the pointer", async () => {
   const cases = [
-    ["cubes", mcSkinToRobloxClothing.theme, 800, 450],
-    ["tiles", assetVault.theme, 800, 450],
+    // The last number is the most alpha anything may have at rest. Tiles and timeline cover the
+    // whole screen, so they rest fainter than the scattered cubes.
+    ["cubes", mcSkinToRobloxClothing.theme, 800, 450, 0.08],
+    ["tiles", assetVault.theme, 800, 450, 0.05],
     // A point on the second track: the playhead follows the pointer and lights the clips it crosses.
-    ["timeline", cueline.theme, 800, 8 + 48 + 15],
+    ["timeline", cueline.theme, 800, 8 + 48 + 15, 0.05],
   ];
-  for (const [kind, theme, x, y] of cases) {
+  for (const [kind, theme, x, y, rest] of cases) {
     const run = await paintFrames(kind, theme);
     const idle = run.step(120);
     assert.ok(idle.ops.length > 0, `${kind} paints`);
-    // At rest they stay faint behind the text: nothing drawn above this alpha until the pointer comes.
-    assert.ok(idle.alpha < 0.08, `${kind} rests faint: ${idle.alpha}`);
+    // At rest they stay faint behind the text: nothing drawn above `rest` until the pointer comes.
+    assert.ok(idle.alpha < rest, `${kind} rests faint: ${idle.alpha}`);
     run.point(x, y);
     const lit = run.step(60);
     assert.ok(lit.alpha > idle.alpha + 0.1, `${kind} brightens under the pointer: ${idle.alpha} -> ${lit.alpha}`);
