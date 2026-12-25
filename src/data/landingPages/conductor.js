@@ -6,8 +6,8 @@ const REPO = "SirBepy/claude_conductor";
 const DOWNLOAD = "/conductor/download/";
 
 const busyChat = img("chat-dashboard-busy", "A chat opened as a dashboard with a feed of answers, a draft and a preview, a plan of features in progress, and the Dashboard open beside it with usage rings for two accounts and the skills table");
-const homeDashboard = img("home-dashboard", "The Conductor dashboard with usage rings for a Personal and a Work account, the skills table and the schedule");
-const chatDashboard = img("chat-dashboard", "Claude Conductor with a row of project icons on the left and a chat opened as a dashboard of answers and a plan");
+const homeDashboard = img("home-dashboard", "The Sir dashboard with usage rings for a Personal and a Work account, the skills table and the schedule");
+const chatDashboard = img("chat-dashboard", "Sir with a row of project icons on the left and a chat opened as a dashboard of answers and a plan");
 const chatDone = img("chat-dashboard-done", "Dashboard view of a finished chat: the newest answers in a feed and an empty plan");
 const chatMessages = img("chat-messages", "The same chat as a transcript, with an answer card and a blocker card");
 const reportCard = img("chat-report-card", "A report card with a verdict, a checks table and a your-move row");
@@ -16,7 +16,7 @@ const previewPanel = img("preview-panel", "A chat on the left and a rendered str
 
 export const conductor = {
   slug: "conductor",
-  name: "Claude Conductor",
+  name: "Sir",
   icon: "/images/conductor/favicon.png",
   // Taken from the app icon and the app's Gruvbox theme, which every screenshot is shot in.
   theme: { accent: "#fe8019", accent2: "#e0704f" },
@@ -181,7 +181,7 @@ export const conductor = {
 
   // The download page (/conductor/download/) reads this block; the main page does not.
   download: {
-    title: "Get Claude Conductor.",
+    title: "Get Sir.",
     sub: "Free, no account. Updates arrive inside the app.",
     items: [
       {
