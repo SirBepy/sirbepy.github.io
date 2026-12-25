@@ -12,8 +12,11 @@ import { countoff } from "../../data/landingPages/countoff.js";
 import { modUpdater } from "../../data/landingPages/mod-updater.js";
 import { joesTabs } from "../../data/landingPages/joes-tabs.js";
 import { noSleep } from "../../data/landingPages/no-sleep.js";
+import { mcSkinToRobloxClothing } from "../../data/landingPages/mc-skin-to-roblox-clothing.js";
+import { assetVault } from "../../data/landingPages/asset-vault.js";
+import { cueline } from "../../data/landingPages/cueline.js";
 
-const PAGES = [conductor, hubbub, pomodoroOverlay, sirjobsalot, sirsay, serverSupervisor, taskbarWidgets, countoff, modUpdater, joesTabs, noSleep];
+const PAGES = [conductor, hubbub, pomodoroOverlay, sirjobsalot, sirsay, serverSupervisor, taskbarWidgets, countoff, modUpdater, joesTabs, noSleep, mcSkinToRobloxClothing, assetVault, cueline];
 
 test("an eased pointer reaction builds slowly and reaches about 95% after its ease time", () => {
   assert.equal(easeToward(0, 1, 0.016, 0, 0), 1);
@@ -40,9 +43,10 @@ test("bubbles react slowly, and every background has a full set of values", () =
 
 test("every footer starts with Source, then Releases or Play, then Privacy", () => {
   const rank = { Source: 0, Releases: 1, Play: 1, Privacy: 2 };
+  // A private repo has no public source to link, so its footer only skips the first slot.
   for (const page of PAGES) {
     const ranks = page.footer.links.map((l) => rank[l.label] ?? 3);
-    assert.equal(ranks[0], 0, page.slug);
+    if (!page.private) assert.equal(ranks[0], 0, page.slug);
     assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b), page.slug);
   }
 });
@@ -134,6 +138,37 @@ test("the strings, pulse and blocks backgrounds paint every frame and light up u
     assert.ok(lit.alpha > idle.alpha + 0.1, `${kind} brightens under the pointer: ${idle.alpha} -> ${lit.alpha}`);
     run.handle.destroy();
   }
+});
+
+test("the cubes, tiles and timeline backgrounds paint every frame and light up under the pointer", async () => {
+  const cases = [
+    ["cubes", mcSkinToRobloxClothing.theme, 800, 450],
+    ["tiles", assetVault.theme, 800, 450],
+    // A point on the second track: the playhead follows the pointer and lights the clips it crosses.
+    ["timeline", cueline.theme, 800, 8 + 48 + 15],
+  ];
+  for (const [kind, theme, x, y] of cases) {
+    const run = await paintFrames(kind, theme);
+    const idle = run.step(120);
+    assert.ok(idle.ops.length > 0, `${kind} paints`);
+    run.point(x, y);
+    const lit = run.step(60);
+    assert.ok(lit.alpha > idle.alpha + 0.1, `${kind} brightens under the pointer: ${idle.alpha} -> ${lit.alpha}`);
+    run.handle.destroy();
+  }
+});
+
+// A private repo would answer 404 to the API and to every link into it.
+test("a private project's page names no repo and links nowhere into it", () => {
+  for (const page of PAGES.filter((p) => p.private)) {
+    assert.equal(page.repo, undefined, page.slug);
+    assert.equal(page.githubUrl, undefined, page.slug);
+    assert.equal(page.hero.secondary, undefined, page.slug);
+    const name = page.privateRepo;
+    assert.ok(name, `${page.slug} names its private repo so this test can look for links into it`);
+    assert.ok(!JSON.stringify(page).toLowerCase().includes(`github.com/${name.toLowerCase()}`), page.slug);
+  }
+  assert.ok(PAGES.some((p) => p.private), "at least one private page is checked");
 });
 
 test("the blocks background starts with a few blocks missing, drawn as outlines", async () => {

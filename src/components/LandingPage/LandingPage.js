@@ -176,8 +176,8 @@ function buildSection(b) {
   return `<section class="lp-section lp-build${b.flip ? " is-flipped" : ""}" id="${b.id}" data-reveal>
     <div class="lp-wrap lp-split">
       <div class="lp-split-text">
-        ${head(b.eyebrow, esc(b.title), { lede: b.body })}
-        <p class="lp-build-link"><a class="lp-btn lp-btn--ghost" href="${esc(b.link.href)}"${extAttrs(b.link.href)}>${icon("ph-book-open-text")}${esc(b.link.label)}</a></p>
+        ${head(b.eyebrow, esc(b.title), { lede: b.body, bullets: b.bullets })}
+        ${b.link ? `<p class="lp-build-link"><a class="lp-btn lp-btn--ghost" href="${esc(b.link.href)}"${extAttrs(b.link.href)}>${icon("ph-book-open-text")}${esc(b.link.label)}</a></p>` : ""}
       </div>
       <div class="lp-split-media">${codeFigure(b.code)}</div>
     </div>
@@ -186,7 +186,7 @@ function buildSection(b) {
 
 // A ledger of what the project stands on. Each row is a native <details>, so it opens from the
 // keyboard with no script, and `name` keeps one row open at a time.
-function creditsSection(c) {
+function creditsSection(c, name) {
   const row = (r) => `<details class="lp-credit" name="credits">
     <summary>
       <span class="lp-credit-icon">${icon(r.icon)}</span>
@@ -198,7 +198,7 @@ function creditsSection(c) {
       ${icon("ph-caret-down", "lp-credit-caret")}
     </summary>
     <div class="lp-credit-body">
-      <p class="lp-credit-label">${r.license ? "What SirSay did" : "How SirSay uses it"}</p>
+      <p class="lp-credit-label">${r.license ? `What ${esc(name)} did` : `How ${esc(name)} uses it`}</p>
       <ul>${r.did.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
       ${r.note ? `<p class="lp-credit-note">${esc(r.note)}</p>` : ""}
       <p class="lp-credit-links">${r.links.map((l) => `<a class="lp-link" href="${esc(l.href)}"${extAttrs(l.href)}>${esc(l.label)}${icon("ph-arrow-up-right")}</a>`).join("")}</p>
@@ -383,7 +383,7 @@ function pageHtml(d) {
         ${d.hero.sub ? `<p class="lp-sub lp-rise" style="--i:3">${esc(d.hero.sub)}</p>` : ""}
         <div class="lp-actions lp-rise" style="--i:4">
           <a class="lp-btn" href="${esc(d.hero.primary.href)}"${extAttrs(d.hero.primary.href)}>${icon(d.hero.primary.icon)}${esc(d.hero.primary.label)}</a>
-          <a class="lp-btn lp-btn--ghost" href="${esc(d.hero.secondary.href)}" target="_blank" rel="noopener noreferrer">${icon(d.hero.secondary.icon)}${esc(d.hero.secondary.label)}</a>
+          ${d.hero.secondary ? `<a class="lp-btn lp-btn--ghost" href="${esc(d.hero.secondary.href)}" target="_blank" rel="noopener noreferrer">${icon(d.hero.secondary.icon)}${esc(d.hero.secondary.label)}</a>` : ""}
         </div>
         ${d.hero.meta ? `<p class="lp-meta lp-rise" style="--i:5">${esc(d.hero.meta)}</p>` : ""}
       </div>
@@ -392,7 +392,7 @@ function pageHtml(d) {
     ${d.steps ? stepsSection(d.steps) : ""}
     ${d.features.map(featureSection).join("")}
     ${d.build ? buildSection(d.build) : ""}
-    ${d.credits ? creditsSection(d.credits) : ""}
+    ${d.credits ? creditsSection(d.credits, d.name) : ""}
     ${d.onePage ? downloadHomeSection(d.download, d.githubUrl) : ""}
     ${d.onePage ? activitySection(d.activity, releasesCard(d.download, d.githubUrl)) : d.activityOnHome === false ? "" : activitySection(d.activity)}`
   );
@@ -933,7 +933,8 @@ function initLive(root) {
 
 export function renderLandingPage(root, data) {
   mount(root, data, pageHtml);
-  initLiveData(root, data);
+  // A private repo has no `repo`: the API would answer 404, so its page keeps the snapshot.
+  if (data.repo) initLiveData(root, data);
 }
 
 export function renderDocPage(root, data) {

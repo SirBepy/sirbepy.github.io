@@ -10,8 +10,20 @@ const hexToRgb = (hex) => {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
 const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
+// A repeatable random sequence (mulberry32), so a scene is laid out the same on every load.
+const seeded = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+// A fixed value in [0, 1) for a cell of a layout, so a lattice needs no stored state.
+const hash = (i, j, k = 0) => {
+  const v = Math.sin(i * 12.9898 + j * 78.233 + k * 37.719) * 43758.5453;
+  return v - Math.floor(v);
+};
 
-export const BACKGROUNDS = ["constellation", "embers", "waves", "grid", "orbs", "bubbles", "voice", "counts", "strings", "pulse", "blocks", "snow"];
+export const BACKGROUNDS = ["constellation", "embers", "waves", "grid", "orbs", "bubbles", "voice", "counts", "strings", "pulse", "blocks", "cubes", "tiles", "timeline", "snow"];
 
 // Which way a dot lattice's swell travels, as the sign of its x and y motion.
 export const DIRECTIONS = { "down-right": [1, 1], "up-left": [-1, -1], "down-left": [-1, 1], "up-right": [1, -1] };
@@ -27,6 +39,9 @@ const TUNED = {
   counts: { easeIn: 0.3, easeOut: 2 },
   blocks: { easeIn: 0.3, easeOut: 2.5 },
   pulse: { easeIn: 0.3, easeOut: 2 },
+  cubes: { easeIn: 0.3, easeOut: 2.5 },
+  tiles: { easeIn: 0.2, easeOut: 2 },
+  timeline: { easeIn: 0.15, easeOut: 1.6 },
   // A plucked string rings for a while, so it settles slowly.
   strings: { easeIn: 0.05, easeOut: 2.2 },
   grid: { speed: 2.4, size: 0.8, bright: 0.5, strength: 2.55, easeIn: 0.5, easeOut: 3.6, direction: "down-right" },
@@ -545,10 +560,6 @@ const painters = {
   // The pointer lifts the blocks under it.
   blocks(s) {
     let lifted = [];
-    const hash = (i, j, k) => {
-      const v = Math.sin(i * 12.9898 + j * 78.233 + k * 37.719) * 43758.5453;
-      return v - Math.floor(v);
-    };
     return {
       resize(rebuild) {
         if (rebuild) lifted = [];
@@ -583,6 +594,226 @@ const painters = {
             }
           }
         }
+      },
+    };
+  },
+
+  // Small blocky cubes, the kind a game character is built from, rising slowly and turning a little
+  // as they go. Each shows three faces lit from above. The pointer pushes them aside and lights them.
+  cubes(s) {
+    const rng = seeded(11);
+    let items = [];
+    const make = (anywhere) => ({
+      x: rng() * s.w,
+      y: anywhere ? rng() * s.h : s.h + 50,
+      r: 7 + rng() * 15,
+      vy: -(6 + rng() * 14),
+      turn: (rng() - 0.5) * 0.3,
+      a: (rng() - 0.5) * 0.6,
+      c: rng() < 0.5 ? 0 : 1,
+      near: 0,
+    });
+    const face = (ctx, x, y, pts) => {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      for (const [px, py] of pts) ctx.lineTo(px, py);
+      ctx.closePath();
+      ctx.fill();
+    };
+    return {
+      resize(rebuild) {
+        if (items.length && !rebuild) return;
+        items = Array.from({ length: countFor(s, 26000, 18, 60) }, () => make(true));
+      },
+      frame(dt) {
+        const { ctx } = s;
+        const { size, strength } = s.tune;
+        items.forEach((q, n) => {
+          q.y += q.vy * dt;
+          q.a += q.turn * dt;
+          q.near = eased(s, q.near, nearness(s, q.x, q.y, 180));
+          q.x += shove(s, q.x, q.near, 180, 1.2);
+          const k = q.near * strength;
+          const r = q.r * size * (1 + 0.3 * k);
+          if (q.y < -r * 2) items[n] = make(false);
+          // The six corners of the cube's outline, the first one on top.
+          const v = Array.from({ length: 6 }, (_, i) => {
+            const ang = q.a - Math.PI / 2 + (i * Math.PI) / 3;
+            return [q.x + Math.cos(ang) * r, q.y + Math.sin(ang) * r];
+          });
+          const c = s.colors[q.c];
+          ctx.fillStyle = paint(s, c, 0.13 + 0.5 * k);
+          face(ctx, q.x, q.y, [v[5], v[0], v[1]]);
+          ctx.fillStyle = paint(s, c, 0.08 + 0.35 * k);
+          face(ctx, q.x, q.y, [v[1], v[2], v[3]]);
+          ctx.fillStyle = paint(s, c, 0.04 + 0.22 * k);
+          face(ctx, q.x, q.y, [v[3], v[4], v[5]]);
+        });
+      },
+    };
+  },
+
+  // Columns of rounded thumbnail tiles scrolling up, each at its own pace, like a library being
+  // browsed. Every tile carries a small mark for what it holds (a picture, a sound, a model). The
+  // pointer lights the tiles near it.
+  tiles(s) {
+    const lit = new Map(); // "column:row" -> eased pointer reaction, only while it is above zero
+    const mark = (ctx, kind, x, y, w, h) => {
+      const cx = x + w / 2;
+      const cy = y + h / 2;
+      const u = Math.min(w, h) * 0.16;
+      ctx.beginPath();
+      if (kind === 0) {
+        // A picture: a hill and a sun.
+        ctx.moveTo(cx - u * 2, cy + u);
+        ctx.lineTo(cx - u * 0.4, cy - u * 0.6);
+        ctx.lineTo(cx + u * 0.6, cy + u * 0.3);
+        ctx.lineTo(cx + u * 1.2, cy - u * 0.2);
+        ctx.lineTo(cx + u * 2, cy + u);
+        ctx.moveTo(cx + u * 1.3 + u * 0.45, cy - u * 1.2);
+        ctx.arc(cx + u * 1.3, cy - u * 1.2, u * 0.45, 0, Math.PI * 2);
+      } else if (kind === 1) {
+        // A sound: a few bars of a waveform.
+        for (let b = -3; b <= 3; b++) {
+          const len = u * (0.5 + 1.3 * Math.abs(Math.sin(b * 1.9 + 0.7)));
+          ctx.moveTo(cx + b * u * 0.55, cy - len);
+          ctx.lineTo(cx + b * u * 0.55, cy + len);
+        }
+      } else {
+        // A model: a wire cube.
+        const d = u * 0.7;
+        ctx.rect(cx - u - d / 2, cy - u + d / 2, u * 2, u * 2);
+        ctx.moveTo(cx - u + d / 2, cy - u - d / 2);
+        ctx.lineTo(cx + u + d / 2, cy - u - d / 2);
+        ctx.lineTo(cx + u + d / 2, cy + u - d / 2);
+        ctx.moveTo(cx - u - d / 2, cy - u + d / 2);
+        ctx.lineTo(cx - u + d / 2, cy - u - d / 2);
+        ctx.moveTo(cx + u - d / 2, cy - u + d / 2);
+        ctx.lineTo(cx + u + d / 2, cy - u - d / 2);
+        ctx.moveTo(cx + u - d / 2, cy + u + d / 2);
+        ctx.lineTo(cx + u + d / 2, cy + u - d / 2);
+      }
+      ctx.stroke();
+    };
+    return {
+      resize(rebuild) {
+        if (rebuild) lit.clear();
+      },
+      frame(dt, t) {
+        const { ctx, w, h } = s;
+        const { size, strength, amount } = s.tune;
+        const tileW = 70 * size;
+        const gapX = 26 / Math.sqrt(amount);
+        const cols = Math.ceil(w / (tileW + gapX)) + 1;
+        const x0 = (w - cols * (tileW + gapX) + gapX) / 2;
+        const firstOf = [];
+        ctx.lineCap = "round";
+        for (let c = 0; c < cols; c++) {
+          const tileH = tileW * (0.75 + hash(c, 1) * 0.55);
+          const pitch = tileH + gapX * 0.8;
+          const drift = t * 0.001 * (7 + hash(c, 2) * 9); // px this column has scrolled
+          const first = Math.floor(drift / pitch) - 1;
+          firstOf[c] = first;
+          const x = x0 + c * (tileW + gapX);
+          for (let row = first; row * pitch - drift < h + pitch; row++) {
+            const y = row * pitch - drift;
+            const key = `${c}:${row}`;
+            const near = eased(s, lit.get(key), nearness(s, x + tileW / 2, y + tileH / 2, 150));
+            if (near > 0.002) lit.set(key, near);
+            else lit.delete(key);
+            const k = near * strength;
+            const col = s.colors[(c + row + 8) % 2];
+            ctx.beginPath();
+            ctx.roundRect(x, y, tileW, tileH, 10 * size);
+            ctx.fillStyle = paint(s, col, 0.035 + 0.2 * k);
+            ctx.fill();
+            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = paint(s, col, 0.1 + 0.45 * k);
+            ctx.stroke();
+            ctx.lineWidth = 1.5 * size;
+            ctx.strokeStyle = paint(s, col, 0.12 + 0.55 * k);
+            mark(ctx, Math.floor(hash(c, row, 3) * 3), x, y, tileW, tileH);
+          }
+        }
+        // A tile that scrolled off the top is never visited again, so its light would stay forever.
+        for (const key of lit.keys()) {
+          const [c, row] = key.split(":").map(Number);
+          if (!(row >= firstOf[c])) lit.delete(key);
+        }
+      },
+    };
+  },
+
+  // Tracks of clips sliding left as a timeline does in playback: picture tracks cut into frames,
+  // sound tracks with a waveform. The pointer is the playhead: a line follows it and the clips it
+  // crosses light up. Without a pointer the playhead rests, unlit, a third of the way in.
+  timeline(s) {
+    const lit = new Map(); // "track:clip" -> eased reaction, only while it is above zero
+    return {
+      resize(rebuild) {
+        if (rebuild) lit.clear();
+      },
+      frame(dt, t) {
+        const { ctx, w, h } = s;
+        const { size, strength, amount } = s.tune;
+        const trackH = 30 * size;
+        const pitch = (trackH + 18) / Math.sqrt(amount);
+        const drift = t * 0.022; // px the timeline has moved, at 22 px a second of tuned time
+        const pointed = s.mouse.x > -9000;
+        const head = pointed ? s.mouse.x : w * 0.34;
+        const firstOf = [];
+        for (let k = 0; k * pitch < h + pitch; k++) {
+          const y = k * pitch + 8;
+          const slot = 170 + hash(k, 5) * 170; // px between the starts of two clips on this track
+          const shift = hash(k, 6) * slot;
+          const audio = k % 3 === 2;
+          const first = Math.floor((drift - shift) / slot) - 1;
+          firstOf[k] = first;
+          for (let i = first; (i * slot + shift) - drift < w + slot; i++) {
+            const x = i * slot + shift - drift;
+            const len = slot * (0.45 + 0.5 * hash(k, i, 7));
+            const key = `${k}:${i}`;
+            const on = pointed && head >= x && head <= x + len ? 1 : 0;
+            const near = eased(s, lit.get(key), on);
+            if (near > 0.002) lit.set(key, near);
+            else lit.delete(key);
+            const q = near * strength;
+            const col = s.colors[audio ? 1 : 0];
+            ctx.beginPath();
+            ctx.roundRect(x, y, len, trackH, 6 * size);
+            ctx.fillStyle = paint(s, col, 0.04 + 0.2 * q);
+            ctx.fill();
+            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = paint(s, col, 0.11 + 0.45 * q);
+            ctx.stroke();
+            ctx.beginPath();
+            if (audio) {
+              for (let px = x + 6; px < x + len - 6; px += 5) {
+                const amp = trackH * 0.34 * Math.abs(Math.sin(px * 0.09 + i * 3.1) * Math.sin(px * 0.023 + k));
+                ctx.moveTo(px, y + trackH / 2 - amp);
+                ctx.lineTo(px, y + trackH / 2 + amp);
+              }
+            } else {
+              for (let px = x + 30 * size; px < x + len - 4; px += 30 * size) {
+                ctx.moveTo(px, y + 4);
+                ctx.lineTo(px, y + trackH - 4);
+              }
+            }
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = paint(s, col, 0.08 + 0.4 * q);
+            ctx.stroke();
+          }
+        }
+        for (const key of lit.keys()) {
+          const [k, i] = key.split(":").map(Number);
+          if (!(i >= firstOf[k])) lit.delete(key);
+        }
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = paint(s, s.colors[0], pointed ? 0.4 : 0.14);
+        ctx.beginPath();
+        ctx.moveTo(head, 0);
+        ctx.lineTo(head, h);
+        ctx.stroke();
       },
     };
   },

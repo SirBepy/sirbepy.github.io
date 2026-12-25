@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Variant H: a front-on bank vault, flat chunky Kenney style: steel door in the app accent, recessed panel, hinges, corner bolts, spoked wheel -->
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="#1b1d24"/>
+  <!-- hinges sit behind the door -->
+  <rect x="26" y="70" width="30" height="34" rx="9" fill="#8a5a12"/>
+  <rect x="26" y="152" width="30" height="34" rx="9" fill="#8a5a12"/>
+  <!-- door -->
+  <rect x="42" y="42" width="172" height="172" rx="30" fill="#f2a83b"/>
+  <rect x="62" y="62" width="132" height="132" rx="18" fill="#c9851f"/>
+  <g fill="#f2a83b">
+    <circle cx="78" cy="78" r="6"/><circle cx="178" cy="78" r="6"/><circle cx="78" cy="178" r="6"/><circle cx="178" cy="178" r="6"/>
+  </g>
+  <!-- wheel -->
+  <circle cx="128" cy="128" r="46" fill="#14151a"/>
+  <circle cx="128" cy="128" r="35" fill="#f2a83b"/>
+  <g stroke="#14151a" stroke-width="9" stroke-linecap="round">
+    <line x1="128" y1="97" x2="128" y2="159"/><line x1="97" y1="128" x2="159" y2="128"/>
+  </g>
+  <circle cx="128" cy="128" r="12" fill="#14151a"/>
+  <circle cx="128" cy="128" r="5" fill="#f2a83b"/>
+</svg>
