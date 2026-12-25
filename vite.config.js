@@ -17,6 +17,7 @@ export default defineConfig({
         main: page('index.html'),
         conductor: page('conductor/index.html'),
         conductorDownload: page('conductor/download/index.html'),
+        countoff: page('countoff/index.html'),
         pomodoroOverlay: page('pomodoro-overlay/index.html'),
         serverSupervisor: page('server-supervisor/index.html'),
         taskbarWidgets: page('taskbar-widgets/index.html'),

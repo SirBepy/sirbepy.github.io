@@ -11,7 +11,7 @@ const hexToRgb = (hex) => {
 };
 const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
 
-export const BACKGROUNDS = ["constellation", "embers", "waves", "grid", "orbs", "bubbles", "voice", "snow"];
+export const BACKGROUNDS = ["constellation", "embers", "waves", "grid", "orbs", "bubbles", "voice", "counts", "snow"];
 
 // Which way a dot lattice's swell travels, as the sign of its x and y motion.
 export const DIRECTIONS = { "down-right": [1, 1], "up-left": [-1, -1], "down-left": [-1, 1], "up-right": [1, -1] };
@@ -24,6 +24,7 @@ export const DIRECTIONS = { "down-right": [1, 1], "up-left": [-1, -1], "down-lef
 const BASE_TUNE = { speed: 1, amount: 1, size: 1, bright: 1, reach: 1, strength: 1, easeIn: 0, easeOut: 0 };
 const TUNED = {
   bubbles: { bright: 0.7, reach: 2.5, strength: 0.8, easeIn: 0.7, easeOut: 2.5 },
+  counts: { easeIn: 0.3, easeOut: 2 },
   grid: { speed: 2.4, size: 0.8, bright: 0.5, strength: 2.55, easeIn: 0.5, easeOut: 3.6, direction: "down-right" },
   orbs: { speed: 3, amount: 0.3, size: 2.5, bright: 0.3, strength: 0.55, easeIn: 0.1, easeOut: 3.1, direction: "up-left" },
   voice: { speed: 0.4, bright: 1, reach: 0.55, strength: 0.6, easeIn: 0.4, easeOut: 2.4, path: "center-top" },
@@ -367,6 +368,60 @@ const painters = {
           ctx.lineTo(x, line.cy + half);
           ctx.stroke();
         }
+        }
+      },
+    };
+  },
+
+  // Rows of eight ticks, like the 8-counts of a dance sheet, drifting up as if the sheet scrolls.
+  // A beat runs through every row at a steady tempo: the tick on the current count lights up and
+  // fades over the next beats. Each row starts on a different count, so the light reads as a
+  // diagonal rather than a column. The count of one is a little bolder; the pointer lifts ticks.
+  counts(s) {
+    const BPM = 116;
+    const CELL = 34;
+    const GROUP_GAP = 22;
+    const lifted = new Map(); // "row:col" -> eased pointer reaction, only while it is above zero
+    return {
+      resize(rebuild) {
+        if (rebuild) lifted.clear();
+      },
+      frame(dt, t) {
+        const { ctx, w, h } = s;
+        const { size, strength, amount } = s.tune;
+        const rowGap = 58 / Math.sqrt(amount);
+        const groupW = 8 * CELL + GROUP_GAP;
+        const drift = t * 0.008; // px the sheet has scrolled, at 8 px a second of tuned time
+        const beat = t / (60000 / BPM);
+        // Groups are centred on the page, so a narrow phone still shows whole 8-counts in the middle.
+        const groups = Math.ceil(w / groupW) + 1;
+        const x0 = (w - groups * groupW + GROUP_GAP) / 2;
+        ctx.lineCap = "round";
+        const first = Math.floor(drift / rowGap) - 1;
+        const last = first + Math.ceil(h / rowGap) + 2;
+        for (let row = first; row <= last; row++) {
+          const y = row * rowGap - drift;
+          const lead = (((beat + row * 3) % 8) + 8) % 8;
+          for (let g = 0; g < groups; g++) {
+            for (let c = 0; c < 8; c++) {
+              const x = x0 + g * groupW + (c + 0.5) * CELL;
+              const age = (((lead - c) % 8) + 8) % 8; // beats since this count was hit
+              const glow = Math.exp(-age * 1.6);
+              const key = `${row}:${g * 8 + c}`;
+              const near = eased(s, lifted.get(key), nearness(s, x, y, 170));
+              if (near > 0.002) lifted.set(key, near);
+              else lifted.delete(key);
+              const k = near * strength;
+              const one = c === 0 ? 1 : 0;
+              ctx.lineWidth = (3 + one * 1.5 + glow * 3 + k * 5) * size;
+              ctx.strokeStyle = paint(s, s.colors[g % 2], 0.05 + one * 0.03 + 0.6 * glow * glow + 0.5 * k);
+              const half = CELL * 0.3 * size * (1 + 0.25 * k);
+              ctx.beginPath();
+              ctx.moveTo(x - half, y);
+              ctx.lineTo(x + half, y);
+              ctx.stroke();
+            }
+          }
         }
       },
     };
