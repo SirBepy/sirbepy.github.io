@@ -151,6 +151,8 @@ test("the cubes, tiles and timeline backgrounds paint every frame and light up u
     const run = await paintFrames(kind, theme);
     const idle = run.step(120);
     assert.ok(idle.ops.length > 0, `${kind} paints`);
+    // At rest they stay faint behind the text: nothing drawn above this alpha until the pointer comes.
+    assert.ok(idle.alpha < 0.08, `${kind} rests faint: ${idle.alpha}`);
     run.point(x, y);
     const lit = run.step(60);
     assert.ok(lit.alpha > idle.alpha + 0.1, `${kind} brightens under the pointer: ${idle.alpha} -> ${lit.alpha}`);

@@ -39,9 +39,10 @@ const TUNED = {
   counts: { easeIn: 0.3, easeOut: 2 },
   blocks: { easeIn: 0.3, easeOut: 2.5 },
   pulse: { easeIn: 0.3, easeOut: 2 },
-  cubes: { easeIn: 0.3, easeOut: 2.5 },
-  tiles: { easeIn: 0.2, easeOut: 2 },
-  timeline: { easeIn: 0.15, easeOut: 1.6 },
+  // At full strength these three read as loud behind the text, so they paint at half the alpha.
+  cubes: { bright: 0.5, easeIn: 0.3, easeOut: 2.5 },
+  tiles: { bright: 0.5, easeIn: 0.2, easeOut: 2 },
+  timeline: { bright: 0.5, easeIn: 0.15, easeOut: 1.6 },
   // A plucked string rings for a while, so it settles slowly.
   strings: { easeIn: 0.05, easeOut: 2.2 },
   grid: { speed: 2.4, size: 0.8, bright: 0.5, strength: 2.55, easeIn: 0.5, easeOut: 3.6, direction: "down-right" },
