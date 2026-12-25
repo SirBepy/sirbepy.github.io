@@ -462,12 +462,16 @@ const painters = {
             const y0 = set * setH + k * gap + setGap / 2;
             if (y0 < -40 || y0 > h + 40) continue;
             const on = s.mouse.x > -9000 && Math.abs(s.mouse.y - y0) < 16 * s.tune.reach ? 1 : 0;
-            const p = plucked.get(id) || { near: 0, at: w / 2 };
-            if (on) p.at = clamp(s.mouse.x, 40, w - 40);
-            p.near = eased(s, p.near, on);
-            if (p.near > 0.002) plucked.set(id, p);
-            else plucked.delete(id);
-            const kick = p.near * strength;
+            // Only a string that is or was plucked gets an entry, so a resting frame allocates nothing.
+            let p = plucked.get(id);
+            if (on && !p) plucked.set(id, (p = { near: 0, at: w / 2 }));
+            if (p) {
+              if (on) p.at = clamp(s.mouse.x, 40, w - 40);
+              p.near = eased(s, p.near, on);
+              if (p.near <= 0.002) plucked.delete(id);
+            }
+            const kick = p ? p.near * strength : 0;
+            const at = p ? p.at : w / 2;
             const mode = 1 + (id % 3);
             const hum = Math.sin(t * 0.0011 * (1 + k * 0.17) + id * 1.7);
             const ring = Math.cos(t * 0.022 * (1 + k * 0.08)) * kick * 18 * size;
@@ -477,7 +481,7 @@ const painters = {
             for (let x = 0; x <= w + STEP; x += STEP) {
               const idle = Math.sin((Math.PI * mode * x) / w) * 2.2 * size * hum;
               // A plucked string is a triangle with its corner where it was pulled.
-              const bend = x < p.at ? x / p.at : (w - x) / (w - p.at);
+              const bend = x < at ? x / at : (w - x) / (w - at);
               const y = y0 + idle + ring * clamp(bend, 0, 1);
               if (x === 0) ctx.moveTo(x, y);
               else ctx.lineTo(x, y);

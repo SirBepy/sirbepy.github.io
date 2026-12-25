@@ -136,7 +136,7 @@ test("the strings, pulse and blocks backgrounds paint every frame and light up u
   }
 });
 
-test("the blocks sweep leaves a few blocks missing ahead of it and fills them behind it", async () => {
+test("the blocks background starts with a few blocks missing, drawn as outlines", async () => {
   const run = await paintFrames("blocks", modUpdater.theme);
   const counts = (ops) => ops.reduce((n, op) => ((n[op] = (n[op] || 0) + 1), n), {});
   const early = counts(run.step(1).ops);
