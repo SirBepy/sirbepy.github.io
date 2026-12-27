@@ -30,6 +30,7 @@ export default defineConfig({
         hubbub: page('hubbub/index.html'),
         hubbubSdk: page('hubbub/sdk/index.html'),
         sirPiggyPrivacy: page('sir-piggy/privacy/index.html'),
+        warOClockPrivacy: page('waroclock/privacy/index.html'),
       },
     },
   },
