@@ -1,0 +1,67 @@
+/* Plain text pages (app privacy policies): one readable column on the site's own colours. */
+@import "./base.css";
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.legal {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: var(--spacing-xxl) var(--spacing-md);
+}
+
+.legal h1,
+.legal h2 {
+  font-family: var(--font-heading);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--color-primary);
+}
+
+.legal h1 {
+  font-size: 2.5rem;
+  margin-bottom: var(--spacing-md);
+}
+
+.legal h2 {
+  font-size: 1.5rem;
+  margin: var(--spacing-xl) 0 var(--spacing-sm);
+}
+
+.legal p,
+.legal ul {
+  margin-bottom: var(--spacing-sm);
+}
+
+.legal ul {
+  padding-left: var(--spacing-md);
+}
+
+.legal li {
+  margin-bottom: var(--spacing-xs);
+}
+
+.legal strong {
+  font-weight: 600;
+}
+
+.legal a {
+  color: var(--color-secondary);
+  text-underline-offset: 3px;
+}
+
+.legal a:hover {
+  color: var(--color-primary);
+}

@@ -29,6 +29,7 @@ export default defineConfig({
         sirsayDownload: page('sirsay/download/index.html'),
         hubbub: page('hubbub/index.html'),
         hubbubSdk: page('hubbub/sdk/index.html'),
+        sirPiggyPrivacy: page('sir-piggy/privacy/index.html'),
       },
     },
   },
