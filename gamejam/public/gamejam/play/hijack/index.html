@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Hijack virus game</title>
+<meta name="claude:search" content="Hijack is a fast top-down action game played in the browser. You are a virus that dies in seconds outside a cell, so you leap from cell to cell, use each one's ability, and burst out as the immune system closes in. Three stages: a cut, a lung and the heart. Bright pink tissue that turns green as the infection spreads. Keyboard and mouse, or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Figtree:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="hud" hidden>
+  <div id="meter"><div id="fill"></div><span id="place"></span><span id="pct"></span></div>
+  <div id="chain"></div>
+  <div id="hint" role="status"></div>
+</div>
+<div id="tools"><button id="mute" type="button">Sound on</button><button id="pause" type="button" hidden>Pause</button></div>
+<div id="touch" hidden><button id="tburst" type="button">Burst</button><button id="tfire" type="button">Use</button></div>
+<main id="card">
+  <h1 id="title">Hijack</h1>
+  <p id="text">You are a virus. Outside a cell you last four seconds. Inside one, its body and its powers are yours, until it bursts.</p>
+  <ul id="keys"></ul>
+  <button id="go" type="button">Infect someone</button>
+</main>
+<script src="sim.js"></script>
+<script src="sound.js"></script>
+<script src="draw.js"></script>
+<script src="main.js"></script>
+</body></html>

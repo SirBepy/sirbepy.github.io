@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Jam YDC 2026: rate the games</title>
+<meta name="description" content="Thirteen little games about invasion, and only one goes to the jam. Play them, score them and tell Joe what’s missing.">
+<meta name="theme-color" content="#ffcf24">
+<meta name="color-scheme" content="light">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Game Jam YDC 2026: rate the games">
+<meta property="og:description" content="Thirteen little games about invasion, and only one goes to the jam. Help Joe pick.">
+<meta property="og:image" content="https://sirbepy.dev/gamejam/og.png">
+<meta property="og:url" content="https://sirbepy.dev/gamejam/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="/gamejam/favicon.svg">
+<link rel="icon" type="image/png" href="/gamejam/favicon.png">
+<link rel="icon" href="/gamejam/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/gamejam/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Unbounded:wght@600;800&display=swap">
+<link rel="stylesheet" href="/gamejam/style.css">
+</head>
+<body>
+<header id="bar">
+  <a href="#games">Games</a><a href="#ideas">Ideas</a>
+  <span id="me"></span><button id="sign" type="button">Sign in</button>
+</header>
+
+<section id="hero">
+  <div class="wrap">
+    <h1>Game Jam <span>YDC 2026</span></h1>
+    <p>The theme is <b>invasion</b>. Joe made thirteen prototypes and only one of them goes to the jam, rebuilt in Roblox. Play a few, score them, and say what would make them better.</p>
+    <a class="cta" href="#games">Rate the games</a>
+  </div>
+  <div id="march" aria-hidden="true"></div>
+</section>
+
+<main class="wrap">
+  <section id="how">
+    <h2>What the numbers mean</h2>
+    <dl>
+      <div><dt>Claude</dt><dd>The AI that helped build these. It read the rules of every game and ran the start of each one, but didn’t play them to the end.</dd></div>
+      <div><dt>Joe</dt><dd>The person who has to choose. Joe’s own scores show up here as they come in.</dd></div>
+      <div><dt>Everyone</dt><dd>The average from people like you. Joe’s score isn’t mixed in.</dd></div>
+      <div><dt>Invasion</dt><dd>How clearly the game is about an invasion. Joe wants a game that couldn’t exist without the theme.</dd></div>
+    </dl>
+  </section>
+
+  <section id="games">
+    <div class="head">
+      <h2>The games</h2>
+      <div id="sort" role="group" aria-label="Sort the games by">
+        <button type="button" data-by="claude">Claude</button><button type="button" data-by="joe">Joe</button><button type="button" data-by="people">Everyone</button><button type="button" data-by="theme">Invasion</button>
+      </div>
+    </div>
+    <p id="trouble" role="alert" hidden></p>
+    <div id="list"></div>
+  </section>
+
+  <section id="ideas">
+    <h2>Never built</h2>
+    <p class="sub">Ideas that stayed ideas. If one of these beats everything above, say so while there’s still time.</p>
+    <div id="pitches"></div>
+  </section>
+</main>
+<footer class="wrap"><p>Your name, scores and comments are public. Your password isn’t, and nobody can recover it, so remember it.</p><p><a href="https://sirbepy.dev/">sirbepy.dev</a></p></footer>
+
+<dialog id="door" aria-labelledby="dt">
+  <form method="dialog" id="form">
+    <h2 id="dt">Join in</h2>
+    <p id="dp"></p>
+    <label>Name<input id="name" autocomplete="username" maxlength="24" required></label>
+    <label>Password<input id="pass" type="password" minlength="6" required></label>
+    <p id="de" role="alert"></p>
+    <button class="cta" id="go" type="submit">Create account</button>
+    <button class="plain" id="swap" type="button">I already have an account</button>
+    <button class="plain" id="shut" type="button">Close</button>
+  </form>
+</dialog>
+<p id="toast" role="status"></p>
+<noscript><p class="wrap">This page needs JavaScript to show the games.</p></noscript>
+<script type="module" src="/gamejam/app.js"></script>
+</body>
+</html>

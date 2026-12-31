@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tax Invasion: Tax Everything</title>
+<meta name="claude:search" content="A playable browser game prototype, an incremental invasion game about taxes. The player lands in a cartoon town with a tax cannon, taxes walking, dogs, windows and sunlight, chases the silly ways people dodge each tax, buys from an upgrade tree, catches a rich boss, and conquers a street, a city, a beach and the Moon. Bright cartoon look with paper tax-form panels.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<style>
+:root{--paper:#fff4d9;--ink:#1c2238;--red:#d92b2b;--line:#efc9a4;--gold:#ffc93c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#7fd6e8;color:var(--ink);color-scheme:light;font:600 16px/1.25 "Barlow Semi Condensed",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#stage{position:fixed;inset:0;touch-action:none}
+#stage canvas{display:block}
+h1,h2,.big{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible,input:focus-visible{outline:3px solid #1674ff;outline-offset:2px}
+.panel{background:var(--paper);border:3px solid var(--ink);border-radius:6px;box-shadow:0 4px 0 #1c223855}
+#top{position:fixed;inset:10px 10px auto;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;pointer-events:none}
+#cash{padding:8px 14px}#money{font-size:28px;font-variant-numeric:tabular-nums}
+#zone{padding:7px 12px;max-width:430px;width:100%;justify-self:center}
+#zone div:first-child{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+.bar{height:14px;border:2px solid var(--ink);border-radius:3px;background:#fff;margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--red)}
+#anger{padding:7px 12px;width:170px}#anger .bar i{background:#f08a1d}
+#anger.hot{animation:shake .25s infinite}@keyframes shake{50%{transform:translate(2px,-2px)}}
+#news{position:fixed;left:50%;top:92px;transform:translateX(-50%);max-width:min(620px,94vw);width:max-content;text-align:center;padding:8px 16px;background:var(--ink);color:#fff;border-radius:4px;font-size:18px;pointer-events:none}
+#news.flash{background:var(--red)}
+#bottom{position:fixed;inset:auto 10px 10px;display:flex;gap:10px;justify-content:center;align-items:stretch;flex-wrap:wrap;pointer-events:none}
+#bottom>*{pointer-events:auto}
+#deskBtn,#upBtn{padding:13px 26px;font-size:20px;background:var(--paper)}#upBtn.ready{background:var(--gold)}#deskBtn small,#upBtn small{font:600 16px "Barlow Semi Condensed",sans-serif;display:block}
+#desk{position:fixed;right:10px;top:132px;bottom:14px;width:270px;padding:10px;display:flex;flex-direction:column;gap:8px}#desk header{display:flex;justify-content:space-between;align-items:center;font-size:20px}#deskX{min-width:44px;min-height:40px;background:#fff;border:2px solid var(--ink);border-radius:5px}#dlist{overflow:auto;display:grid;gap:6px;align-content:start}#dlist button{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px;min-height:44px;padding:5px 10px;background:#e4e2dc;border:2px solid var(--ink);border-radius:5px;font-size:17px;color:#4b5068}#dlist .can{background:var(--gold);color:var(--ink)}#dlist small{display:block;font-size:13px;color:#a31515}
+#alert{position:fixed;left:50%;top:92px;transform:translateX(-50%);width:min(560px,94vw);padding:10px 16px 12px;background:var(--red);color:#fff;text-align:center;font-size:18px;pointer-events:none}
+#alert b{font-size:22px;display:block}#alert .bar i{background:var(--gold)}
+#zn{overflow:hidden;text-overflow:ellipsis}#goal{white-space:normal!important;font-size:16px;margin-top:3px}
+#treeCard{width:min(860px,100%);padding:18px 20px;max-height:100%;overflow:auto;background:var(--paper)}
+#treeHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}#treeHead h2{margin:0}#treeCash{font-size:20px;color:var(--red)}
+#tree{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:56px;gap:12px 14px}
+#tree svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.nd{position:relative;padding:4px 6px;background:#e4e2dc;border:3px solid var(--ink);border-radius:8px;font-size:16px;line-height:1.1;font-weight:700;color:#4b5068}
+.nd span{display:block;font-weight:600}.nd.can{background:var(--gold);color:var(--ink)}.nd.open{background:#fff;color:var(--ink)}.nd.own{background:#2f9e57;color:#fff}.nd.sel{box-shadow:0 0 0 4px var(--red)}
+.root{grid-area:1/2/2/5;display:grid;place-items:center;background:var(--red);color:#fff;border:3px solid var(--ink);border-radius:8px;position:relative;font-size:18px}
+#treeClose{margin:0;padding:8px 18px}#treeCash{margin-left:auto}#info{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:12px;min-height:60px;border-top:3px solid var(--ink);padding-top:10px}#info p{margin:0;font-size:18px}#buy{margin:0;flex:none;white-space:nowrap}#buy:disabled{background:#8d8f9c;cursor:default}
+#go{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);padding:14px 26px;background:var(--red);color:#fff;font-size:24px;animation:pulse 1s infinite;white-space:nowrap}
+@keyframes pulse{50%{transform:translateX(-50%) scale(1.06)}}
+#corner{position:fixed;right:10px;top:78px;display:flex;gap:6px}
+#corner button{width:44px;height:44px;display:grid;place-items:center}
+#corner svg{width:22px;height:22px}
+#banner{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .25s}
+#banner.on{opacity:1}
+#banner span{background:var(--red);color:#fff;font-size:clamp(28px,6vw,64px);padding:.35em 3em;width:100vw;text-align:center;border-block:5px solid var(--ink)}
+.modal{position:fixed;inset:0;display:grid;place-items:center;padding:14px;background:#1c223877;overflow:auto}
+.card{width:min(520px,100%);padding:26px 28px;background:repeating-linear-gradient(#0000 0 31px,var(--line) 31px 32px),var(--paper);text-align:left}
+.card h1{font-size:clamp(38px,9vw,58px);color:var(--red);transform:rotate(-2deg);margin-bottom:14px}
+.card h2{font-size:26px;margin-bottom:12px}
+.card p{margin:0 0 10px;font-size:18px}
+.main{background:var(--red);color:#fff;font-size:20px;padding:13px 22px;margin:8px 8px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}.row button{padding:11px 14px;background:#fff}
+[hidden]{display:none!important}
+@media(max-width:760px){#top{gap:6px;inset:6px 6px auto}#money{font-size:20px}#cash,#zone,#anger{padding:5px 8px;font-size:14px}#anger{width:92px}#news{top:112px;font-size:15px}#corner{top:auto;bottom:16px;right:6px}#bottom{gap:6px;inset:auto 6px 6px}#go{bottom:100px;font-size:18px}#alert{top:96px;font-size:16px}#alert b{font-size:18px}#goal{font-size:14px}#treeCard{padding:10px}#buy{padding:12px;font-size:17px}#deskBtn,#upBtn{padding:10px 14px;font-size:17px}#bottom{justify-content:flex-start;padding-right:104px;flex-wrap:nowrap}#zone div:first-child{font-size:13px}#desk{left:6px;right:6px;width:auto;top:auto;bottom:90px;height:38vh}#tree{gap:9px 6px;grid-auto-rows:64px}.nd{font-size:13px;padding:3px}#info p{font-size:16px}}
+@media(max-height:620px){#tree{grid-auto-rows:46px;gap:8px 12px}}
+@media(prefers-reduced-motion:reduce){#go,#anger.hot{animation:none}}
+</style></head><body>
+<div id="stage"></div>
+<div id="top">
+  <div id="cash" class="panel"><div id="money" class="big">$0</div><span id="ps">$0 a second</span></div>
+  <div id="zone" class="panel"><div><span id="zn">Maple Street</span><span id="zc"></span></div><div class="bar"><i id="zb"></i></div><div id="goal"></div></div>
+  <div id="anger" class="panel"><div id="al">Anger</div><div class="bar"><i id="ab"></i></div></div>
+</div>
+<div id="news" role="status"></div>
+<div id="alert" class="panel" hidden><b id="at"></b><span id="ad"></span><div class="bar" id="aw"><i id="ah"></i></div></div>
+<div id="corner"><button class="panel" id="snd" aria-label="Sound"></button><button class="panel" id="menu" aria-label="Menu"><svg viewBox="0 0 24 24" stroke="#1c2238" stroke-width="3" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>
+<button id="go" class="panel big" hidden></button>
+<div id="bottom">
+  <button id="deskBtn" class="panel big">Desk<small>Tax from a list</small></button>
+  <button id="upBtn" class="panel big">Upgrades<small id="upN"></small></button>
+</div>
+<div id="desk" class="panel" hidden><header class="big">Your desk<button id="deskX">Close</button></header><div id="dlist"></div></div>
+<div id="banner" class="big"><span></span></div>
+<div id="intro" class="modal"><div class="card panel">
+  <h1>Tax Invasion</h1>
+  <p><b>The goal: tax the whole planet, then the Moon.</b> Take the street, the city and the beach on the way.</p>
+  <p>Click anything with a price to tax it. It keeps paying you, and the money flies to your office by itself.</p>
+  <p>People dodge every tax. Tax walking and they hop. So tax hopping.</p>
+  <p>Each place has one very rich person. Catch them and the place is yours.</p>
+  <button id="start" class="main panel big">Start the invasion</button><button id="resume" class="main panel big" hidden>Continue</button>
+</div></div>
+<div id="menuBox" class="modal" hidden><div class="card panel">
+  <h2>Paused</h2><p>Testing shortcuts. Each one starts you there with the earlier taxes already done.</p>
+  <div class="row" id="jumps"></div>
+  <button id="close" class="main panel big">Back to taxing</button>
+</div></div>
+<div id="treeBox" class="modal" hidden><div id="treeCard" class="panel">
+  <div id="treeHead"><h2>Upgrades</h2><span id="treeCash" class="big"></span><button id="treeClose" class="main panel">Close</button></div>
+  <div id="tree"></div>
+  <div id="info"><p id="idesc"></p><button id="buy" class="main panel">Buy</button></div>
+</div></div>
+<div id="riotBox" class="modal" hidden><div class="card panel">
+  <h2>The people are revolting</h2>
+  <p>Every new tax makes people angrier. When the anger bar fills up, a mob marches on your tax office.</p>
+  <p><b>Click the rioters</b> to give each one a small refund, and they go home.</p>
+  <p>If the mob breaks your office, <b>one of your taxes is cancelled</b> and you have to buy it again.</p>
+  <button id="riotOk" class="main panel big">Send me in</button>
+</div></div>
+<div id="end" class="modal" hidden><div class="card panel">
+  <h2>You have taxed everything. Even nothing.</h2><p id="stats"></p>
+  <p><b>A much bigger ship has just arrived.</b> The Galactic Revenue Service would like a word about your undeclared planet.</p>
+  <button id="again" class="main panel big">Invade again</button><button id="keep" class="main panel big">Keep taxing</button>
+</div></div>
+<script src="../medieval-taxman/pixi.min.js"></script>
+<script src="../medieval-taxman/pixi-unsafe-eval.min.js"></script>
+<script src="data.js"></script><script src="art.js"></script><script src="game.js"></script>
+</body></html>

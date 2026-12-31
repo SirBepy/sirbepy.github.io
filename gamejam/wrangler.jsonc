@@ -1,0 +1,14 @@
+// Game Jam YDC 2026, at sirbepy.dev/gamejam. Its own Worker, so nothing here touches the portfolio's.
+// Deploy from this folder: npx wrangler deploy
+{
+  "name": "gamejam",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  // sirbepy.dev belongs to the sirbepy-portfolio Worker. This narrower route wins over it, the same way Gustline's does.
+  // Routes also match the query string, hence no slash before the star. Anything that isn't ours is passed on.
+  "routes": [{ "pattern": "sirbepy.dev/gamejam*", "zone_name": "sirbepy.dev" }],
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+  "durable_objects": { "bindings": [{ "name": "RATINGS", "class_name": "Ratings" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ratings"] }]
+}

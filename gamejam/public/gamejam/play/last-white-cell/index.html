@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last White Cell</title>
+<meta name="claude:search" content="Last White Cell, a solo survival action game set in the bloodstream. You steer a hungry white blood cell, eat germs pouring in through a wound to steal their traits, and burst before your frenzy makes you eat healthy red cells. Cartoon look in coral and crimson. Arcade arena survival, like a short Vampire Survivors crossed with Agar.io.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="reds" id="reds"><b><span id="nred">22</span> red cells</b><i><u id="redbar"></u></i></div>
+  <div class="wave" id="wave">Wave 1 of 6</div>
+  <div class="score"><b id="score">0</b><em id="mult">x1</em></div>
+  <button id="mute" aria-label="Sound on"></button>
+  <button id="pause" aria-label="Pause"></button>
+</header>
+<main id="stage">
+  <canvas id="game" aria-label="Game: a white blood cell in a blood vessel"></canvas>
+  <div id="banner" role="status"></div>
+  <div id="hint"></div>
+  <div id="touch" hidden><button id="tburst">Burst</button><button id="tlunge">Lunge</button></div>
+  <section id="title">
+    <h1>Last White Cell</h1>
+    <p>Germs are pouring in through a wound. Eat them to steal their powers, but eat too fast and you go berserk and turn on the body itself.</p>
+    <ul id="keys"></ul>
+    <button id="play">Play</button>
+  </section>
+  <section id="end" hidden>
+    <h2 id="endh"></h2>
+    <p id="endp"></p>
+    <dl id="stats"></dl>
+    <div class="row"><button id="again">Play again</button><button id="more" class="alt" hidden>Keep going</button></div>
+  </section>
+  <section id="paused" hidden><h2>Paused</h2><button id="resume">Resume</button></section>
+</main>
+<footer id="traits"></footer>
+<script src="sim.js"></script>
+<script src="draw.js"></script>
+<script src="sound.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+:root{color-scheme:light;--ink:#3b0b2e;--goo:#b8f21d;--paper:#fff3ef;--hot:#e0204f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#ff9fb0;color:var(--ink);font:500 17px/1.45 Figtree,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+#meter{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));left:50%;translate:-50%;width:min(440px,calc(100% - 32px));height:38px;border-radius:19px;background:var(--paper);border:4px solid var(--ink);overflow:hidden;font-weight:800;line-height:30px}
+#fill{position:absolute;inset:0;background:var(--goo);transform-origin:left;transform:scaleX(0)}
+#place{position:absolute;left:14px}#pct{position:absolute;right:14px}
+#chain{position:absolute;top:calc(62px + env(safe-area-inset-top,0px));left:50%;translate:-50%;font:28px/1.1 "Dela Gothic One",Figtree,sans-serif;color:var(--paper);white-space:nowrap;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill}
+#hint{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom,0px));left:50%;translate:-50%;width:max-content;max-width:calc(100% - 32px);padding:10px 20px;border-radius:14px;background:var(--ink);color:var(--paper);font-weight:700;font-size:18px;text-align:center}
+#hint:empty{display:none}
+button{font:700 16px/1 Figtree,system-ui,sans-serif;color:var(--ink);cursor:pointer;min-height:44px;touch-action:manipulation}
+button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+#tools{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:8px}
+#tools button{padding:0 14px;border:0;border-radius:12px;background:#fff3efcc}
+#touch button{position:fixed;width:92px;height:92px;border-radius:50%;border:4px solid var(--ink);background:var(--paper);font-size:18px;touch-action:none}
+#touch #tburst{right:calc(20px + env(safe-area-inset-right,0px));bottom:calc(112px + env(safe-area-inset-bottom,0px));background:var(--goo)}
+#touch #tfire{right:calc(108px + env(safe-area-inset-right,0px));bottom:calc(36px + env(safe-area-inset-bottom,0px))}
+#card{position:fixed;left:clamp(16px,6vw,90px);top:50%;translate:0 -50%;width:min(430px,calc(100% - 32px));max-height:calc(100% - 24px);overflow:auto;padding:28px 30px 30px;background:var(--paper);border:5px solid var(--ink);border-radius:34px 46px 30px 52px}
+h1{margin:0 0 10px;font:400 clamp(38px,7vw,60px)/1.05 "Dela Gothic One",Figtree,sans-serif}
+#card p{margin:0 0 16px}
+#keys{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:6px}
+#keys li{display:grid;grid-template-columns:7.6em 1fr}
+#keys b{font-weight:800}
+#go{width:100%;height:58px;border:4px solid var(--ink);border-radius:18px;background:var(--goo);font-size:20px;font-weight:800}
+#go:hover{background:#cbff3d}
+body.touch #tools{bottom:auto;top:calc(62px + env(safe-area-inset-top,0px))}
+body.touch #hint{bottom:auto;top:calc(116px + env(safe-area-inset-top,0px));font-size:16px}
+@media(max-height:460px){#card{padding:14px 22px 16px;width:min(560px,calc(100% - 32px))}#card p{margin-bottom:8px}#keys{gap:2px;margin-bottom:10px}h1{font-size:32px}#go{height:48px}}

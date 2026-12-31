@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tax Invasion: Medieval Taxman</title>
+<meta name="claude:search" content="A playable browser game prototype. You are the taxman of an invading medieval army: squeeze peasants for coins, let go before they snap, and carry the money to the war chest so the soldiers keep marching. The army's general teaches each step as it comes up. New taxes make villagers hide their windows, chickens and beards, and you catch them. Side-view cartoon villages, about five minutes a run, keyboard or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@700;800&family=Grenze:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="game"></div>
+
+<div id="hud" hidden>
+  <div id="map" aria-hidden="true"></div>
+  <div id="chest"><b id="chestN">0</b><span id="chestT">War chest</span><i><u id="chestBar"></u></i></div>
+  <div id="load"><b id="loadN">0</b><span id="loadT">In your cart</span></div>
+  <div id="laws"></div>
+</div>
+<div id="hint" role="status"><i class="gen"></i><span></span></div>
+<div id="banner"></div>
+<div id="btns" hidden>
+  <button id="bAudit">Audit <kbd>F</kbd></button>
+  <button id="bTax">Hold to tax <kbd>Space</kbd></button>
+</div>
+<button id="mute" aria-label="Mute sound">Sound on</button>
+
+<section id="title" class="veil">
+  <div>
+    <h1>Tax Invasion</h1>
+    <button id="start">Play</button>
+    <button id="skip" class="plain">Skip the tutorial</button>
+  </div>
+</section>
+
+<section id="talk" hidden>
+  <i class="gen"></i>
+  <div><b>The general</b><p id="talkP" aria-live="polite"></p></div>
+  <button id="talkB">Next</button>
+</section>
+
+<section id="decree" class="veil" hidden>
+  <div>
+    <h2 id="decreeH">Invent a tax</h2>
+    <p id="decreeP"></p>
+    <div id="cards"></div>
+  </div>
+</section>
+
+<section id="end" class="veil" hidden>
+  <div>
+    <h2 id="endH"></h2>
+    <p id="endP"></p>
+    <dl id="endS"></dl>
+    <button id="again">Play again</button>
+  </div>
+</section>
+
+<script src="pixi.min.js"></script>
+<script src="pixi-unsafe-eval.min.js"></script>
+<script src="sim.js"></script>
+<script src="sound.js"></script>
+<script src="art.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

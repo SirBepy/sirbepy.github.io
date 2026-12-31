@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Undercover Germ</title>
+<meta name="claude:search" content="A solo top-down stealth game set in the bloodstream. You play a germ that steals coats from healthy cells to sneak past white blood cell patrols, who slowly learn each disguise, and slips through five levels to reach the heart. Bright cartoon look in peach and crimson. Similar to a tiny Hitman or Metal Gear.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#3a0a22;--cream:#fff3e2;--red:#d42a45;--deep:#5a0c2c;--germ:#5fc33b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#5a0c2c;color:var(--ink);font:600 16px/1.4 Nunito,system-ui,sans-serif}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:none}
+h1,h2,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:800 16px Nunito,system-ui,sans-serif;color:inherit;border:0;cursor:pointer;min-height:44px}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+#hud{position:fixed;inset:12px 12px auto;display:flex;gap:10px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+#coats{display:flex;gap:6px;flex-wrap:wrap}
+.coat{width:92px;background:var(--cream);border-radius:12px;padding:6px 8px 8px;position:relative;opacity:.8}
+.coat.on{opacity:1;box-shadow:0 0 0 3px var(--germ)}
+.coat b{display:block;font-size:13px;line-height:1.2}
+.coat canvas{width:40px;height:40px;display:block;margin:0 auto}
+.bar{height:7px;border-radius:4px;background:#ecd0b8;margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--red)}
+.coat span{position:absolute;left:4px;right:4px;top:17px;text-align:center;font:400 17px "Lilita One",Impact,sans-serif;color:#fff;background:var(--red);border-radius:4px;transform:rotate(-9deg);display:none}
+.coat.wanted span{display:block}
+#tools{display:flex;gap:6px;pointer-events:auto}
+#tools button{background:var(--cream);border-radius:12px;padding:0 13px}
+#tip{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100% - 32px));background:var(--cream);border-radius:14px;padding:10px 18px;text-align:center;pointer-events:none;transition:opacity .25s}
+#pads{position:fixed;right:16px;bottom:22px;display:none;gap:12px;align-items:flex-end}
+#pads button{border-radius:50%;width:76px;height:76px;background:var(--cream);touch-action:none;user-select:none;-webkit-user-select:none}
+#steal{width:96px!important;height:96px!important;background:var(--germ)!important;font-size:19px}
+.touch #pads{display:flex}.touch #tip{bottom:132px}
+.panel{position:fixed;inset:0;display:grid;align-content:end;padding:clamp(18px,4vw,48px);overflow:auto;pointer-events:none}
+.panel>*{pointer-events:auto}
+#title{color:#fff}
+#title h1{font-size:clamp(48px,9vw,96px);color:#fff;text-wrap:balance}
+#title p{max-width:34em;margin:10px 0 16px;font-size:17px}
+.go{background:var(--germ);color:var(--ink);font:400 24px "Lilita One",Impact,sans-serif;border-radius:14px;padding:12px 30px;min-height:56px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lv{background:#fff3e2;color:var(--ink);border-radius:12px;padding:0 14px}
+.lv.done{background:#ffc2a0}
+#keys{margin-top:14px!important;font-size:15px!important}
+#card{align-content:center;justify-items:center;background:#5a0c2ccc}
+#card>div{background:var(--cream);border-radius:22px;padding:26px 30px;width:min(430px,100%);text-align:center}
+#card h2{font-size:38px}#card p{margin:10px 0 18px;white-space:pre-line}
+#card .row{justify-content:center}#card .row button:not(.go){background:#ecd0b8;border-radius:12px;padding:0 16px}
+@media(max-width:560px){.coat{width:70px;padding:5px 6px 7px}.coat canvas{width:32px;height:32px}.coat span{font-size:13px;top:14px}#tools button{padding:0 10px;font-size:14px}#hud{inset:8px 8px auto}}
+@media(max-height:620px){#title h1{font-size:56px}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Game view"></canvas>
+<div id="hud" hidden>
+  <div id="coats"></div>
+  <div id="tools"><button id="pause">Pause</button><button id="mute">Sound on</button></div>
+</div>
+<div id="tip" role="status"></div>
+<div id="pads"><button id="dash">Dash</button><button id="steal">Steal</button></div>
+<section id="title" class="panel">
+  <div>
+    <h1>Undercover Germ</h1>
+    <p>Steal a coat from a healthy cell and stroll past the white blood cells. They remember every coat they get a good look at, so keep changing until you reach the heart.</p>
+    <button class="go" id="play">Sneak in</button>
+    <p class="row" id="levels"></p>
+    <p id="keys">Move with WASD, the arrows or by holding the mouse. Space steals a coat, Shift dashes.</p>
+  </div>
+</section>
+<section id="card" class="panel" hidden><div><h2 id="ch"></h2><p id="cp"></p><div class="row"><button class="go" id="cgo"></button><button id="cb"></button></div></div></section>
+<script src="js/levels.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/art.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
