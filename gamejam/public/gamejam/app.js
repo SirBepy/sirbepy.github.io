@@ -3,7 +3,7 @@ import { CROWD, WHO, figure } from './crowd.js';
 
 const $ = (q, at = document) => at.querySelector(q);
 const HOME = 'https://sirbepy.dev/gamejam/';
-let me = null, ratings = [], by = 'claude', after = null, up = false;
+let me = null, ratings = [], by = 'claude', only = 'all', after = null, up = false;
 const open = new Set(), drafts = {};
 
 // Builds an element. Text always goes in as text, never as HTML.
@@ -80,12 +80,24 @@ function toggle(g) {
   const on = open.has(g.id);
   return el('button', { type: 'button', class: 'more', 'aria-expanded': String(on), 'data-k': g.id + '-more', on: { click: () => { on ? open.delete(g.id) : open.add(g.id); redraw(g.id); } } }, on ? 'Show less' : tally(g.id).mine ? 'Change my rating' : 'Rate it');
 }
+const PERSON = (x) => `<circle cx="${x}" cy="7" r="4"/><path d="M${x - 7} 20a7 7 0 0 1 14 0z"/>`;
+const WAYS = { multi: 'Multiplayer', solo: 'Single player', later: 'Multiplayer later' };
+const icon = (w) => `<svg viewBox="0 0 ${w === 'solo' ? 16 : 28} 20" aria-hidden="true">${w === 'solo' ? PERSON(8) : PERSON(8) + PERSON(20)}</svg>`;
+const way = (w) => { const e = el('span', { class: 'way ' + w, html: icon(w) }); e.append(WAYS[w]); return e; };
+const fits = (g, w) => w === 'all' || g.ways.includes(w) || (w === 'multi' && g.ways.includes('later'));
+function filters() {
+  return [['all', 'All'], ['multi', WAYS.multi], ['solo', WAYS.solo]].map(([w, text]) => {
+    const b = el('button', { type: 'button', 'aria-pressed': String(only === w), on: { click: () => { only = w; paint(); $('#filter [aria-pressed=true]').focus({ preventScroll: true }); } }, html: w === 'all' ? '' : icon(w) });
+    b.append(text + ' ', el('i', {}, String(GAMES.filter((g) => fits(g, w)).length))); return b;
+  });
+}
 function card(g, i) {
   const t = tally(g.id), notes = t.notes.length, theme = g.claude.theme;
   const link = g.play ?? `/gamejam/play/${g.file}/`;
   return el('article', { class: 'game', id: g.id },
     el('div', { class: 'pic' }, el('img', { src: `/gamejam/img/${g.id}.webp`, alt: `${g.name}, a picture of the game`, loading: i > 1 ? 'lazy' : null, width: 1120, height: 700 }), el('span', { class: 'place', 'aria-label': 'Place ' + (i + 1) }, String(i + 1))),
     el('div', { class: 'info' },
+      el('div', { class: 'ways' }, g.ways.map(way)),
       el('div', {}, el('h3', {}, g.name), el('p', { class: 'line' }, g.line)),
       el('p', { class: 'facts' }, g.facts.join(', ')),
       scores(g, t),
@@ -112,7 +124,7 @@ function redraw(id) {
 }
 function who() { $('#me').textContent = me ? me.name : ''; $('#sign').textContent = me ? 'Sign out' : 'Sign in'; }
 function paint() {
-  $('#list').replaceChildren(...sorted().map(card)); $('#pitches').replaceChildren(...IDEAS.map(pitch));
+  $('#filter').replaceChildren(...filters()); $('#list').replaceChildren(...sorted().map((g, i) => [g, i]).filter(([g]) => fits(g, only)).map(([g, i]) => card(g, i))); $('#pitches').replaceChildren(...IDEAS.map(pitch));
   for (const b of $('#sort').children) b.setAttribute('aria-pressed', String(b.dataset.by === by));
   who();
 }

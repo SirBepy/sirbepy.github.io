@@ -49,11 +49,12 @@
   </section>
 
   <section id="games">
+    <h2>The games</h2>
     <div class="head">
-      <h2>The games</h2>
-      <div id="sort" role="group" aria-label="Sort the games by">
+      <div class="pick"><span id="fl">Show</span><div id="filter" role="group" aria-labelledby="fl"></div></div>
+      <div class="pick"><span id="sl">Sort by</span><div id="sort" role="group" aria-labelledby="sl">
         <button type="button" data-by="claude">Claude</button><button type="button" data-by="joe">Joe</button><button type="button" data-by="people">Everyone</button><button type="button" data-by="theme">Invasion</button>
-      </div>
+      </div></div>
     </div>
     <p id="trouble" role="alert" hidden></p>
     <div id="list"></div>

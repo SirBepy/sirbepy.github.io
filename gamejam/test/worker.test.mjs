@@ -17,3 +17,6 @@ test('every game has a picture and somewhere to play it', () => {
   assert.equal(new Set(ALL.map((g) => g.id)).size, ALL.length);
   for (const g of GAMES) { assert.ok(at(`img/${g.id}.webp`), g.id); assert.ok(g.play || at(`play/${g.file}/index.html`), g.id); }
 });
+test('every game says how it can be played', () => {
+  for (const g of GAMES) assert.ok(g.ways?.length && g.ways.every((w) => ['multi', 'solo', 'later'].includes(w)), g.id);
+});

@@ -2,10 +2,11 @@
 // Joe signs in with a private link and rates like everyone else, and the page shows those scores in their own place.
 const LIVE = { lease: 'https://jam-2026-12-ghost-roommate.tabsxlabs.workers.dev/', soldiers: 'https://jam-2026-12-trojan-ragdolls.tabsxlabs.workers.dev/' };
 
+// `ways` says how a game can be played on this site today: 'multi', 'solo' or both. 'later' is multiplayer that isn't online yet.
 export const GAMES = [
   {
     id: 'second-lease', name: 'Second Lease', line: 'Ghosts sneak their things into your home. Spot what isn’t yours.',
-    facts: ['Online, up to 8', '3D', 'Phone and computer'], play: LIVE.lease,
+    ways: ['multi'], facts: ['Online for up to 8', 'Bots fill empty seats', '3D', 'Phone and computer'], play: LIVE.lease,
     claude: { all: 8.6, theme: 7, fun: 9, fresh: 9 },
     how: 'One side are ghosts who quietly leave lamps, ducks and teapots around a furnished home. The other side lives there and has to point at the thing that doesn’t belong. Then you swap. Bots fill empty seats.',
     good: 'The best joke of the lot, and players make it themselves: someone will accuse their own toaster with total confidence.',
@@ -15,7 +16,7 @@ export const GAMES = [
   },
   {
     id: 'tax-everything', name: 'Tax Invasion: Tax Everything', line: 'Parachute into town with a tax cannon. Tax walking. They hop. Tax hopping.',
-    facts: ['One player', '2D', 'Clicker with upgrades'], file: 'tax-everything',
+    ways: ['solo'], facts: ['2D', 'Clicker with upgrades'], file: 'tax-everything',
     claude: { all: 8.2, theme: 8, fun: 8, fresh: 8 },
     how: 'Click anything with a price on it and it pays you from then on. People dodge every tax in a sillier way, so you tax that too. Take the street, the city, the beach and then the Moon, and calm the riots you cause.',
     good: 'You always want to see the next dodge. The jokes are the reward, so the game gets funnier as you get richer.',
@@ -25,7 +26,7 @@ export const GAMES = [
   },
   {
     id: 'everybody-get-in', name: 'Everybody Get In', line: 'Stuff floppy soldiers into a wooden horse and shut the lid.',
-    facts: ['1 or 2 players', '2D physics', 'Computer is best'], play: LIVE.soldiers,
+    ways: ['multi', 'solo'], facts: ['1 or 2 players', '2D physics', 'Computer is best'], play: LIVE.soldiers,
     claude: { all: 8.1, theme: 8, fun: 8, fresh: 8 },
     how: 'Drag limp soldiers by the belly, hands and feet until every limb is inside the gift, then close it. Play alone, share one keyboard, or smuggle soldiers past a friend who plays the inspector.',
     good: 'You understand it from one picture. Fighting with a foot that won’t fit is funny every time.',
@@ -35,7 +36,7 @@ export const GAMES = [
   },
   {
     id: 'nobodys-home', name: 'Nobody’s Home', line: 'One kid, thirty terrible traps, and burglars who never learn.',
-    facts: ['One player here, up to 6 later', '3D', 'Computer only'], file: 'nobodys-home',
+    ways: ['solo', 'later'], facts: ['Up to 6 online later', '3D', 'Computer only'], file: 'nobodys-home',
     claude: { all: 8.0, theme: 9, fun: 8, fresh: 6 },
     how: 'Fill a snowy house with traps, then survive while burglars try to carry you to their van before the police come. Or be a burglar and walk into somebody else’s traps.',
     good: 'Everybody gets it at once, and building a trap and then watching it work is a great loop.',
@@ -45,7 +46,7 @@ export const GAMES = [
   },
   {
     id: 'hijack', name: 'Hijack', line: 'You are a virus. Outside a cell you last four seconds.',
-    facts: ['One player', '2D action', 'Phone and computer'], file: 'hijack',
+    ways: ['solo'], facts: ['2D action', 'Phone and computer'], file: 'hijack',
     claude: { all: 7.9, theme: 9, fun: 8, fresh: 7 },
     how: 'Leap into a cell, use its body and its powers, and burst out before it dies. Each jump spreads the infection through a cut, a lung and finally the heart.',
     good: 'You are the invader for once. The four-second rule makes every jump tense without any explaining.',
@@ -55,7 +56,7 @@ export const GAMES = [
   },
   {
     id: 'undercover-germ', name: 'Undercover Germ', line: 'Steal a coat from a healthy cell and stroll past the guards.',
-    facts: ['One player', '2D stealth', 'Phone and computer'], file: 'undercover-germ',
+    ways: ['solo'], facts: ['2D stealth', 'Phone and computer'], file: 'undercover-germ',
     claude: { all: 7.4, theme: 8, fun: 7, fresh: 7 },
     how: 'White blood cells remember every coat they get a good look at. Keep changing disguise, open the valves that want a certain coat, and sneak from the scratch to the heart.',
     good: 'Guards that learn your disguise is a smart twist, because no hiding place works for long.',
@@ -65,7 +66,7 @@ export const GAMES = [
   },
   {
     id: 'border-control', name: 'Border Control', line: 'Check every cell’s papers. Drop the germs down the trapdoor.',
-    facts: ['One player', '2D puzzle', 'Phone and computer'], file: 'border-control',
+    ways: ['solo'], facts: ['2D puzzle', 'Phone and computer'], file: 'border-control',
     claude: { all: 7.3, theme: 7, fun: 8, fresh: 6 },
     how: 'You guard a gate in the bloodstream. Compare each visitor with its card, scan it for hidden germs, and let it in or reject it. New rules arrive every shift, five shifts in all, then an endless one.',
     good: 'The visitors have real personality, and catching a germ in a fake moustache feels great.',
@@ -75,7 +76,7 @@ export const GAMES = [
   },
   {
     id: 'wild-response', name: 'Wild Response', line: 'Aliens are stealing the city. Throw them into each other.',
-    facts: ['One player', '3D action', 'Computer only'], play: 'https://sirbepy.dev/gustline/wild/',
+    ways: ['solo'], facts: ['3D action', 'Computer only'], play: 'https://sirbepy.dev/gustline/wild/',
     claude: { all: 7.0, theme: 8, fun: 7, fresh: 6 },
     how: 'Play a frilled lizard with a tail hook or a ram who charges through walls. Launch an alien, slam it into the next one, and fight across three levels with a boss at each end.',
     good: 'The best looking game here, and throwing one enemy at another never gets old.',
@@ -85,7 +86,7 @@ export const GAMES = [
   },
   {
     id: 'frontline', name: 'Frontline', line: 'One against one. Every knockout moves the border.',
-    facts: ['2 players or a bot', '3D shooter', 'Computer is best'], play: 'https://sirbepy.dev/gustline',
+    ways: ['multi'], facts: ['1 against 1 or a bot', '3D shooter', 'Computer is best'], play: 'https://sirbepy.dev/gustline',
     playNote: 'Opens Gustline. Choose Match with bots, then Frontline.',
     claude: { all: 6.9, theme: 8, fun: 7, fresh: 6 },
     how: 'Twelve rows of ground, six each. Build walls and springs in the breaks, then fight. Win a duel and you take a row. Own all twelve, or the most when time runs out.',
@@ -96,7 +97,7 @@ export const GAMES = [
   },
   {
     id: 'medieval-taxman', name: 'Tax Invasion: Medieval Taxman', line: 'Squeeze the peasants so the army can keep marching.',
-    facts: ['One player', '2D', 'Phone and computer'], file: 'medieval-taxman',
+    ways: ['solo'], facts: ['2D', 'Phone and computer'], file: 'medieval-taxman',
     claude: { all: 6.8, theme: 8, fun: 6, fresh: 7 },
     how: 'Hold to tax a villager and let go before they snap. Bring the coins to the war chest so your soldiers can take the next village. Families hide windows, chickens and beards, and you catch them.',
     good: 'Spotting a cow dressed as a bush is a lovely little moment.',
@@ -106,7 +107,7 @@ export const GAMES = [
   },
   {
     id: 'last-white-cell', name: 'Last White Cell', line: 'Eat germs to steal their powers. Eat too fast and you go berserk.',
-    facts: ['One player', '2D survival', 'Phone and computer'], file: 'last-white-cell',
+    ways: ['solo'], facts: ['2D survival', 'Phone and computer'], file: 'last-white-cell',
     claude: { all: 6.7, theme: 8, fun: 7, fresh: 5 },
     how: 'Germs pour in through a wound. Eat them to grow tails, thorns and clones, and burst to calm down before your frenzy makes you eat the healthy cells you protect. Six waves and a superbug.',
     good: 'Being your own biggest danger is a neat twist on eating everything in sight.',
@@ -116,7 +117,7 @@ export const GAMES = [
   },
   {
     id: 'outbreak-lab', name: 'Outbreak Lab', line: 'Draw the shape a germ is wearing to pop it.',
-    facts: ['One player', '2D reflex', 'Great with a finger'], file: 'outbreak-lab',
+    ways: ['solo'], facts: ['2D reflex', 'Great with a finger'], file: 'outbreak-lab',
     claude: { all: 6.6, theme: 7, fun: 7, fresh: 6 },
     how: 'Germs crawl in from the edge of a petri dish. Draw their symbol anywhere to fire. Use the same shape too often and that germ mutates into a harder one. Eight waves, then endless.',
     good: 'The easiest to pick up, and perfect on a phone.',
@@ -126,7 +127,7 @@ export const GAMES = [
   },
   {
     id: 'under-the-skin', name: 'Under the Skin', line: 'Alien jellies have moved into Pip. Cut off their network.',
-    facts: ['One player', '2D strategy', 'Phone and computer'], file: 'under-the-skin',
+    ways: ['solo'], facts: ['2D strategy', 'Phone and computer'], file: 'under-the-skin',
     claude: { all: 5.7, theme: 8, fun: 5, fresh: 5 },
     how: 'Send defenders from island to island inside a cartoon kid. Every enemy branch hangs on a few junctions, so taking the right one switches off everything behind it. Four levels.',
     good: 'Cutting one link and watching half the enemy go dark is satisfying.',
