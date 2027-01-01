@@ -103,7 +103,8 @@ function card(g, i) {
       scores(g, t),
       el('div', { class: 'meter' }, el('span', {}, 'Invasion'), el('div', { class: 'track', style: `--at:${theme * 10}%`, html: `<svg viewBox="0 0 100 100" aria-hidden="true">${CROWD[WHO[g.id] ?? 'germ']}</svg>` }), el('b', { title: 'Claude’s score for how well it fits the theme' }, show(theme))),
       el('div', { class: 'two' }, el('p', {}, el('b', {}, 'Strength: '), g.good), el('p', {}, el('b', {}, 'Weakness: '), g.bad)),
-      el('div', { class: 'acts' }, el('a', { class: 'play', href: link, target: '_blank', rel: 'noopener' }, 'Play'), toggle(g),
+      el('div', { class: 'acts' }, el('a', { class: 'play', href: link, target: '_blank', rel: 'noopener' }, 'Play'),
+        g.extra ? el('a', { class: 'play', href: g.extra.href, target: '_blank', rel: 'noopener' }, g.extra.text) : null, toggle(g),
         notes ? el('span', { class: 'facts' }, notes === 1 ? '1 comment' : `${notes} comments`) : null,
         g.playNote ? el('p', { class: 'note' }, g.playNote) : null)),
     open.has(g.id) ? deep(g) : null);

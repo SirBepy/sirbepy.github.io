@@ -1,12 +1,36 @@
 // Every game and idea on the page. `claude` holds Claude's scores out of 10. Joe's scores are not here:
 // Joe signs in with a private link and rates like everyone else, and the page shows those scores in their own place.
-const LIVE = { lease: 'https://jam-2026-12-ghost-roommate.tabsxlabs.workers.dev/', soldiers: 'https://jam-2026-12-trojan-ragdolls.tabsxlabs.workers.dev/' };
+const LIVE = { lease: 'https://jam-2026-12-ghost-roommate.tabsxlabs.workers.dev/', soldiers: 'https://jam-2026-12-trojan-ragdolls.tabsxlabs.workers.dev/',
+  takeover: 'https://takeover-jam-2026-12-ghost-roommate.tabsxlabs.workers.dev/', blood: 'https://jam-2027-01-bad-blood.tabsxlabs.workers.dev/',
+  irs: 'https://alien-irs.tabsxlabs.workers.dev/', home: 'https://nobodys-home.tabsxlabs.workers.dev/' };
 
 // `ways` says how a game can be played on this site today: 'multi', 'solo' or both. 'later' is multiplayer that isn't online yet.
+// `extra` is a second Play button, for a new mode with its own address.
 export const GAMES = [
+  {
+    id: 'bad-blood', name: 'Bad Blood', line: 'Eat the germs together. One of you is a germ in a stolen coat.',
+    ways: ['multi', 'solo'], facts: ['Online for 3 to 8', 'Bots fill empty seats', '2D', 'Phone and computer'], play: LIVE.blood,
+    claude: { all: 8.3, theme: 9, fun: 8, fresh: 7 },
+    how: 'You are white cells, eating germs that pour in through cuts. One of you is secretly a germ: whatever it swallows stays alive in its belly, ready to be let out somewhere quiet. Find an empty coat or ring the alarm, then talk and vote. Anyone bitten or voted out plays on as a small germ.',
+    good: 'The traitor gives itself away by being too full, so there is something to spot and argue about. Nobody sits out either.',
+    bad: 'People will compare it to Among Us, and real players have hardly tried it yet.',
+    theme: 'Germs invade a body from outside while one invader hides among the defenders. Two invasions at once.',
+    joe: null,
+  },
+  {
+    id: 'alien-irs', name: 'Alien IRS', line: 'Aliens land to collect four billion years of unpaid taxes.',
+    ways: ['multi', 'solo'], facts: ['Online for up to 6', 'Bots fill empty seats', '3D', 'Computer only'], play: LIVE.irs,
+    claude: { all: 7.9, theme: 9, fun: 8, fresh: 8 },
+    how: 'Every round one more thing you do gets taxed: jumping, moving left, even eye contact. Tackle someone to hand them part of your bill. Whoever owes the most is beamed up, comes back as a collector and picks the next tax. The last human wins.',
+    good: 'Everyone slowly becomes ridiculous while trying not to jump, turn or look at each other.',
+    bad: 'There is a lot to read while you run, and real players have hardly tried it yet.',
+    theme: 'Aliens land and take the planet apart, bill by bill. Very clear.',
+    joe: '“Not the worst thing, I guess.” That was about the idea, before it was built.',
+  },
   {
     id: 'second-lease', name: 'Second Lease', line: 'Ghosts sneak their things into your home. Spot what isn’t yours.',
     ways: ['multi'], facts: ['Online for up to 8', 'Bots fill empty seats', '3D', 'Phone and computer'], play: LIVE.lease,
+    extra: { text: 'Play Takeover', href: LIVE.takeover }, playNote: 'Takeover is the new mode: things nobody accuses turn ghostly, and the more of the home the ghosts own, the more powers they get.',
     claude: { all: 8.6, theme: 7, fun: 9, fresh: 9 },
     how: 'One side are ghosts who quietly leave lamps, ducks and teapots around a furnished home. The other side lives there and has to point at the thing that doesn’t belong. Then you swap. Bots fill empty seats.',
     good: 'The best joke of the lot, and players make it themselves: someone will accuse their own toaster with total confidence.',
@@ -26,7 +50,8 @@ export const GAMES = [
   },
   {
     id: 'everybody-get-in', name: 'Everybody Get In', line: 'Stuff floppy soldiers into a wooden horse and shut the lid.',
-    ways: ['multi', 'solo'], facts: ['1 or 2 players', '2D physics', 'Computer is best'], play: LIVE.soldiers,
+    ways: ['multi', 'solo'], facts: ['Keep still! is online for up to 8', 'Bots fill empty seats', '2D physics', 'Computer is best'], play: LIVE.soldiers,
+    extra: { text: 'Play Keep still!', href: LIVE.soldiers + '#still' }, playNote: 'Keep still! is the new online mode: everyone hides in one gift full of holes while a friend shakes it, listens and pokes sticks in.',
     claude: { all: 8.1, theme: 8, fun: 8, fresh: 8 },
     how: 'Drag limp soldiers by the belly, hands and feet until every limb is inside the gift, then close it. Play alone, share one keyboard, or smuggle soldiers past a friend who plays the inspector.',
     good: 'You understand it from one picture. Fighting with a foot that won’t fit is funny every time.',
@@ -36,9 +61,9 @@ export const GAMES = [
   },
   {
     id: 'nobodys-home', name: 'Nobody’s Home', line: 'One kid, thirty terrible traps, and burglars who never learn.',
-    ways: ['solo', 'later'], facts: ['Up to 6 online later', '3D', 'Computer only'], file: 'nobodys-home',
+    ways: ['multi', 'solo'], facts: ['Online for up to 6', 'Bots fill empty seats', '3D', 'Computer only'], play: LIVE.home,
     claude: { all: 8.0, theme: 9, fun: 8, fresh: 6 },
-    how: 'Fill a snowy house with traps, then survive while burglars try to carry you to their van before the police come. Or be a burglar and walk into somebody else’s traps.',
+    how: 'Fill a snowy house with traps, then survive while burglars try to carry you to their van before the police come. Or be a burglar and walk into somebody else’s traps. Online, one of you is the kid and up to five friends are the burglars.',
     good: 'Everybody gets it at once, and building a trap and then watching it work is a great loop.',
     bad: 'It is the biggest game here, so there is a lot to finish. People will also compare it to a certain Christmas film.',
     theme: 'A home invasion, literally. Nothing to explain.',
@@ -139,7 +164,6 @@ export const GAMES = [
 
 export const IDEAS = [
   { id: 'undercover-auditor', name: 'Undercover Auditor', line: 'Everyone runs a business, and one player is secretly the taxman.', claude: { all: 7.4, theme: 5 }, take: 'Suspicion between friends always works. It needs a full lobby, and the invasion has to be spelled out.', joe: 'A really interesting one. Parked for now.' },
-  { id: 'alien-irs', name: 'Alien IRS', line: 'Aliens land to collect four billion years of unpaid taxes.', claude: { all: 7.0, theme: 9 }, take: 'The funniest single sentence here. Its best parts already live on in Tax Everything.', joe: '“Not the worst thing, I guess.”' },
   { id: 'tax-horde', name: 'Tax Horde', line: 'Everyone you tax joins your mob.', claude: { all: 6.3, theme: 7 }, take: 'A growing crowd feels good right away. Why they follow you needs a better reason.', joe: 'Doesn’t see what it has to do with taxes.' },
   { id: 'infection-audit', name: 'Infection Audit', line: 'Tag, but everyone who gets caught becomes a tax agent.', claude: { all: 6.2, theme: 8 }, take: 'Simple, loud and proven. It is also a mode people have played many times.', joe: null },
   { id: 'audit-raid', name: 'Audit Raid', line: 'Raid a business for its papers and get out before the lawyers come.', claude: { all: 6.0, theme: 7 }, take: 'Running from lawyers is a good joke. Underneath it is a normal heist.', joe: 'Doesn’t see what it has to do with taxes.' },
