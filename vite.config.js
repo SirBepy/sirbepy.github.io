@@ -1,10 +1,18 @@
-import { defineConfig } from 'vite';
+import { defineConfig, searchForWorkspaceRoot } from 'vite';
+import { dirname, resolve } from 'node:path';
+import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const page = (file) => fileURLToPath(new URL(file, import.meta.url));
 
 export default defineConfig({
   base: '/',
+  server: {
+    fs: {
+      // A worktree can link node_modules to the main checkout; Phosphor's fonts live under that real path.
+      allow: [searchForWorkspaceRoot(process.cwd()), dirname(realpathSync(resolve('node_modules')))],
+    },
+  },
   build: {
     outDir: 'dist',
     assetsDir: 'assets',

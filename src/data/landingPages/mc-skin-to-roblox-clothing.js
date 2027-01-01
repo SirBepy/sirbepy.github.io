@@ -12,8 +12,8 @@ export const mcSkinToRobloxClothing = {
   icon: "/images/mc-skin-to-roblox-clothing/favicon.png",
   // The icon's orange, and the violet of the app's own buttons.
   theme: { accent: "#ff7700", accent2: "#9d7dfc" },
-  // Blocky cubes rising, the bricks a character is built from.
-  background: "cubes",
+  // The app's own slowly panning angular pattern, including its violet brand colour.
+  background: "pattern",
   repo: REPO,
   branch: "master",
   githubUrl: `https://github.com/${REPO}`,

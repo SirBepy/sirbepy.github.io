@@ -23,7 +23,7 @@ const hash = (i, j, k = 0) => {
   return v - Math.floor(v);
 };
 
-export const BACKGROUNDS = ["constellation", "embers", "waves", "grid", "orbs", "bubbles", "voice", "counts", "strings", "pulse", "blocks", "cubes", "tiles", "timeline", "snow"];
+export const BACKGROUNDS = ["constellation", "embers", "waves", "grid", "orbs", "bubbles", "voice", "counts", "strings", "pulse", "blocks", "cubes", "pattern", "tiles", "timeline", "snow"];
 
 // Which way a dot lattice's swell travels, as the sign of its x and y motion.
 export const DIRECTIONS = { "down-right": [1, 1], "up-left": [-1, -1], "down-left": [-1, 1], "up-right": [1, -1] };
