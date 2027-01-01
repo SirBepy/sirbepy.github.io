@@ -1,12 +1,13 @@
 import "@phosphor-icons/web/regular";
 import "@phosphor-icons/web/fill";
 import "./LandingPage.css";
-import { fetchRepoActivity, formatBytes, mergeReleases, relativeTime } from "../../utils/githubActivity.js";
+import { fetchProjectActivity, fetchRepoActivity, formatBytes, mergeReleases, relativeTime } from "../../utils/githubActivity.js";
 import { sharedFooter } from "../../data/landingPages/footer.js";
 import { pickBackground, startBackground } from "./backgrounds.js";
 import { initFeatureBackdrop } from "./bgcards.js";
 import { glideTo, moveTo, sizeOf } from "./glide.js";
 import { showCommitChart } from "./chart-rule.js";
+import { activityStatus } from "./activity-status.js";
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -253,19 +254,28 @@ function docPageHtml(d) {
   );
 }
 
+// A card with no address yet (a private project before its first release) is a disabled link: it
+// turns into a real one when the live data names a file (see applyDownloads).
 function downloadCards(d) {
   return `<ul class="lp-download-grid">
-    ${d.items.map((it) => `<li><a class="lp-download-card lp-spot${it.primary ? " is-primary" : ""}" href="${esc(it.href ?? it.fallback)}" data-download="${esc(it.id)}"${it.os ? ` data-os="${esc(it.os)}"` : ""}${it.href && !it.href.startsWith("/") ? ' target="_blank" rel="noopener noreferrer"' : ""}>
+    ${d.items.map((it) => {
+      const href = it.href ?? it.fallback;
+      return `<li><a class="lp-download-card lp-spot${it.primary ? " is-primary" : ""}${href ? "" : " is-off"}"${href ? ` href="${esc(href)}"` : ' aria-disabled="true" role="link"'} data-download="${esc(it.id)}"${it.os ? ` data-os="${esc(it.os)}"` : ""}${it.href && !it.href.startsWith("/") ? ' target="_blank" rel="noopener noreferrer"' : ""}>
       ${icon(it.icon, "lp-download-icon")}
       <span class="lp-download-label">${esc(it.label)}</span>
-      <span class="lp-download-detail">${esc(it.detail)}</span>
+      <span class="lp-download-detail">${esc(href ? it.detail : d.pending ?? "Not available yet")}</span>
       <span class="lp-download-badge" hidden>For this device</span>
-    </a></li>`).join("")}
+    </a></li>`;
+    }).join("")}
   </ul>`;
 }
 
-const listItem = (it) =>
-  `<li><a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer"><span class="lp-list-title">${esc(it.title)}</span><time datetime="${esc(it.date)}">${esc(formatDate(it.date))}</time></a></li>`;
+// A release of a private repo has no page to open, so its row is plain text.
+const listItem = (it) => {
+  const row = `<span class="lp-list-title">${esc(it.title)}</span><time datetime="${esc(it.date)}">${esc(formatDate(it.date))}</time>`;
+  return `<li>${it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${row}</a>` : `<span class="lp-list-row">${row}</span>`}</li>`;
+};
+const emptyRow = (text) => `<li class="lp-list-empty">${esc(text)}</li>`;
 
 // The download page opens with the cards; the GitHub link sits under them, not in the top bar.
 function downloadPageSection(d, githubUrl) {
@@ -277,7 +287,7 @@ function downloadPageSection(d, githubUrl) {
         <p class="lp-lede">${esc(d.sub)}</p>
       </div>
       <div class="lp-rise" style="--i:2">${downloadCards(d)}</div>
-      <p class="lp-download-more lp-rise" style="--i:3"><a class="lp-btn lp-btn--ghost" href="${esc(githubUrl)}" target="_blank" rel="noopener noreferrer">${icon("ph-github-logo")}View on GitHub</a></p>
+      ${githubUrl ? `<p class="lp-download-more lp-rise" style="--i:3"><a class="lp-btn lp-btn--ghost" href="${esc(githubUrl)}" target="_blank" rel="noopener noreferrer">${icon("ph-github-logo")}View on GitHub</a></p>` : ""}
     </div>
   </section>`;
 }
@@ -288,7 +298,7 @@ function downloadHomeSection(d, githubUrl) {
     <div class="lp-wrap">
       ${head("Download", esc(d.title), { lede: d.sub, center: true })}
       ${downloadCards(d)}
-      <p class="lp-download-more"><a class="lp-btn lp-btn--ghost" href="${esc(githubUrl)}" target="_blank" rel="noopener noreferrer">${icon("ph-github-logo")}View on GitHub</a></p>
+      ${githubUrl ? `<p class="lp-download-more"><a class="lp-btn lp-btn--ghost" href="${esc(githubUrl)}" target="_blank" rel="noopener noreferrer">${icon("ph-github-logo")}View on GitHub</a></p>` : ""}
     </div>
   </section>`;
 }
@@ -297,21 +307,21 @@ function downloadHomeSection(d, githubUrl) {
 function releasesCard(d, githubUrl) {
   return `<div class="lp-list-card lp-spot">
     <p class="lp-chart-title">${esc(d.releasesTitle)}</p>
-    <ul class="lp-list" data-activity="list">${d.releases.map(listItem).join("")}</ul>
-    <a class="lp-link" href="${esc(githubUrl)}/releases" target="_blank" rel="noopener noreferrer">All releases and older versions ${icon("ph-arrow-up-right")}</a>
+    <ul class="lp-list" data-activity="list">${d.releases.length ? d.releases.map(listItem).join("") : emptyRow(d.noReleases ?? "No release published yet.")}</ul>
+    ${githubUrl ? `<a class="lp-link" href="${esc(githubUrl)}/releases" target="_blank" rel="noopener noreferrer">All releases and older versions ${icon("ph-arrow-up-right")}</a>` : ""}
   </div>`;
 }
 
-// With `releases` (the download page) the first row is the numbers beside the latest releases and
-// the commit chart takes the full width under them; without it the chart sits beside the numbers.
-function activitySection(a, releases = "") {
-  const max = Math.max(...a.weekly, 1);
-  // Week i starts on the Monday `weeksAgo` weeks before the snapshot's own week.
-  const monday = new Date(`${a.asOf}T00:00:00`);
+// The bars, the title and the axis of the commit chart. Week i starts on the Monday `weeksAgo`
+// weeks before the week of `asOf`. Kept apart from the tooltip so live data can swap it in place.
+function chartHtml(weekly, asOf) {
+  const max = Math.max(...weekly, 1);
+  const monday = new Date(asOf);
+  monday.setHours(0, 0, 0, 0);
   monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-  const bars = a.weekly
+  const bars = weekly
     .map((n, i) => {
-      const weeksAgo = a.weekly.length - 1 - i;
+      const weeksAgo = weekly.length - 1 - i;
       const start = new Date(monday);
       start.setDate(start.getDate() - weeksAgo * 7);
       const when = `Week of ${start.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
@@ -319,19 +329,31 @@ function activitySection(a, releases = "") {
       return `<li class="lp-bar${n === 0 ? " is-empty" : ""}" style="--h:${(n / max).toFixed(3)};--i:${i}" data-when="${when}" data-count="${count}" tabindex="0" aria-label="${when}: ${count}"></li>`;
     })
     .join("");
-  const chart = !showCommitChart(a.weekly) ? "" : `<div class="lp-chart-card lp-spot">
-          <p class="lp-chart-title">Commits per week, last ${a.weekly.length} weeks</p>
+  return `<p class="lp-chart-title">Commits per week, last ${weekly.length} weeks</p>
           <ol class="lp-chart" aria-label="Commits per week">${bars}</ol>
-          <div class="lp-tip" aria-hidden="true"></div>
-          <div class="lp-chart-axis"><span>${a.weekly.length} weeks ago</span><span>This week</span></div>
-        </div>`;
+          <div class="lp-chart-axis"><span>${weekly.length} weeks ago</span><span>This week</span></div>`;
+}
+
+const statusLine = (lastCommit) => {
+  const { stable, text } = activityStatus(lastCommit);
+  return `<span class="lp-status-dot${stable ? " is-stable" : ""}"></span><span>${esc(text)}</span>`;
+};
+
+// With `releases` (the download page) the first row is the numbers beside the latest releases and
+// the commit chart takes the full width under them; without it the chart sits beside the numbers.
+// The chart card is always there (hidden when the weeks are too thin) so live data can fill it, and
+// a grid with nothing beside the numbers centres them.
+function activitySection(a, releases = "") {
+  const show = showCommitChart(a.weekly);
+  const chart = `<div class="lp-chart-card lp-spot"${show ? "" : " hidden"}><div data-chart>${chartHtml(a.weekly, `${a.asOf}T00:00:00`)}</div><div class="lp-tip" aria-hidden="true"></div></div>`;
   return `<section class="lp-section lp-activity" id="activity" data-reveal>
     <div class="lp-wrap">
       ${head("Activity", esc(a.title), { center: true })}
-      <div class="lp-activity-grid">
+      <div class="lp-activity-grid${releases || show ? "" : " is-solo"}">
         <div class="lp-activity-numbers lp-spot">
           <div class="lp-big"><span class="lp-big-value" data-activity="commits">${formatNumber(a.commits)}</span><span class="lp-big-label">commits in total</span></div>
           <div class="lp-big"><span class="lp-big-value lp-big-value--text" data-activity="last">${esc(relativeTime(a.lastCommit))}</span><span class="lp-big-label">since the last commit</span></div>
+          <p class="lp-status" data-activity="status">${statusLine(a.lastCommit)}</p>
           <p class="lp-source" data-activity="source"><span class="lp-dot"></span><span>Snapshot from ${esc(formatDate(a.asOf))}</span></p>
         </div>
         ${releases || chart}
@@ -383,7 +405,7 @@ function pageHtml(d) {
         ${d.hero.sub ? `<p class="lp-sub lp-rise" style="--i:3">${esc(d.hero.sub)}</p>` : ""}
         <div class="lp-actions lp-rise" style="--i:4">
           <a class="lp-btn" href="${esc(d.hero.primary.href)}"${extAttrs(d.hero.primary.href)}>${icon(d.hero.primary.icon)}${esc(d.hero.primary.label)}</a>
-          ${d.hero.secondary ? `<a class="lp-btn lp-btn--ghost" href="${esc(d.hero.secondary.href)}" target="_blank" rel="noopener noreferrer">${icon(d.hero.secondary.icon)}${esc(d.hero.secondary.label)}</a>` : ""}
+          ${d.hero.secondary ? `<a class="lp-btn lp-btn--ghost" href="${esc(d.hero.secondary.href)}"${d.hero.secondary.href.startsWith("#") ? "" : ' target="_blank" rel="noopener noreferrer"'}>${icon(d.hero.secondary.icon)}${esc(d.hero.secondary.label)}</a>` : ""}
         </div>
         ${d.hero.meta ? `<p class="lp-meta lp-rise" style="--i:5">${esc(d.hero.meta)}</p>` : ""}
       </div>
@@ -738,8 +760,9 @@ function markCurrentOs(root) {
   card.querySelector(".lp-download-badge").hidden = false;
 }
 
-// Network URLs only become links when they point at GitHub over https.
-const safeUrl = (u) => (/^https:\/\/(github\.com|objects\.githubusercontent\.com)\//.test(u ?? "") ? u : null);
+// Network URLs only become links when they point at GitHub over https, or at this site's own download
+// redirect (worker/projects.mjs) for a private project.
+const safeUrl = (u) => (/^https:\/\/(github\.com|objects\.githubusercontent\.com|sirbepy\.dev\/dl)\//.test(u ?? "") ? u : null);
 
 // `byRepo` holds the live numbers of every extra repo a project ships from (see `download.releaseRepos`).
 function applyDownloads(root, data, live, byRepo = {}) {
@@ -753,6 +776,9 @@ function applyDownloads(root, data, live, byRepo = {}) {
       const url = asset && safeUrl(asset.url);
       if (!url) continue;
       card.href = url;
+      card.classList.remove("is-off");
+      card.removeAttribute("aria-disabled");
+      card.removeAttribute("role");
       const version = /(\d+\.\d+\.\d+)/.exec(release.tag)?.[1];
       card.querySelector(".lp-download-detail").textContent =
         `${item.detail}${version ? ` · v${version}` : ""} · ${formatBytes(asset.size)}`;
@@ -768,7 +794,15 @@ function applyReleases(root, data, live, byRepo = {}) {
   const groups = data.download?.releaseRepos;
   const all = groups ? mergeReleases(groups.map((g) => ({ label: g.label, releases: (g.repo === data.repo ? live : byRepo[g.repo])?.releases }))) : (live.releases ?? []).slice(0, 4);
   const releases = all.map((r) => ({ title: r.name, date: r.date, url: safeUrl(r.url) }));
-  if (releases.length && releases.every((it) => it.url)) list.innerHTML = releases.map(listItem).join("");
+  if (releases.length) list.innerHTML = releases.map(listItem).join("");
+  // A project that knows it has no release yet says so instead of keeping a stale row.
+  else if (live.releases && !data.download?.releases?.length) list.innerHTML = emptyRow(data.download?.noReleases ?? "No release published yet.");
+}
+
+// A grid with nothing beside the numbers centres them.
+function syncActivityLayout(root) {
+  const grid = root.querySelector(".lp-activity-grid");
+  grid?.classList.toggle("is-solo", !grid.querySelector(":scope > :not(.lp-activity-numbers):not([hidden])"));
 }
 
 function applyActivity(root, data, live) {
@@ -777,7 +811,18 @@ function applyActivity(root, data, live) {
     if (el) el.textContent = text;
   };
   if (live.commits) set("commits", formatNumber(live.commits));
-  if (live.lastCommit) set("last", relativeTime(live.lastCommit));
+  if (live.lastCommit) {
+    set("last", relativeTime(live.lastCommit));
+    const status = root.querySelector('[data-activity="status"]');
+    if (status) status.innerHTML = statusLine(live.lastCommit);
+  }
+  // The chart card keeps its tooltip and listeners; only the bars are swapped.
+  const card = root.querySelector(".lp-chart-card");
+  if (card && live.weekly?.length) {
+    card.querySelector("[data-chart]").innerHTML = chartHtml(live.weekly, new Date());
+    card.hidden = !showCommitChart(live.weekly);
+    syncActivityLayout(root);
+  }
 
   const source = root.querySelector('[data-activity="source"]');
   if (!source) return;
@@ -787,7 +832,8 @@ function applyActivity(root, data, live) {
 
 async function initLiveData(root, data) {
   try {
-    const live = await fetchRepoActivity(data.repo, data.branch);
+    // A private project has no repo to ask: its numbers come from the site's Worker by key.
+    const live = data.repo ? await fetchRepoActivity(data.repo, data.branch) : await fetchProjectActivity(data.liveSlug);
     if (!Object.keys(live).length) return;
     // A project that ships from more than one repo names the others in `download.releaseRepos`.
     const byRepo = {};
@@ -933,8 +979,8 @@ function initLive(root) {
 
 export function renderLandingPage(root, data) {
   mount(root, data, pageHtml);
-  // A private repo has no `repo`: the API would answer 404, so its page keeps the snapshot.
-  if (data.repo) initLiveData(root, data);
+  // A private repo has no `repo` (the API would answer 404) and is read through `liveSlug` instead.
+  if (data.repo || data.liveSlug) initLiveData(root, data);
 }
 
 export function renderDocPage(root, data) {

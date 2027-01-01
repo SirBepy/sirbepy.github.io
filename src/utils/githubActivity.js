@@ -1,4 +1,7 @@
 const API = "https://api.github.com";
+// Landing pages of private repos read their numbers from the site's Worker, which holds the read token.
+const PROJECTS_API = "https://sirbepy.dev/api/projects";
+const WEEKS = 26;
 const CACHE_TTL_MS = 15 * 60 * 1000;
 
 // sessionStorage keeps a refresh or a hop between two landing pages from
@@ -44,10 +47,11 @@ export async function fetchRepoActivity(repo, branch) {
   if (cached) return cached;
 
   const out = {};
-  const [commits, recent, releases] = await Promise.allSettled([
+  const [commits, recent, releases, stats] = await Promise.allSettled([
     getJson(`${API}/repos/${repo}/commits?per_page=1&sha=${branch}`),
     getJson(`${API}/repos/${repo}/commits?per_page=5&sha=${branch}`),
     getJson(`${API}/repos/${repo}/releases?per_page=30`),
+    getJson(`${API}/repos/${repo}/stats/commit_activity`),
   ]);
 
   if (commits.status === "fulfilled") {
@@ -75,9 +79,40 @@ export async function fetchRepoActivity(repo, branch) {
     }));
   }
 
+  // GitHub answers 202 with no body while it computes these, so a missing chart is not a failure.
+  if (stats.status === "fulfilled") {
+    const weekly = weeklyFromStats(await stats.value.json().catch(() => null));
+    if (weekly) out.weekly = weekly;
+  }
+
   // A partial result is shown but not cached, so a rate-limited call is retried on the next load.
   if (Object.keys(out).length && [commits, recent, releases].every((r) => r.status === "fulfilled")) writeCache(key, out);
   return out;
+}
+
+// The last WEEKS weeks of GitHub's weekly totals, or null when the answer is not that.
+export function weeklyFromStats(rows) {
+  const usable = Array.isArray(rows) && rows.length >= WEEKS && rows.every((r) => Number.isFinite(r?.total));
+  return usable ? rows.slice(-WEEKS).map((r) => r.total) : null;
+}
+
+/**
+ * The same numbers for a private repo, shaped like fetchRepoActivity's, from the site's Worker
+ * (worker/projects.mjs). `slug` is the project's key there, so the page never names the repo.
+ */
+export async function fetchProjectActivity(slug) {
+  const key = `project-activity:${slug}`;
+  const cached = readCache(key);
+  if (cached) return cached;
+  try {
+    const res = await fetch(`${PROJECTS_API}/${encodeURIComponent(slug)}`, { headers: { Accept: "application/json" } });
+    if (!res.ok) return {};
+    const out = await res.json();
+    writeCache(key, out);
+    return out;
+  } catch {
+    return {};
+  }
 }
 
 // Releases of several repos as one newest-first list. A label turns "v1.1.4" and "v0.11.1" into

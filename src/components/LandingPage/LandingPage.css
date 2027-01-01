@@ -1328,6 +1328,19 @@ html:has(.lp) {
   transform: scale(0.97);
   transition-duration: 0.1s;
 }
+/* No file to give yet: the card is there so the page is honest about it, and does nothing. */
+.lp-download-card.is-off,
+.lp-download-card.is-off:hover,
+.lp-download-card.is-off:active {
+  cursor: default;
+  opacity: 0.6;
+  transform: none;
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+  border-color: var(--lp-line);
+}
+.lp-download-card.is-off .lp-download-icon {
+  color: var(--lp-text-dim);
+}
 .lp-download-card.is-current,
 .lp-download-card.is-primary {
   border-color: color-mix(in srgb, var(--lp-accent) 70%, transparent);
@@ -1457,6 +1470,54 @@ html:has(.lp) {
 }
 .lp-activity-wide {
   margin-top: clamp(0.75rem, 1.6vw, 1.25rem);
+}
+/* The chart card is always in the markup so live data can fill it; too few busy weeks hides it. */
+.lp-chart-card[hidden],
+.lp-activity-wide:has(> .lp-chart-card[hidden]) {
+  display: none;
+}
+/* With nothing beside the numbers, their card sits in the middle instead of filling a left column. */
+.lp-activity-grid.is-solo {
+  grid-template-columns: minmax(0, 520px);
+  justify-content: center;
+}
+.lp-activity-grid.is-solo .lp-activity-numbers {
+  justify-items: center;
+  text-align: center;
+}
+.lp-activity-grid.is-solo .lp-source,
+.lp-activity-grid.is-solo .lp-status {
+  justify-content: center;
+}
+/* Whether the project is being worked on, worked out from its last commit. */
+.lp-status {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.95rem;
+  color: var(--lp-text-dim);
+}
+.lp-status-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lp-live);
+}
+.lp-status-dot.is-stable {
+  background: var(--lp-accent-2);
+}
+.lp-list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  min-height: 48px;
+  padding: 0.7rem 0;
+}
+.lp-list-empty {
+  padding: 0.7rem 0;
+  color: var(--lp-text-dim);
 }
 .lp-chart-title {
   margin-bottom: 1.25rem;

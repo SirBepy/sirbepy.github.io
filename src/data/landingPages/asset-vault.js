@@ -2,12 +2,15 @@
 // desktop app, so every shot is desktop. The assets in the shots are Kenney's CC0 packs.
 const img = (file, alt) => ({ src: `/images/asset-vault/${file}.webp`, w: 2400, h: 1350, alt });
 
-// The repo is private and has no releases: no GitHub link, no download, no live numbers.
+// The repo is private: no GitHub link. Its numbers and release files come through the site's Worker
+// (`liveSlug`, see worker/projects.mjs), and the page keeps the snapshot below until the Worker answers.
 export const assetVault = {
   slug: "asset-vault",
   name: "Asset Vault",
   private: true,
   privateRepo: "SirBepy/asset-vault",
+  liveSlug: "asset-vault",
+  onePage: true,
   icon: "/images/asset-vault/favicon.png",
   // The vault door's amber, and the green the app uses for a liked asset.
   theme: { accent: "#f2a83b", accent2: "#58c27d" },
@@ -18,15 +21,17 @@ export const assetVault = {
     { label: "Search", href: "#search" },
     { label: "Listen", href: "#listen" },
     { label: "Agents", href: "#agents" },
+    { label: "Download", href: "#get" },
     { label: "Activity", href: "#activity" },
   ],
-  cta: { label: "See it work", href: "#search" },
+  cta: { label: "Download", href: "#get" },
 
   hero: {
     eyebrow: "A desktop library for game assets",
     title: ["Every asset you own,", "one search away."],
     primary: { label: "See it work", href: "#search", icon: "ph-arrow-down" },
-    meta: "Windows desktop app, private for now",
+    secondary: { label: "Download", href: "#get", icon: "ph-download-simple" },
+    meta: "Windows desktop app",
   },
 
   features: [
@@ -110,15 +115,29 @@ export const assetVault = {
     },
   },
 
-  // A snapshot taken on 2026-12-25 from `git log main`. The repo is private, so the page never asks
-  // GitHub for live numbers. The commit chart stays hidden: the work fits in two weeks.
+  // A snapshot taken on 2027-01-01 from `git log main`, shown until the Worker answers with live
+  // numbers. The commit chart stays hidden while the work fits in a few weeks.
   activity: {
-    title: "138 commits in six days.",
-    asOf: "2026-12-25",
+    title: "The build so far.",
+    asOf: "2027-01-01",
     commits: 138,
     lastCommit: "2026-11-19T19:52:45Z",
     since: "2026-11-14",
-    weekly: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 102, 0, 0, 0, 0, 0],
+    weekly: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 29, 109, 0, 0, 0, 0, 0, 0],
+  },
+
+  // The cards stay disabled until a published release has a matching file. The Worker (worker/projects.mjs)
+  // finds it and answers each file's address, so a new release needs nothing changed here.
+  download: {
+    title: "Get Asset Vault.",
+    sub: "The Windows installer of the latest release.",
+    pending: "Not available yet",
+    noReleases: "No release published yet.",
+    items: [
+      { id: "windows", icon: "ph-windows-logo", label: "Windows", detail: "64-bit installer", asset: "setup\\.exe$", os: "Win", primary: true },
+    ],
+    releasesTitle: "Latest releases",
+    releases: [],
   },
 
   // Private repo: no Source or Releases to link. The shared "Made by" links still show.

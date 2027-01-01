@@ -71,15 +71,15 @@ export const mcSkinToRobloxClothing = {
     },
   ],
 
-  // A snapshot taken on 2026-12-25 from `git log master` and the GitHub API.
-  // The page paints this first and swaps in live numbers when GitHub answers.
+  // A snapshot taken on 2027-01-01 from `git log master`. The page paints this first and swaps in
+  // live numbers, the chart and the stable/active note when GitHub answers.
   activity: {
     title: "Built in the open.",
-    asOf: "2026-12-25",
+    asOf: "2027-01-01",
     commits: 44,
-    lastCommit: "2026-11-27T23:55:14Z",
+    lastCommit: "2026-11-27T23:55:38Z",
     since: "2025-04-29",
-    weekly: [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0],
+    weekly: [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0],
   },
 
   footer: {

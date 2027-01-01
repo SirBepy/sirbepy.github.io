@@ -4,13 +4,16 @@ const img = (file, alt) => ({ src: `/images/cueline/${file}.webp`, w: 2400, h: 1
 
 const CLYPRA = "https://github.com/AIEraDev/Clypra";
 
-// The repo is private and has no releases: no GitHub link, no download, no live numbers.
+// The repo is private: no GitHub link. Its numbers and release files come through the site's Worker
+// (`liveSlug`, see worker/projects.mjs), and the page keeps the snapshot below until the Worker answers.
 // Every claim below is from the README, UPSTREAM.md and the app itself in the shots.
 export const cueline = {
   slug: "cueline",
   name: "Cueline",
   private: true,
   privateRepo: "SirBepy/cueline",
+  liveSlug: "cueline",
+  onePage: true,
   icon: "/images/cueline/favicon.png",
   // The app's own accent blue (the Export button and the playhead), and the teal of its waveforms.
   theme: { accent: "#5ab8d4", accent2: "#2ec4a6" },
@@ -21,15 +24,17 @@ export const cueline = {
     { label: "Timeline", href: "#timeline" },
     { label: "Clips", href: "#clips" },
     { label: "Credits", href: "#credits" },
+    { label: "Download", href: "#get" },
     { label: "Activity", href: "#activity" },
   ],
-  cta: { label: "See it work", href: "#timeline" },
+  cta: { label: "Download", href: "#get" },
 
   hero: {
     eyebrow: "A desktop video editor",
     title: ["Cut video on your own machine,", "frame by frame."],
     primary: { label: "See it work", href: "#timeline", icon: "ph-arrow-down" },
-    meta: "Windows, macOS and Linux, private for now",
+    secondary: { label: "Download", href: "#get", icon: "ph-download-simple" },
+    meta: "Windows, macOS and Linux",
   },
 
   features: [
@@ -110,15 +115,31 @@ export const cueline = {
     ],
   },
 
-  // A snapshot taken on 2026-12-25 from `git log develop --author=SirBepy`, so upstream Clypra's
-  // commits are not counted. The repo is private, so the page never asks GitHub for live numbers.
+  // A snapshot taken on 2027-01-01 from `git log develop --author=SirBepy`, so upstream Clypra's
+  // commits are not counted, shown until the Worker answers with live numbers.
   activity: {
-    title: "292 commits on top of Clypra.",
-    asOf: "2026-12-25",
-    commits: 292,
-    lastCommit: "2026-12-25T12:48:35Z",
+    title: "On top of Clypra.",
+    asOf: "2027-01-01",
+    commits: 306,
+    lastCommit: "2026-12-25T21:00:55Z",
     since: "2026-09-17",
-    weekly: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 45, 32, 49, 0, 4, 2, 2, 0, 0, 15, 0, 0, 0, 121],
+    weekly: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 45, 32, 49, 0, 4, 2, 2, 0, 0, 15, 0, 0, 0, 135, 0],
+  },
+
+  // The cards stay disabled until a published release has a matching file. The Worker (worker/projects.mjs)
+  // finds it and answers each file's address, so a new release needs nothing changed here.
+  download: {
+    title: "Get Cueline.",
+    sub: "The installer for your system, from the latest release.",
+    pending: "Not available yet",
+    noReleases: "No release published yet.",
+    items: [
+      { id: "windows", icon: "ph-windows-logo", label: "Windows", detail: "Installer", asset: "(setup\\.exe|\\.msi)$", os: "Win", primary: true },
+      { id: "mac", icon: "ph-apple-logo", label: "macOS", detail: "Disk image", asset: "\\.dmg$", os: "Mac" },
+      { id: "linux", icon: "ph-linux-logo", label: "Linux", detail: "AppImage or package", asset: "\\.(AppImage|deb)$", os: "Linux" },
+    ],
+    releasesTitle: "Latest releases",
+    releases: [],
   },
 
   // Private repo: no Source or Releases to link. The shared "Made by" links still show.

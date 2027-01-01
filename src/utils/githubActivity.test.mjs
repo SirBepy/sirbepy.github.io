@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fetchRepoActivity, formatBytes, mergeReleases, relativeTime } from "./githubActivity.js";
+import { fetchProjectActivity, fetchRepoActivity, formatBytes, mergeReleases, relativeTime, weeklyFromStats } from "./githubActivity.js";
 
 const NOW = Date.parse("2026-12-01T12:00:00Z");
 
@@ -72,4 +72,39 @@ test("mergeReleases lists several repos newest first and labels each release wit
     2
   );
   assert.deepEqual(out.map((r) => r.name), ["App A v1.1.4", "App B v0.11.1"]);
+});
+
+test("GitHub's weekly totals become the last 26 weeks, and anything else is ignored", () => {
+  const rows = Array.from({ length: 52 }, (_, i) => ({ total: i }));
+  assert.deepEqual(weeklyFromStats(rows), Array.from({ length: 26 }, (_, i) => i + 26));
+  assert.equal(weeklyFromStats({}), null, "a 202 while GitHub computes has no rows");
+  assert.equal(weeklyFromStats([{ total: 1 }]), null);
+  assert.equal(weeklyFromStats(Array.from({ length: 26 }, () => ({}))), null);
+});
+
+test("fetchRepoActivity adds the weekly totals when GitHub has them", async () => {
+  stubFetch((url) => {
+    if (url.includes("stats/commit_activity")) return json(Array.from({ length: 52 }, () => ({ total: 2 })));
+    if (url.includes("per_page=1&")) return json([{ commit: { committer: { date: "2026-11-29T20:56:14Z" } } }]);
+    return json([]);
+  });
+  assert.deepEqual((await fetchRepoActivity("o/r", "master")).weekly, new Array(26).fill(2));
+});
+
+test("fetchProjectActivity reads a private project's numbers from the site's Worker by its key", async () => {
+  let asked = "";
+  globalThis.sessionStorage = { getItem: () => null, setItem: () => {} };
+  globalThis.fetch = async (url) => ((asked = String(url)), { ok: true, json: async () => ({ commits: 306, releases: [] }) });
+  assert.deepEqual(await fetchProjectActivity("cueline"), { commits: 306, releases: [] });
+  assert.equal(asked, "https://sirbepy.dev/api/projects/cueline");
+});
+
+test("fetchProjectActivity returns an empty object when the Worker is unreachable or refuses", async () => {
+  globalThis.sessionStorage = { getItem: () => null, setItem: () => {} };
+  globalThis.fetch = async () => ({ ok: false, status: 502 });
+  assert.deepEqual(await fetchProjectActivity("cueline"), {});
+  globalThis.fetch = async () => {
+    throw new TypeError("network");
+  };
+  assert.deepEqual(await fetchProjectActivity("cueline"), {});
 });
