@@ -2,7 +2,7 @@
 // Joe signs in with a private link and rates like everyone else, and the page shows those scores in their own place.
 const LIVE = { lease: 'https://jam-2026-12-ghost-roommate.tabsxlabs.workers.dev/', soldiers: 'https://jam-2026-12-trojan-ragdolls.tabsxlabs.workers.dev/',
   takeover: 'https://takeover-jam-2026-12-ghost-roommate.tabsxlabs.workers.dev/', blood: 'https://jam-2027-01-bad-blood.tabsxlabs.workers.dev/',
-  irs: 'https://alien-irs.tabsxlabs.workers.dev/', home: 'https://nobodys-home.tabsxlabs.workers.dev/' };
+  slash: 'https://jam-2027-01-rip-and-slash.tabsxlabs.workers.dev/', irs: 'https://alien-irs.tabsxlabs.workers.dev/', home: 'https://nobodys-home.tabsxlabs.workers.dev/' };
 
 // `ways` says how a game can be played on this site today: 'multi', 'solo' or both. 'later' is multiplayer that isn't online yet.
 // `extra` is a second Play button, for a new mode with its own address.
@@ -15,6 +15,16 @@ export const GAMES = [
     good: 'The traitor gives itself away by being too full, so there is something to spot and argue about. Nobody sits out either.',
     bad: 'People will compare it to Among Us, and real players have hardly tried it yet.',
     theme: 'Germs invade a body from outside while one invader hides among the defenders. Two invasions at once.',
+    joe: null,
+  },
+  {
+    id: 'rip-and-slash', name: 'Rip and Slash', line: 'Your gun makes the aliens laugh. Throw it at them and take theirs.',
+    ways: ['multi', 'solo'], facts: ['Online co-op for up to 4', 'Bots can join', '3D', 'Computer only'], play: LIVE.slash,
+    claude: { all: 8.0, theme: 8, fun: 8, fresh: 7 },
+    how: 'You are traffic cops walking five blocks of an invaded city. Throw your useless weapon at an alien, rip off a claw or grab a ray gun, and use it until it breaks. Level up, pick what gets stronger, and take the boss apart piece by piece.',
+    good: 'Stealing the next weapon in the middle of a fight keeps you moving, and levels give you a reason to go another round.',
+    bad: 'Fighting has to feel great for this to work, and friends have hardly tried it together yet.',
+    theme: 'Aliens land in the city and you fight them in the street. Clear, though aliens are the invasion most people think of first.',
     joe: null,
   },
   {

@@ -13,4 +13,4 @@ export const CROWD = {
 };
 export const figure = (k, i = 0) => `<svg viewBox="0 0 100 100" style="--i:${i}"><g class="b">${CROWD[k]}</g></svg>`;
 // Who walks along the invasion meter of each game.
-export const WHO = { 'second-lease': 'ghost', 'nobodys-home': 'burglar', 'everybody-get-in': 'soldier', 'tax-everything': 'taxman', 'medieval-taxman': 'taxman', 'wild-response': 'alien', frontline: 'lizard', 'under-the-skin': 'alien', 'last-white-cell': 'cell', 'bad-blood': 'cell', 'border-control': 'germ', 'alien-irs': 'alien', 'undercover-auditor': 'taxman' };
+export const WHO = { 'second-lease': 'ghost', 'nobodys-home': 'burglar', 'everybody-get-in': 'soldier', 'tax-everything': 'taxman', 'medieval-taxman': 'taxman', 'wild-response': 'alien', frontline: 'lizard', 'under-the-skin': 'alien', 'last-white-cell': 'cell', 'bad-blood': 'cell', 'rip-and-slash': 'alien', 'border-control': 'germ', 'alien-irs': 'alien', 'undercover-auditor': 'taxman' };
