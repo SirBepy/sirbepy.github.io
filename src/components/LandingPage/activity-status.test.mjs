@@ -19,6 +19,12 @@ test("a project with a commit inside the month is called active", () => {
   assert.match(activityStatus(daysAgo(3), NOW).text, /actively worked on/i);
 });
 
+test("a missing or unreadable date gives no note instead of calling the project active", () => {
+  assert.equal(activityStatus(undefined, NOW), null);
+  assert.equal(activityStatus(null, NOW), null);
+  assert.equal(activityStatus("not a date", NOW), null);
+});
+
 test("the status follows the clock, so an old snapshot ages into stable on its own", () => {
   const snapshot = "2026-12-25T21:00:55Z";
   assert.equal(activityStatus(snapshot, Date.parse("2026-12-30T00:00:00Z")).stable, false);

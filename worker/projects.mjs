@@ -98,6 +98,18 @@ async function releasesOf(env, slug, origin) {
     }));
 }
 
+// The allowed-file check runs on every download, so its release list is cached for a minute: a loop
+// of requests for made-up ids would otherwise spend the token's hourly GitHub rate limit.
+async function cachedReleases(slug, env, origin) {
+  const cache = globalThis.caches?.default;
+  const key = new Request(`${origin}/__releases/${slug}`);
+  const hit = await cache?.match(key);
+  if (hit) return hit.json();
+  const releases = await releasesOf(env, slug, origin);
+  await cache?.put(key, json(releases, 200, { 'cache-control': 'public, max-age=60' }));
+  return releases;
+}
+
 export async function projectActivity(slug, env, origin, now = Date.now()) {
   const p = project(slug);
   const [latest, dates, releases] = await Promise.all([
@@ -119,7 +131,7 @@ export async function projectActivity(slug, env, origin, now = Date.now()) {
 export async function downloadRedirect(slug, assetId, env, origin) {
   const p = project(slug);
   if (!p || !/^\d{1,15}$/.test(assetId)) return json({ error: 'not found' }, 404);
-  const releases = await releasesOf(env, slug, origin);
+  const releases = await cachedReleases(slug, env, origin);
   if (!releases.some((r) => r.assets.some((a) => a.url.endsWith(`/${assetId}`)))) return json({ error: 'not found' }, 404);
   const res = await github(env, `/repos/${p.repo}/releases/assets/${assetId}`, { accept: 'application/octet-stream', redirect: 'manual' });
   const to = res.headers.get('location');
@@ -134,7 +146,13 @@ export async function handleProjects(request, env) {
   const dl = /^\/dl\/([^/]+)\/([^/]+)\/?$/.exec(url.pathname);
   if (!api && !dl) return null;
   if (request.method !== 'GET' && request.method !== 'HEAD') return json({ error: 'method not allowed' }, 405, { allow: 'GET, HEAD' });
-  const slug = decodeURIComponent((api ?? dl)[1]);
+  let slug;
+  try {
+    slug = decodeURIComponent((api ?? dl)[1]);
+  } catch {
+    // A broken percent escape names no project.
+    return json({ error: 'not found' }, 404);
+  }
   if (!project(slug)) return json({ error: 'not found' }, 404);
   try {
     if (dl) return await downloadRedirect(slug, dl[2], env, url.origin);

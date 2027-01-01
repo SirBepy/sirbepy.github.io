@@ -335,7 +335,9 @@ function chartHtml(weekly, asOf) {
 }
 
 const statusLine = (lastCommit) => {
-  const { stable, text } = activityStatus(lastCommit);
+  const status = activityStatus(lastCommit);
+  if (!status) return "";
+  const { stable, text } = status;
   return `<span class="lp-status-dot${stable ? " is-stable" : ""}"></span><span>${esc(text)}</span>`;
 };
 
@@ -818,7 +820,7 @@ function applyActivity(root, data, live) {
   }
   // The chart card keeps its tooltip and listeners; only the bars are swapped.
   const card = root.querySelector(".lp-chart-card");
-  if (card && live.weekly?.length) {
+  if (card && live.weekly?.length && live.weekly.every(Number.isFinite)) {
     card.querySelector("[data-chart]").innerHTML = chartHtml(live.weekly, new Date());
     card.hidden = !showCommitChart(live.weekly);
     syncActivityLayout(root);
@@ -990,5 +992,5 @@ export function renderDocPage(root, data) {
 export function renderDownloadPage(root, data) {
   mount(root, data, downloadPageHtml);
   markCurrentOs(root);
-  initLiveData(root, data);
+  if (data.repo || data.liveSlug) initLiveData(root, data);
 }

@@ -103,6 +103,29 @@ test("a file of a draft release, a file of no release and a made-up name are nev
   assert.equal((await get('/api/projects/constructor')).status, 404);
 });
 
+test('a broken percent escape in the name is a 404, not a crash', async () => {
+  const calls = fakeGithub();
+  assert.equal((await get('/api/projects/%E0%A4%A')).status, 404);
+  assert.equal((await get('/dl/%E0%A4%A/555')).status, 404);
+  assert.equal(calls.length, 0);
+});
+
+test('downloads reuse a cached release list, so a run of requests for made-up files spends no GitHub calls after the first', async () => {
+  const store = new Map();
+  const realCaches = globalThis.caches;
+  globalThis.caches = { default: { match: async (k) => store.get(k.url)?.clone(), put: async (k, v) => void store.set(k.url, v) } };
+  try {
+    const calls = fakeGithub();
+    assert.equal((await get('/dl/asset-vault/111')).status, 404);
+    assert.equal((await get('/dl/asset-vault/222')).status, 404);
+    assert.equal((await get('/dl/asset-vault/333')).status, 404);
+    assert.equal(calls.length, 1, 'only the first request asked GitHub');
+    assert.equal((await get('/dl/asset-vault/555')).status, 302, 'a listed file still redirects from the cached list');
+  } finally {
+    globalThis.caches = realCaches;
+  }
+});
+
 test('an unknown project or a non-GET method is refused before GitHub is asked', async () => {
   const calls = fakeGithub();
   assert.equal((await get('/api/projects/nope')).status, 404);
