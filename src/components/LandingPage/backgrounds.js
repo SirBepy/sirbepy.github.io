@@ -23,6 +23,14 @@ const hash = (i, j, k = 0) => {
   return v - Math.floor(v);
 };
 
+// The four arrows of the app backdrop (sirbepy-styleguide, widget/background_pattern.svg), one SVG path each.
+const PATTERN_ARROWS = [
+  "m431.11 261.66c40.86-3.2 107.1 59.8 107.1 59.8 0 0 6.33-107.74 29.99-118.5-32.27 4.07-91.31-25.52-91.31-25.52 0 0-27.9 70.67-45.78 84.22z",
+  "m181.11 513.66c40.86-3.2 107.1 59.8 107.1 59.8 0 0 6.33-107.74 29.99-118.5-32.27 4.07-91.31-25.52-91.31-25.52 0 0-27.9 70.67-45.78 84.22z",
+  "m-68.89 261.66c40.86-3.2 107.1 59.8 107.1 59.8 0 0 6.33-107.74 29.99-118.5-32.27 4.07-91.31-25.52-91.31-25.52 0 0-27.9 70.67-45.78 84.22z",
+  "m181.11 12.66c40.86-3.2 107.1 59.8 107.1 59.8 0 0 6.33-107.74 29.99-118.5-32.27 4.07-91.31-25.52-91.31-25.52 0 0-27.9 70.67-45.78 84.22z",
+];
+
 export const BACKGROUNDS = ["constellation", "embers", "waves", "grid", "orbs", "bubbles", "voice", "counts", "strings", "pulse", "blocks", "cubes", "pattern", "tiles", "timeline", "snow"];
 
 // Which way a dot lattice's swell travels, as the sign of its x and y motion.
@@ -42,6 +50,8 @@ const TUNED = {
   // At full strength these three read as loud behind the text. Tiles and timeline fill the whole
   // screen with shapes, so they are dimmed further than the scattered cubes.
   cubes: { bright: 0.5, easeIn: 0.3, easeOut: 2.5 },
+  // The app's own pattern is already faint (8%), so it keeps full brightness.
+  pattern: { easeIn: 0.3, easeOut: 2 },
   tiles: { bright: 0.3, easeIn: 0.2, easeOut: 2 },
   timeline: { bright: 0.3, easeIn: 0.15, easeOut: 1.6 },
   // A plucked string rings for a while, so it settles slowly.
@@ -651,6 +661,84 @@ const painters = {
           ctx.fillStyle = paint(s, c, 0.04 + 0.22 * k);
           face(ctx, q.x, q.y, [v[3], v[4], v[5]]);
         });
+      },
+    };
+  },
+
+  // The Minecraft to Roblox app's own backdrop (sirbepy-project-init, widget/background.js): four
+  // angular arrows tiled at 120 px in the brand colour at 8% opacity, panning up and to the right
+  // once per 30 s and fading out toward the corners. The pointer lights the pattern near it.
+  pattern(s) {
+    const TILE = 120;
+    const PAN = [120, -240]; // px moved per lap
+    const LAP = 30; // seconds
+    const GLOW_REACH = 230;
+    let tile = null;
+    let pat = null;
+    let scale = 1; // tile pixels per CSS pixel
+    let glow = 0;
+    let at = { x: 0, y: 0 };
+    // The arrows are drawn straight in the brand colour, so the tile needs no tinting pass.
+    const build = () => {
+      scale = Math.min(window.devicePixelRatio || 1, 2);
+      const size = Math.round(TILE * scale);
+      const canvas = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(size, size) : Object.assign(document.createElement("canvas"), { width: size, height: size });
+      const c = canvas.getContext("2d");
+      // The source drawing is 500 x 501 units; the app stretches it to a square 120 px mask.
+      c.scale(size / 500, size / 501);
+      c.fillStyle = c.strokeStyle = rgba(s.colors[1], 1);
+      c.lineWidth = 16;
+      c.lineJoin = "round";
+      for (const d of PATTERN_ARROWS) {
+        const p = new Path2D(d);
+        c.fill(p);
+        c.stroke(p);
+      }
+      tile = canvas;
+      pat = null;
+    };
+    return {
+      resize() {
+        if (!tile) build();
+      },
+      frame(dt, t) {
+        const { ctx, w, h } = s;
+        const lap = (t / 1000 / LAP) % 1;
+        pat ??= ctx.createPattern(tile, "repeat");
+        const layer = (alpha) => {
+          ctx.save();
+          ctx.globalAlpha = clamp(alpha * s.tune.bright, 0, 1);
+          ctx.translate(((lap * PAN[0]) % TILE) - TILE, ((lap * PAN[1]) % TILE) - TILE);
+          ctx.scale(1 / scale, 1 / scale);
+          ctx.fillStyle = pat;
+          ctx.fillRect(0, 0, (w + TILE * 2) * scale, (h + TILE * 2) * scale);
+          ctx.restore();
+        };
+        layer(0.08);
+        // The app masks the pattern with an ellipse at 50% 60%: solid to 40% of the way out, gone at 80%.
+        const cx = w / 2;
+        const cy = h * 0.6;
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-in";
+        ctx.translate(cx, cy);
+        ctx.scale(Math.max(cx, w - cx) * Math.SQRT2, Math.max(cy, h - cy) * Math.SQRT2);
+        const fade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+        fade.addColorStop(0.4, "rgba(0,0,0,1)");
+        fade.addColorStop(0.8, "rgba(0,0,0,0)");
+        ctx.fillStyle = fade;
+        ctx.fillRect(-1, -1, 2, 2);
+        ctx.restore();
+        // Near the pointer the same pattern comes back stronger, inside a circle that ignores the fade.
+        glow = eased(s, glow, s.mouse.x > -9000 ? 1 : 0);
+        if (s.mouse.x > -9000) at = { x: s.mouse.x, y: s.mouse.y };
+        if (glow > 0.01) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(at.x, at.y, GLOW_REACH * s.tune.reach, 0, Math.PI * 2);
+          ctx.clip();
+          layer(0.06 + 0.3 * glow * s.tune.strength);
+          ctx.restore();
+        }
       },
     };
   },

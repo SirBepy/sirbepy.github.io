@@ -89,7 +89,7 @@ async function paintFrames(kind, theme) {
   let alpha = 0;
   const record = (name) => () => ops.push(name);
   const ctx = new Proxy(
-    { stroke: record("stroke"), fill: record("fill"), fillRect: record("fillRect"), strokeRect: record("strokeRect") },
+    { stroke: record("stroke"), fill: record("fill"), fillRect: record("fillRect"), strokeRect: record("strokeRect"), clip: record("clip"), createPattern: () => ({}), createRadialGradient: () => ({ addColorStop() {} }) },
     {
       get: (o, k) => (k in o ? o[k] : () => {}),
       set: (o, k, v) => {
@@ -102,7 +102,9 @@ async function paintFrames(kind, theme) {
   let frame;
   Object.assign(globalThis, {
     window: { innerWidth: 1600, innerHeight: 900, devicePixelRatio: 1, scrollY: 0, addEventListener: (t, f) => (listeners[t] = f) },
-    document: { querySelector: () => null, documentElement: { scrollHeight: 900, addEventListener() {} }, addEventListener() {}, hidden: false },
+    // The pattern background draws its arrows into a tile canvas of its own.
+    document: { querySelector: () => null, createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }), documentElement: { scrollHeight: 900, addEventListener() {} }, addEventListener() {}, hidden: false },
+    Path2D: class {},
     requestAnimationFrame: (f) => ((frame = f), 1),
     cancelAnimationFrame() {},
     performance: { now: () => 0 },
@@ -164,12 +166,25 @@ test("the cubes, tiles and timeline backgrounds paint every frame and light up u
   }
 });
 
+test("the pattern background tiles the app's arrows, fades toward the edges and lights up a circle under the pointer", async () => {
+  const run = await paintFrames("pattern", mcSkinToRobloxClothing.theme);
+  const idle = run.step(60);
+  assert.ok(idle.ops.includes("fillRect"), "the tiled arrows are painted");
+  assert.ok(!idle.ops.includes("clip"), "nothing is lit until the pointer comes");
+  run.point(800, 450);
+  const lit = run.step(60);
+  assert.ok(lit.ops.includes("clip"), "the pointer clips a brighter copy of the pattern to a circle around it");
+  assert.ok(lit.ops.filter((o) => o === "fillRect").length > idle.ops.filter((o) => o === "fillRect").length, "the lit circle is a second layer");
+  run.handle.destroy();
+});
+
 // A private repo would answer 404 to the API and to every link into it.
 test("a private project's page names no repo and links nowhere into it", () => {
   for (const page of PAGES.filter((p) => p.private)) {
     assert.equal(page.repo, undefined, page.slug);
     assert.equal(page.githubUrl, undefined, page.slug);
-    assert.equal(page.hero.secondary, undefined, page.slug);
+    // A button into the page's own download section is fine; one that leaves for GitHub is not.
+    assert.ok(!page.hero.secondary || page.hero.secondary.href.startsWith("#"), page.slug);
     const name = page.privateRepo;
     assert.ok(name, `${page.slug} names its private repo so this test can look for links into it`);
     assert.ok(!JSON.stringify(page).toLowerCase().includes(`github.com/${name.toLowerCase()}`), page.slug);
