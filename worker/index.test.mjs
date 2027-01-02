@@ -31,6 +31,15 @@ test('the apex is served from the static assets', async () => {
   assert.deepEqual(env.seen, ['https://sirbepy.dev/']);
 });
 
+test('the voice sample list and clips can be read from another origin, other assets cannot', async () => {
+  const env = assetsEnv();
+  const cors = async (path) => (await worker.fetch(new Request('https://sirbepy.dev' + path), env)).headers.get('Access-Control-Allow-Origin');
+  assert.equal(await cors('/sir-voices/voices.json'), '*');
+  assert.equal(await cors('/sir-voices/clips/pocket-alba.mp3'), '*');
+  assert.equal(await cors('/'), null);
+  assert.equal(await cors('/sir-voices'), null);
+});
+
 test("War O'Clock's server answers at its address and at the one before it", async () => {
   const at = (name) => ({ idFromName: (id) => id, get: () => ({ fetch: async () => new Response(name) }) });
   const env = { ...assetsEnv(), WAROCLOCK_GAMES: at('games'), WAROCLOCK_DESK: at('desk') };
