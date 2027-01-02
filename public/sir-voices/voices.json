@@ -1,0 +1,732 @@
+{
+  "version": 1,
+  "sample_text": "A chat asks: should this ship? And two more are waiting.",
+  "note": "Every clip is synthetic speech rendered for this picker. Licences were checked per voice on 2026-12-23.",
+  "voices": [
+    {
+      "id": "pocket:bill_boerst",
+      "name": "Bill Boerst",
+      "engine": "pocket",
+      "gender": "male",
+      "gender_basis": "estimated from the clip's pitch",
+      "accent": null,
+      "sound": "A low voice.",
+      "pros": [
+        "The voice sample is public domain (CC0)",
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.9 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper, a few hundred MB"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "Voice Zero sample (CC0), a public-domain reader. Rendered with Kyutai Pocket TTS (CC BY 4.0).",
+      "clip": "clips/pocket-bill_boerst.mp3",
+      "bytes": 26013,
+      "seconds": 3.7
+    },
+    {
+      "id": "pocket:caro_davy",
+      "name": "Caro Davy",
+      "engine": "pocket",
+      "gender": "unknown",
+      "gender_basis": "estimated from the clip's pitch",
+      "accent": null,
+      "sound": "A mid-range voice.",
+      "pros": [
+        "The voice sample is public domain (CC0)",
+        "Runs on this PC, nothing is sent anywhere",
+        "Reads at an unhurried pace in this clip"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.9 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper, a few hundred MB"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "Voice Zero sample (CC0), a public-domain reader. Rendered with Kyutai Pocket TTS (CC BY 4.0).",
+      "clip": "clips/pocket-caro_davy.mp3",
+      "bytes": 33645,
+      "seconds": 5.0
+    },
+    {
+      "id": "pocket:peter_yearsley",
+      "name": "Peter Yearsley",
+      "engine": "pocket",
+      "gender": "male",
+      "gender_basis": "estimated from the clip's pitch",
+      "accent": null,
+      "sound": "A deep voice.",
+      "pros": [
+        "The voice sample is public domain (CC0)",
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.9 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper, a few hundred MB"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "Voice Zero sample (CC0), a public-domain reader. Rendered with Kyutai Pocket TTS (CC BY 4.0).",
+      "clip": "clips/pocket-peter_yearsley.mp3",
+      "bytes": 25581,
+      "seconds": 3.7
+    },
+    {
+      "id": "pocket:stuart_bell",
+      "name": "Stuart Bell",
+      "engine": "pocket",
+      "gender": "male",
+      "gender_basis": "estimated from the clip's pitch",
+      "accent": null,
+      "sound": "A low voice.",
+      "pros": [
+        "The voice sample is public domain (CC0)",
+        "Runs on this PC, nothing is sent anywhere",
+        "Reads at an unhurried pace in this clip"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.9 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper, a few hundred MB"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "Voice Zero sample (CC0), a public-domain reader. Rendered with Kyutai Pocket TTS (CC BY 4.0).",
+      "clip": "clips/pocket-stuart_bell.mp3",
+      "bytes": 31341,
+      "seconds": 4.5
+    },
+    {
+      "id": "pocket:marius",
+      "name": "Marius",
+      "engine": "pocket",
+      "gender": "unknown",
+      "gender_basis": "estimated from the clip's pitch",
+      "accent": null,
+      "sound": "A mid-range voice.",
+      "pros": [
+        "The voice sample is public domain (CC0)",
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.9 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper, a few hundred MB"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "Unmute Voice Donation Project (CC0). Rendered with Kyutai Pocket TTS (CC BY 4.0).",
+      "clip": "clips/pocket-marius.mp3",
+      "bytes": 27453,
+      "seconds": 3.7
+    },
+    {
+      "id": "pocket:javert",
+      "name": "Javert",
+      "engine": "pocket",
+      "gender": "male",
+      "gender_basis": "estimated from the clip's pitch",
+      "accent": null,
+      "sound": "A deep voice.",
+      "pros": [
+        "The voice sample is public domain (CC0)",
+        "Runs on this PC, nothing is sent anywhere",
+        "Reads at an unhurried pace in this clip"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.9 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper, a few hundred MB"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "Unmute Voice Donation Project (CC0). Rendered with Kyutai Pocket TTS (CC BY 4.0).",
+      "clip": "clips/pocket-javert.mp3",
+      "bytes": 39981,
+      "seconds": 5.5
+    },
+    {
+      "id": "pocket:alba",
+      "name": "Alba",
+      "engine": "pocket",
+      "gender": "male",
+      "gender_basis": "estimated from the clip's pitch",
+      "accent": null,
+      "sound": "A mid-range voice.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.9 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper, a few hundred MB"
+      ],
+      "licence": "CC-BY-4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "Alba MacKenna (CC BY 4.0). Rendered with Kyutai Pocket TTS (CC BY 4.0).",
+      "clip": "clips/pocket-alba.mp3",
+      "bytes": 24141,
+      "seconds": 3.5
+    },
+    {
+      "id": "pocket:anna",
+      "name": "Anna",
+      "engine": "pocket",
+      "gender": "female",
+      "gender_basis": "estimated from the clip's pitch",
+      "accent": null,
+      "sound": "A fairly high voice.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.9 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper, a few hundred MB"
+      ],
+      "licence": "CC-BY-4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "CSTR VCTK Corpus, University of Edinburgh (CC BY 4.0). Rendered with Kyutai Pocket TTS (CC BY 4.0).",
+      "clip": "clips/pocket-anna.mp3",
+      "bytes": 26445,
+      "seconds": 3.7
+    },
+    {
+      "id": "pocket:azelma",
+      "name": "Azelma",
+      "engine": "pocket",
+      "gender": "female",
+      "gender_basis": "estimated from the clip's pitch",
+      "accent": null,
+      "sound": "A high voice.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere",
+        "Reads at an unhurried pace in this clip"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.9 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper, a few hundred MB"
+      ],
+      "licence": "CC-BY-4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "CSTR VCTK Corpus, University of Edinburgh (CC BY 4.0). Rendered with Kyutai Pocket TTS (CC BY 4.0).",
+      "clip": "clips/pocket-azelma.mp3",
+      "bytes": 29901,
+      "seconds": 4.3
+    },
+    {
+      "id": "pocket:charles",
+      "name": "Charles",
+      "engine": "pocket",
+      "gender": "male",
+      "gender_basis": "estimated from the clip's pitch",
+      "accent": null,
+      "sound": "A deep voice.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.9 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper, a few hundred MB"
+      ],
+      "licence": "CC-BY-4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "CSTR VCTK Corpus, University of Edinburgh (CC BY 4.0). Rendered with Kyutai Pocket TTS (CC BY 4.0).",
+      "clip": "clips/pocket-charles.mp3",
+      "bytes": 27885,
+      "seconds": 4.0
+    },
+    {
+      "id": "pocket:eponine",
+      "name": "Eponine",
+      "engine": "pocket",
+      "gender": "unknown",
+      "gender_basis": "estimated from the clip's pitch",
+      "accent": null,
+      "sound": "A mid-range voice.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.9 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper, a few hundred MB"
+      ],
+      "licence": "CC-BY-4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "CSTR VCTK Corpus, University of Edinburgh (CC BY 4.0). Rendered with Kyutai Pocket TTS (CC BY 4.0).",
+      "clip": "clips/pocket-eponine.mp3",
+      "bytes": 27453,
+      "seconds": 3.9
+    },
+    {
+      "id": "pocket:eve",
+      "name": "Eve",
+      "engine": "pocket",
+      "gender": "female",
+      "gender_basis": "estimated from the clip's pitch",
+      "accent": null,
+      "sound": "A fairly high voice.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.9 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper, a few hundred MB"
+      ],
+      "licence": "CC-BY-4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "CSTR VCTK Corpus, University of Edinburgh (CC BY 4.0). Rendered with Kyutai Pocket TTS (CC BY 4.0).",
+      "clip": "clips/pocket-eve.mp3",
+      "bytes": 27453,
+      "seconds": 3.8
+    },
+    {
+      "id": "pocket:fantine",
+      "name": "Fantine",
+      "engine": "pocket",
+      "gender": "female",
+      "gender_basis": "estimated from the clip's pitch",
+      "accent": null,
+      "sound": "A fairly high voice.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.9 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper, a few hundred MB"
+      ],
+      "licence": "CC-BY-4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "CSTR VCTK Corpus, University of Edinburgh (CC BY 4.0). Rendered with Kyutai Pocket TTS (CC BY 4.0).",
+      "clip": "clips/pocket-fantine.mp3",
+      "bytes": 27021,
+      "seconds": 3.7
+    },
+    {
+      "id": "pocket:george",
+      "name": "George",
+      "engine": "pocket",
+      "gender": "male",
+      "gender_basis": "estimated from the clip's pitch",
+      "accent": null,
+      "sound": "A low voice.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.9 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper, a few hundred MB"
+      ],
+      "licence": "CC-BY-4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "CSTR VCTK Corpus, University of Edinburgh (CC BY 4.0). Rendered with Kyutai Pocket TTS (CC BY 4.0).",
+      "clip": "clips/pocket-george.mp3",
+      "bytes": 23565,
+      "seconds": 3.2
+    },
+    {
+      "id": "pocket:jane",
+      "name": "Jane",
+      "engine": "pocket",
+      "gender": "female",
+      "gender_basis": "estimated from the clip's pitch",
+      "accent": null,
+      "sound": "A fairly high voice.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.9 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper, a few hundred MB"
+      ],
+      "licence": "CC-BY-4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "CSTR VCTK Corpus, University of Edinburgh (CC BY 4.0). Rendered with Kyutai Pocket TTS (CC BY 4.0).",
+      "clip": "clips/pocket-jane.mp3",
+      "bytes": 27453,
+      "seconds": 3.9
+    },
+    {
+      "id": "pocket:mary",
+      "name": "Mary",
+      "engine": "pocket",
+      "gender": "female",
+      "gender_basis": "estimated from the clip's pitch",
+      "accent": null,
+      "sound": "A fairly high voice.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.9 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper, a few hundred MB"
+      ],
+      "licence": "CC-BY-4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "CSTR VCTK Corpus, University of Edinburgh (CC BY 4.0). Rendered with Kyutai Pocket TTS (CC BY 4.0).",
+      "clip": "clips/pocket-mary.mp3",
+      "bytes": 23565,
+      "seconds": 3.2
+    },
+    {
+      "id": "pocket:michael",
+      "name": "Michael",
+      "engine": "pocket",
+      "gender": "male",
+      "gender_basis": "estimated from the clip's pitch",
+      "accent": null,
+      "sound": "A deep voice.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.9 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper, a few hundred MB"
+      ],
+      "licence": "CC-BY-4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "CSTR VCTK Corpus, University of Edinburgh (CC BY 4.0). Rendered with Kyutai Pocket TTS (CC BY 4.0).",
+      "clip": "clips/pocket-michael.mp3",
+      "bytes": 27453,
+      "seconds": 3.8
+    },
+    {
+      "id": "pocket:paul",
+      "name": "Paul",
+      "engine": "pocket",
+      "gender": "male",
+      "gender_basis": "estimated from the clip's pitch",
+      "accent": null,
+      "sound": "A low voice.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.9 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper, a few hundred MB"
+      ],
+      "licence": "CC-BY-4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "CSTR VCTK Corpus, University of Edinburgh (CC BY 4.0). Rendered with Kyutai Pocket TTS (CC BY 4.0).",
+      "clip": "clips/pocket-paul.mp3",
+      "bytes": 28461,
+      "seconds": 4.0
+    },
+    {
+      "id": "pocket:vera",
+      "name": "Vera",
+      "engine": "pocket",
+      "gender": "female",
+      "gender_basis": "estimated from the clip's pitch",
+      "accent": null,
+      "sound": "A fairly high voice.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.9 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper, a few hundred MB"
+      ],
+      "licence": "CC-BY-4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "CSTR VCTK Corpus, University of Edinburgh (CC BY 4.0). Rendered with Kyutai Pocket TTS (CC BY 4.0).",
+      "clip": "clips/pocket-vera.mp3",
+      "bytes": 26445,
+      "seconds": 3.7
+    },
+    {
+      "id": "kokoro:am_adam",
+      "name": "Adam",
+      "engine": "kokoro",
+      "gender": "male",
+      "gender_basis": "Kokoro's voice list (VOICES.md)",
+      "accent": "American",
+      "sound": "A low voice, American English.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.3 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper and a 90 MB model file",
+        "Reads fast in this clip"
+      ],
+      "licence": "Apache-2.0",
+      "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "credit": "Kokoro-82M by hexgrad (Apache 2.0).",
+      "clip": "clips/kokoro-am_adam.mp3",
+      "bytes": 17661,
+      "seconds": 2.7
+    },
+    {
+      "id": "kokoro:am_echo",
+      "name": "Echo",
+      "engine": "kokoro",
+      "gender": "male",
+      "gender_basis": "Kokoro's voice list (VOICES.md)",
+      "accent": "American",
+      "sound": "A deep voice, American English.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.3 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper and a 90 MB model file",
+        "Reads fast in this clip"
+      ],
+      "licence": "Apache-2.0",
+      "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "credit": "Kokoro-82M by hexgrad (Apache 2.0).",
+      "clip": "clips/kokoro-am_echo.mp3",
+      "bytes": 20109,
+      "seconds": 2.8
+    },
+    {
+      "id": "kokoro:am_eric",
+      "name": "Eric",
+      "engine": "kokoro",
+      "gender": "male",
+      "gender_basis": "Kokoro's voice list (VOICES.md)",
+      "accent": "American",
+      "sound": "A mid-range voice, American English.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.3 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper and a 90 MB model file",
+        "Reads fast in this clip"
+      ],
+      "licence": "Apache-2.0",
+      "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "credit": "Kokoro-82M by hexgrad (Apache 2.0).",
+      "clip": "clips/kokoro-am_eric.mp3",
+      "bytes": 17085,
+      "seconds": 2.5
+    },
+    {
+      "id": "kokoro:am_fenrir",
+      "name": "Fenrir",
+      "engine": "kokoro",
+      "gender": "male",
+      "gender_basis": "Kokoro's voice list (VOICES.md)",
+      "accent": "American",
+      "sound": "A low voice, American English.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.3 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper and a 90 MB model file",
+        "Reads fast in this clip"
+      ],
+      "licence": "Apache-2.0",
+      "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "credit": "Kokoro-82M by hexgrad (Apache 2.0).",
+      "clip": "clips/kokoro-am_fenrir.mp3",
+      "bytes": 17085,
+      "seconds": 2.6
+    },
+    {
+      "id": "kokoro:am_liam",
+      "name": "Liam",
+      "engine": "kokoro",
+      "gender": "male",
+      "gender_basis": "Kokoro's voice list (VOICES.md)",
+      "accent": "American",
+      "sound": "A low voice, American English.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.3 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper and a 90 MB model file",
+        "Reads fast in this clip"
+      ],
+      "licence": "Apache-2.0",
+      "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "credit": "Kokoro-82M by hexgrad (Apache 2.0).",
+      "clip": "clips/kokoro-am_liam.mp3",
+      "bytes": 17373,
+      "seconds": 2.6
+    },
+    {
+      "id": "kokoro:am_michael",
+      "name": "Michael",
+      "engine": "kokoro",
+      "gender": "male",
+      "gender_basis": "Kokoro's voice list (VOICES.md)",
+      "accent": "American",
+      "sound": "A low voice, American English.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.3 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper and a 90 MB model file",
+        "Reads fast in this clip"
+      ],
+      "licence": "Apache-2.0",
+      "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "credit": "Kokoro-82M by hexgrad (Apache 2.0).",
+      "clip": "clips/kokoro-am_michael.mp3",
+      "bytes": 21261,
+      "seconds": 3.0
+    },
+    {
+      "id": "kokoro:am_onyx",
+      "name": "Onyx",
+      "engine": "kokoro",
+      "gender": "male",
+      "gender_basis": "Kokoro's voice list (VOICES.md)",
+      "accent": "American",
+      "sound": "A deep voice, American English.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.3 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper and a 90 MB model file",
+        "Reads fast in this clip"
+      ],
+      "licence": "Apache-2.0",
+      "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "credit": "Kokoro-82M by hexgrad (Apache 2.0).",
+      "clip": "clips/kokoro-am_onyx.mp3",
+      "bytes": 20541,
+      "seconds": 2.6
+    },
+    {
+      "id": "kokoro:am_puck",
+      "name": "Puck",
+      "engine": "kokoro",
+      "gender": "male",
+      "gender_basis": "Kokoro's voice list (VOICES.md)",
+      "accent": "American",
+      "sound": "A low voice, American English.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.3 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper and a 90 MB model file",
+        "Reads fast in this clip"
+      ],
+      "licence": "Apache-2.0",
+      "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "credit": "Kokoro-82M by hexgrad (Apache 2.0).",
+      "clip": "clips/kokoro-am_puck.mp3",
+      "bytes": 17517,
+      "seconds": 2.5
+    },
+    {
+      "id": "kokoro:am_santa",
+      "name": "Santa",
+      "engine": "kokoro",
+      "gender": "male",
+      "gender_basis": "Kokoro's voice list (VOICES.md)",
+      "accent": "American",
+      "sound": "A fairly high voice, American English.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.3 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper and a 90 MB model file",
+        "Reads fast in this clip"
+      ],
+      "licence": "Apache-2.0",
+      "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "credit": "Kokoro-82M by hexgrad (Apache 2.0).",
+      "clip": "clips/kokoro-am_santa.mp3",
+      "bytes": 20397,
+      "seconds": 3.2
+    },
+    {
+      "id": "kokoro:bm_daniel",
+      "name": "Daniel",
+      "engine": "kokoro",
+      "gender": "male",
+      "gender_basis": "Kokoro's voice list (VOICES.md)",
+      "accent": "British",
+      "sound": "A low voice, British English.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.3 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper and a 90 MB model file",
+        "Reads fast in this clip"
+      ],
+      "licence": "Apache-2.0",
+      "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "credit": "Kokoro-82M by hexgrad (Apache 2.0).",
+      "clip": "clips/kokoro-bm_daniel.mp3",
+      "bytes": 18381,
+      "seconds": 2.8
+    },
+    {
+      "id": "kokoro:bm_fable",
+      "name": "Fable",
+      "engine": "kokoro",
+      "gender": "male",
+      "gender_basis": "Kokoro's voice list (VOICES.md)",
+      "accent": "British",
+      "sound": "A low voice, British English.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.3 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper and a 90 MB model file",
+        "Reads fast in this clip"
+      ],
+      "licence": "Apache-2.0",
+      "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "credit": "Kokoro-82M by hexgrad (Apache 2.0).",
+      "clip": "clips/kokoro-bm_fable.mp3",
+      "bytes": 21981,
+      "seconds": 2.7
+    },
+    {
+      "id": "kokoro:bm_george",
+      "name": "George",
+      "engine": "kokoro",
+      "gender": "male",
+      "gender_basis": "Kokoro's voice list (VOICES.md)",
+      "accent": "British",
+      "sound": "A mid-range voice, British English.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.3 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper and a 90 MB model file"
+      ],
+      "licence": "Apache-2.0",
+      "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "credit": "Kokoro-82M by hexgrad (Apache 2.0).",
+      "clip": "clips/kokoro-bm_george.mp3",
+      "bytes": 21981,
+      "seconds": 3.4
+    },
+    {
+      "id": "kokoro:bm_lewis",
+      "name": "Lewis",
+      "engine": "kokoro",
+      "gender": "male",
+      "gender_basis": "Kokoro's voice list (VOICES.md)",
+      "accent": "British",
+      "sound": "A deep voice, British English.",
+      "pros": [
+        "Runs on this PC, nothing is sent anywhere"
+      ],
+      "cons": [
+        "About 3 s to render a line and about 0.3 GB of RAM while it does, then nothing stays loaded",
+        "One-time setup: a Python helper and a 90 MB model file"
+      ],
+      "licence": "Apache-2.0",
+      "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "credit": "Kokoro-82M by hexgrad (Apache 2.0).",
+      "clip": "clips/kokoro-bm_lewis.mp3",
+      "bytes": 21549,
+      "seconds": 3.3
+    }
+  ]
+}
