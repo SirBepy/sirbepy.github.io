@@ -31,12 +31,15 @@ const show = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 function tally(id) {
   const all = ratings.filter((r) => r.game === id), others = all.filter((r) => !r.joe);
   const scores = others.map((r) => r.score).filter(Boolean), themes = all.map((r) => r.theme).filter(Boolean);
-  return { joe: all.find((r) => r.joe)?.score ?? null, people: mean(scores), n: scores.length, themes, mine: me && all.find((r) => r.name === me.name), notes: all.filter((r) => r.note) };
+  const joes = all.find((r) => r.joe);
+  return { joe: joes?.score ?? null, joeTheme: joes?.theme ?? null, people: mean(scores), n: scores.length, themes, mine: me && all.find((r) => r.name === me.name), notes: all.filter((r) => r.note) };
 }
 
 function sorted() {
   const val = (g) => ({ claude: g.claude.all, theme: g.claude.theme, ...(({ joe, people }) => ({ joe, people }))(tally(g.id)) })[by] ?? -1;
-  return [...GAMES].sort((a, b) => val(b) - val(a) || b.claude.all - a.claude.all);
+  // Joe's equal scores are settled by the invasion score Joe gave.
+  const tie = (g) => (by === 'joe' ? tally(g.id).joeTheme ?? -1 : 0);
+  return [...GAMES].sort((a, b) => val(b) - val(a) || tie(b) - tie(a) || b.claude.all - a.claude.all);
 }
 
 async function rate(id, change) {
